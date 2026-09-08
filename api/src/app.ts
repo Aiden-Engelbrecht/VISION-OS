@@ -1,4 +1,5 @@
 import express from 'express';
+import { authRouter } from './routes/auth.routes.js';
 
 const app = express();
 
@@ -11,5 +12,7 @@ app.get('/api/health', (_req, res) => {
     service: 'VISION-OS API',
   });
 });
+
+app.use('/api/auth', authRouter);
 
 export default app;
