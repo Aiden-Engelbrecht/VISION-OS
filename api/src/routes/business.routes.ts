@@ -127,3 +127,70 @@ businessRouter.post('/onboard', requireAuth, async (req, res) => {
     });
   }
 });
+businessRouter.get('/context', requireAuth, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+
+  const match = req
+    .header('authorization')
+    ?.match(/^Bearer (\S+)$/i);
+
+  if (!match) {
+    res.status(401).json({
+      error: {
+        code: 'UNAUTHORIZED',
+        message: 'Sign in to continue.',
+      },
+    });
+    return;
+  }
+
+  try {
+    const client = supabaseForUser(match[1]);
+
+    const { data, error } = await client.rpc(
+      'get_business_context',
+    );
+
+    if (error) {
+      if (error.code === 'PT401') {
+        res.status(401).json({
+          error: {
+            code: 'UNAUTHORIZED',
+            message: 'Sign in to continue.',
+          },
+        });
+        return;
+      }
+
+      if (error.code === 'PT403') {
+        res.status(403).json({
+          error: {
+            code: 'BUSINESS_ACCESS_DISABLED',
+            message:
+              'Your account or business is inactive. Contact your administrator.',
+          },
+        });
+        return;
+      }
+
+      console.error('Business context failed:', error.code);
+
+      res.status(500).json({
+        error: {
+          code: 'BUSINESS_CONTEXT_FAILED',
+          message: 'Could not load your business details.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json(data);
+  } catch {
+    res.status(503).json({
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'The business service is temporarily unavailable.',
+      },
+    });
+  }
+});

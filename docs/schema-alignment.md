@@ -212,3 +212,36 @@ Verification:
 - Duplicate onboarding returned HTTP 409: PASS
 - Request without authentication returned HTTP 401: PASS
 - Related database records were verified: PASS
+
+## Business context migration
+
+- Migration: 20260909000300_business_context.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/09, 21:58, Port Elizabeth UCT +2
+
+Implementation:
+
+- Added get_business_context().
+- Added GET /api/businesses/context.
+- Identity is derived from the authenticated token.
+- The function accepts no business ID or user ID.
+- Accounts without an application user receive onboarding_required: true.
+- Existing active users receive their own business, profile, roles
+  and configured permissions.
+- Inactive users or businesses receive an access-denied response.
+- Direct table access remains closed.
+- Permission mappings and module authorisation remain pending.
+
+Verification:
+
+- Onboarded account returned its own context: PASS
+- Request without a token returned 401: PASS
+- Account without onboarding returned onboarding_required: true: PASS
+- Inactive user returned 403: PASS
+- Inactive business returned 403: PASS
+- Test user and business active status restored: DONE
+
+This migration was applied manually and must be included when
+reconciling Supabase CLI migration history.
