@@ -140,7 +140,7 @@ business access.
 - Environment: vision-os-dev
 - Applied through: Supabase SQL Editor
 - Applied by: Aiden Engelbrecht
-- Applied at: 2026/09/09, 15:34 AND Port Elizabeth UCT +2
+- Applied at: 2026/09/09, 15:34, Port Elizabeth UCT +2
 
 This migration was applied manually through SQL Editor.
 It is not automatically registered in Supabase CLI migration history.
@@ -181,3 +181,34 @@ Pending:
 - Active-user and active-business checks.
 - Cross-business access and role-permission tests.
 - UML and ERD updates reflecting these implementation decisions.
+
+## Business onboarding migration
+
+- Migration: 20260909000200_business_onboarding.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/09, 16:10, Port Elizabeth UCT +2
+
+Implementation:
+
+- Added the onboard_business database function.
+- Added POST /api/businesses/onboard in Express.
+- Caller identity is derived from the authenticated token.
+- A confirmed email account is required.
+- Business, application user, Owner assignment, Main Branch and branch
+  membership are created in one transaction.
+- Main Branch is an implementation default, not a new ERD entity.
+- Existing application users cannot create another business.
+- Clients cannot supply a role, user ID or existing business ID.
+- Direct table access remains closed.
+- Authenticated callers can execute the onboarding function.
+- SQL validation also applies when calling the function directly.
+- General business access policies and module permissions remain pending.
+
+Verification:
+
+- Valid onboarding returned HTTP 201: PASS
+- Duplicate onboarding returned HTTP 409: PASS
+- Request without authentication returned HTTP 401: PASS
+- Related database records were verified: PASS
