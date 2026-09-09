@@ -1,0 +1,183 @@
+# VISION-OS Database Alignment Record
+
+## 1. Design baseline
+
+The current VISION-OS ERD is the baseline for database implementation.
+The UML will be updated to reflect the implemented structure and the
+documented adjustments below.
+
+The first migration implements the business and access foundation.
+Other module tables will be added through subsequent migrations.
+
+## 2. Tables implemented
+
+| ERD entity | PostgreSQL table |
+|---|---|
+| BUSINESS | public.business |
+| SYSTEM_USER | public.system_user |
+| BRANCH | public.branch |
+| BRANCH_USER | public.branch_user |
+| ROLE | public.role |
+| USER_ROLE | public.user_role |
+| PERMISSION | public.permission |
+| ROLE_PERMISSION | public.role_permission |
+
+## 3. Implementation decisions
+
+### Naming
+
+SQL table and column names use lowercase snake_case.
+These names represent the corresponding entities in the ERD.
+
+### Primary keys
+
+The eight tables retain integer primary keys.
+PostgreSQL identity columns generate their values automatically.
+
+### Supabase authentication
+
+The ERD's SYSTEM_USER.password_hash field is replaced by auth_user_id.
+
+auth_user_id is a required, unique UUID referencing auth.users(id).
+The application retains user_id as its integer primary key.
+
+Supabase Auth manages passwords. Application tables do not store
+a second password or password hash.
+
+### Business membership
+
+Each application user belongs to one business through
+system_user.business_id, matching the current ERD.
+
+A single application user belonging to multiple businesses is not
+implemented in this version.
+
+### Branch membership
+
+branch_user includes an additional business_id field.
+
+Composite foreign keys require the selected branch and application
+user to belong to the same business. This prevents cross-business
+branch assignments.
+
+### Duplicate assignments
+
+Unique constraints prevent duplicate combinations of:
+
+- user_id and role_id in user_role;
+- role_id and permission_id in role_permission;
+- branch_id and user_id in branch_user.
+
+### Timestamps
+
+Recorded timestamps use timestamptz for time-zone-aware storage.
+
+created_at and assigned_at default to the current timestamp where
+defined in this migration.
+
+### Required and optional fields
+
+The ERD does not explicitly specify all nullability rules or varchar
+lengths. This migration makes the following implementation choices:
+
+- Primary keys and relationship keys are required.
+- Business, branch and role names are required and cannot be blank.
+- Permission codes are required and cannot be blank.
+- Application user first name, last name and email are required.
+- Application user email must be lowercase, trimmed and unique.
+- Descriptive and contact fields are optional unless explicitly required.
+- Varchar fields have no explicit maximum length in this migration.
+
+registration_number remains unique but is optional to accommodate
+businesses such as unregistered sole proprietors.
+
+An absent registration number must be stored as NULL, not an empty
+string.
+
+### Active status
+
+is_active defaults to true for business, system_user and branch.
+
+Application access rules must check active status when those rules
+are implemented.
+
+### Deletion behaviour
+
+Foreign keys use ON DELETE RESTRICT.
+
+Deleting a referenced record is blocked while dependent records exist.
+Deactivation is available for entities with an is_active field.
+
+### Role definitions
+
+The migration creates these shared application role definitions:
+
+- Business Owner
+- Manager
+- Operations Staff
+
+These are application roles, not PostgreSQL database roles.
+
+Creating these definitions does not assign any role to a user.
+Permission records and role-permission assignments are not seeded
+in this migration.
+
+### Security baseline
+
+Row Level Security is enabled on all eight foundation tables.
+
+Table privileges are revoked from PUBLIC, anon and authenticated.
+No client-facing access policies are created in this migration.
+
+Business onboarding and permitted application access will be added
+in subsequent migrations. Authentication alone does not grant
+business access.
+
+## 4. Migration application record
+
+- Migration: 20260909000100_business_access.sql
+- Repository path: supabase/migrations/20260909000100_business_access.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/09, 15:34 AND Port Elizabeth UCT +2
+
+This migration was applied manually through SQL Editor.
+It is not automatically registered in Supabase CLI migration history.
+
+Before adopting CLI migration deployment, reconcile migration history
+with the existing database so this migration is not applied twice.
+
+## 5. Verification results
+
+After successful execution:
+
+- Eight foundation tables were confirmed in the public schema.
+- All eight tables showed RLS enabled.
+- The three expected application role definitions were confirmed.
+
+These checks verify table creation, RLS flags and initial role data.
+They do not yet verify business onboarding or role-based access.
+
+## 6. Current status
+
+Completed:
+
+- Business and access foundation tables.
+- Primary keys, foreign keys and assignment uniqueness constraints.
+- Supabase Auth identity link.
+- Database constraint preventing cross-business branch assignments.
+- RLS enabled with client table access closed.
+- Three initial role definitions.
+
+Pending:
+
+- Atomic business onboarding.
+- Application user creation linked to the authenticated identity.
+- Controlled Business Owner assignment.
+- Permission definitions and role-permission mappings.
+- Business-scoped access policies and grants.
+- Express business-access endpoints.
+- Active-user and active-business checks.
+- Cross-business access and role-permission tests.
+- UML and ERD updates reflecting these implementation decisions.
