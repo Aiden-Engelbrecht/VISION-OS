@@ -1,5 +1,6 @@
 import express from 'express';
 import { authRouter } from './routes/auth.routes.js';
+import { businessRouter } from './routes/business.routes.js';
 
 const app = express();
 
@@ -14,5 +15,6 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/businesses', businessRouter);
 
 export default app;
