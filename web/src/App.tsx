@@ -1,53 +1,169 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
+import {
+  ApiError,
+  getBusinessContext,
+} from './lib/businessApi';
+import type { BusinessContext } from './lib/businessApi';
+import AuthScreen from './features/auth/AuthScreen';
+import BusinessSetup from './features/business/BusinessSetup';
+import Dashboard from './features/business/Dashboard';
+import './vision.css';
 
-function App() {
-  const [message, setMessage] = useState('Connection not checked');
-  const [checking, setChecking] = useState(false);
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; context: BusinessContext }
+  | { kind: 'error'; message: string; status: number };
 
-  async function checkConnection() {
-    setChecking(true);
-    setMessage('Connecting...');
+function BusinessArea({ accessToken }: { accessToken: string }) {
+  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  function reload() {
+    setState({ kind: 'loading' });
+    setAttempt((value) => value + 1);
+  }
+
+  useEffect(() => {
+    let active = true;
+
+    getBusinessContext()
+      .then((context) => {
+        if (active) setState({ kind: 'ready', context });
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+
+        setState({
+          kind: 'error',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Could not load your workspace.',
+          status: error instanceof ApiError ? error.status : 0,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accessToken, attempt]);
+
+  if (state.kind === 'loading') {
+    return (
+      <section className="panel" role="status">
+        <p className="eyebrow">VISION-OS</p>
+        <h1>Opening your workspace…</h1>
+      </section>
+    );
+  }
+
+  if (state.kind === 'error') {
+    return (
+      <section className="panel">
+        <h1>
+          {state.status === 403
+            ? 'Workspace access disabled'
+            : state.status === 401
+              ? 'Please sign in again'
+              : 'We could not load your workspace'}
+        </h1>
+
+        <p className="error" role="alert">{state.message}</p>
+
+        {state.status === 401 && (
+          <p className="muted">
+            Use Sign out above, then sign in again.
+          </p>
+        )}
+
+        <button className="primary" onClick={reload}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  if (state.context.onboarding_required) {
+    return <BusinessSetup onComplete={reload} />;
+  }
+
+  return <Dashboard context={state.context} />;
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [initializing, setInitializing] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        setSession(nextSession);
+        setInitializing(false);
+      },
+    );
+
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function signOut() {
+    setSigningOut(true);
+    setLogoutError('');
 
     try {
-      const response = await fetch('/api/health');
-
-      if (!response.ok) {
-        throw new Error(`Request failed: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (
-        data.status !== 'ok' ||
-        data.service !== 'VISION-OS API'
-      ) {
-        throw new Error('Unexpected API response');
-      }
-
-      setMessage('Connected to VISION-OS API');
-    } catch {
-      setMessage('Connection failed. Check that the backend is running.');
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : 'Could not sign out.',
+      );
     } finally {
-      setChecking(false);
+      setSigningOut(false);
     }
   }
 
   return (
-    <main>
-      <h1>VISION-OS</h1>
-      <p>Frontend and backend connection check</p>
+    <div className="vision-app">
+      <header className="topbar">
+        <a href="/" className="brand" aria-label="VISION-OS home">
+          <span className="brand-mark" aria-hidden="true">V</span>
+          VISION-OS
+        </a>
 
-      <button
-        type="button"
-        onClick={checkConnection}
-        disabled={checking}
-      >
-        {checking ? 'Connecting...' : 'Check backend connection'}
-      </button>
+        {session && (
+          <button
+            className="secondary"
+            onClick={signOut}
+            disabled={signingOut}
+          >
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </button>
+        )}
+      </header>
 
-      <p role="status">{message}</p>
-    </main>
+      {logoutError && (
+        <p className="global-error" role="alert">{logoutError}</p>
+      )}
+
+      <main className="page">
+        {initializing ? (
+          <section className="panel" role="status">
+            <h1>Loading VISION-OS…</h1>
+          </section>
+        ) : session ? (
+          <BusinessArea
+            key={session.user.id}
+            accessToken={session.access_token}
+          />
+        ) : (
+          <AuthScreen />
+        )}
+      </main>
+    </div>
   );
 }
-
-export default App;
