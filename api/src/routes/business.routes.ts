@@ -194,3 +194,123 @@ businessRouter.get('/context', requireAuth, async (req, res) => {
     });
   }
 });
+businessRouter.get('/members', requireAuth, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+
+  // This endpoint accepts pagination only.
+  const allowedParameters = new Set(['limit', 'offset']);
+
+  if (
+    Object.keys(req.query).some(
+      (key) => !allowedParameters.has(key),
+    )
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_QUERY',
+        message: 'Only limit and offset are supported.',
+      },
+    });
+    return;
+  }
+
+  function readInteger(
+    value: unknown,
+    fallback: number,
+    min: number,
+    max: number,
+  ): number | null {
+    if (value === undefined) return fallback;
+
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+      return null;
+    }
+
+    const number = Number(value);
+
+    return Number.isSafeInteger(number) &&
+      number >= min &&
+      number <= max
+      ? number
+      : null;
+  }
+
+  const limit = readInteger(req.query.limit, 25, 1, 100);
+  const offset = readInteger(req.query.offset, 0, 0, 1000000);
+
+  if (limit === null || offset === null) {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_PAGINATION',
+        message:
+          'Limit must be 1–100. Offset must be 0–1000000.',
+      },
+    });
+    return;
+  }
+
+  const match = req
+    .header('authorization')
+    ?.match(/^Bearer (\S+)$/i);
+
+  if (!match) {
+    res.status(401).json({
+      error: {
+        code: 'UNAUTHORIZED',
+        message: 'Sign in to continue.',
+      },
+    });
+    return;
+  }
+
+  try {
+    const client = supabaseForUser(match[1]);
+
+    const { data, error } = await client.rpc(
+      'get_business_members',
+      {
+        p_limit: limit,
+        p_offset: offset,
+      },
+    );
+
+    if (error) {
+      const statuses: Record<string, number> = {
+        PT400: 400,
+        PT401: 401,
+        PT403: 403,
+      };
+
+      const status = statuses[error.code];
+
+      if (status) {
+        res.status(status).json({
+          error: {
+            code: status === 403 ? 'FORBIDDEN' : 'REQUEST_REJECTED',
+            message: error.message,
+          },
+        });
+        return;
+      }
+
+      console.error('Business members request failed:', error.code);
+
+      res.status(500).json({
+        error: {
+          code: 'MEMBERS_REQUEST_FAILED',
+          message: 'Could not load business users.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json(data);
+  } catch {
+    res.status(503).json({
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'The business service is temporarily unavailable.',
+      },
+    });
+  }
+});

@@ -245,3 +245,22 @@ Verification:
 
 This migration was applied manually and must be included when
 reconciling Supabase CLI migration history.
+
+## User directory permission migration
+
+- Migration: 20260910000100_user_read_permission.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: AIden Engelbrecht
+- Applied at: 2026/09/10, 01:24am, Port Elizabeth UCT +2
+
+
+Added users.read for Business Owner and Manager.
+Added a permission-controlled, business-scoped user directory function.
+Added GET /api/businesses/members.
+
+No ERD tables or fields were changed.
+Verification is recorded in docs/permissions.md.
+
+This migration was applied manually and must be included when
+reconciling Supabase CLI migration history.
