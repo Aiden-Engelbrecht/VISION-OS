@@ -22,15 +22,15 @@ The endpoint does not currently return member roles.
 
 ## Verification
 
-- Owner can view users: [PASS/PENDING]
-- Manager can view users: [PASS/PENDING]
-- Staff navigation is hidden after context reload: [PASS/PENDING]
-- Revoked permission produces an access error on refresh: [PASS/PENDING]
-- Only the current business's users appear: [PASS/PENDING]
-- Refresh and connection-error recovery work: [PASS/PENDING]
-- Page-size selection works: [PASS/PENDING]
-- Next/Previous navigation: [PASS/NOT YET TESTED]
-- Logout removes the user list: [PASS/PENDING]
-- Account switching does not show the previous business: [PASS/PENDING]
-- Narrow-screen layout checked: [PASS/PENDING]
-- Temporary test role changes restored: [DONE/NOT APPLICABLE]
+- Owner can view users: PASS
+- Manager can view users: PASS
+- Staff navigation is hidden after context reload: PASS
+- Revoked permission produces an access error on refresh: PASS
+- Only the current business's users appear: PASS
+- Refresh and connection-error recovery work: PASS
+- Page-size selection works: PASS
+- Next/Previous navigation: PASS
+- Logout removes the user list: PASS
+- Account switching does not show the previous business: PASS
+- Narrow-screen layout checked: PASS
+- Temporary test role changes restored: DONE
