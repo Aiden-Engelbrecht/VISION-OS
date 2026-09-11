@@ -251,7 +251,7 @@ reconciling Supabase CLI migration history.
 - Migration: 20260910000100_user_read_permission.sql
 - Environment: vision-os-dev
 - Applied through: Supabase SQL Editor
-- Applied by: AIden Engelbrecht
+- Applied by: Aiden Engelbrecht
 - Applied at: 2026/09/10, 01:24am, Port Elizabeth UCT +2
 
 
@@ -263,4 +263,24 @@ No ERD tables or fields were changed.
 Verification is recorded in docs/permissions.md.
 
 This migration was applied manually and must be included when
+reconciling Supabase CLI migration history.
+
+## Compliance foundation
+
+- Migration: 20260911000100_compliance_foundation.sql
+- Migration: 20260911000200_compliance_functions.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/11, 18:30, Port Elizabeth UCT +2
+
+Implemented the compliance_framework and compliance_requirement
+entities from the ERD.
+
+Added read/manage permissions and controlled database functions.
+
+Field rules, API contracts and verification are documented in
+docs/compliance-frameworks-api.md.
+
+These migrations were applied manually and must be included when
 reconciling Supabase CLI migration history.
