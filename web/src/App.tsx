@@ -8,7 +8,7 @@ import {
 import type { BusinessContext } from './lib/businessApi';
 import AuthScreen from './features/auth/AuthScreen';
 import BusinessSetup from './features/business/BusinessSetup';
-import Dashboard from './features/business/Dashboard';
+import Workspace from './features/business/Workspace';
 import './vision.css';
 
 type LoadState =
@@ -89,7 +89,12 @@ function BusinessArea({ accessToken }: { accessToken: string }) {
     return <BusinessSetup onComplete={reload} />;
   }
 
-  return <Dashboard context={state.context} />;
+  return (
+  <Workspace
+    key={state.context.business.business_id}
+    context={state.context}
+  />
+);
 }
 
 export default function App() {
