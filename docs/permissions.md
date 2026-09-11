@@ -1,0 +1,59 @@
+# VISION-OS Permissions
+
+## Current implemented permission
+
+| Permission | Business Owner | Manager | Operations Staff |
+|---|---|---|---|
+| users.read | Allowed | Allowed | Denied |
+
+users.read allows viewing application users within the caller's
+own business, including inactive members.
+
+It does not allow inviting users, changing roles, editing profiles
+or deactivating accounts.
+
+## Enforcement
+
+Endpoint: GET /api/businesses/members
+Database function: public.get_business_members(integer, integer)
+
+The database verifies:
+
+- Authenticated identity.
+- Existing application user.
+- Active application user.
+- Active business.
+- users.read through user_role and role_permission.
+- Business ownership of returned records.
+
+The caller cannot supply a business ID.
+
+Results are paginated with a default limit of 25 and maximum of 100.
+
+Direct table access remains closed. Calling the database function
+directly still requires the same permission.
+
+Permissions are additive across assigned roles.
+An account with both Manager and Operations Staff roles retains
+users.read through Manager.
+
+Frontend visibility is not an authorisation boundary.
+
+## Verification
+
+- Owner request returned 200: PASS
+- Manager request returned 200: PASS
+- Operations Staff request returned 403: PASS
+- Direct RPC as Operations Staff returned 403: PASS
+- Missing token returned 401: PASS
+- Invalid pagination returned 400: PASS
+- Business selector was rejected: PASS
+- Second business saw only its own users: PASS
+- Inactive caller returned 403: PASS
+- Inactive business returned 403: PASS
+- Test roles and active statuses restored: DONE
+
+## Remaining work
+
+Additional permissions will be implemented alongside their operations.
+User invitations and role-management endpoints are not implemented yet.
