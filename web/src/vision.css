@@ -261,3 +261,19 @@ a:focus-visible {
     gap: 0;
   }
 }
+
+.business-workspace {
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.workspace-nav button {
+  width: auto;
+}
