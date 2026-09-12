@@ -57,7 +57,7 @@ Record actual results before merging.
 - Manager creation and read flow: Passed
 - Staff navigation and access: Passed
 - Business isolation: Passed
-- Inactive framework:Passed
+- Inactive framework: Passed
 - Validation: Passed
 - Backend outage and recovery: Passed
 - Framework pagination: Not tested - More than ten frameworks are needed to test Next and Previous.
