@@ -1,43 +1,69 @@
 import { useState } from 'react';
 import type { BusinessContext } from '../../lib/businessApi';
 import Dashboard from './Dashboard';
+import UsersPage from '../settings/UsersPage';
 import CompliancePage from '../compliance/CompliancePage';
 
-type ReadyBusinessContext = Extract<
+type ReadyContext = Extract<
   BusinessContext,
   { onboarding_required: false }
 >;
 
-type Props = {
-  context: ReadyBusinessContext;
-};
+export default function Workspace({
+  context,
+}: {
+  context: ReadyContext;
+}) {
+  const [view, setView] = useState<
+    'dashboard' | 'users' | 'compliance'
+  >('dashboard');
 
-export default function Workspace({ context }: Props) {
-  const [view, setView] = useState<'dashboard' | 'compliance'>(
-    'dashboard',
-  );
+  const canReadUsers = context.permissions.includes('users.read');
 
   const canReadCompliance = context.permissions.includes(
     'compliance.frameworks.read',
   );
 
   return (
-    <div className="business-workspace">
-      <nav className="workspace-nav" aria-label="Workspace navigation">
+    <div className="workspace">
+      <nav className="workspace-nav" aria-label="Workspace">
         <button
           type="button"
-          className={view === 'dashboard' ? 'primary' : 'secondary'}
-          aria-current={view === 'dashboard' ? 'page' : undefined}
+          className={
+            view === 'dashboard'
+              ? 'nav-button selected'
+              : 'nav-button'
+          }
+          aria-pressed={view === 'dashboard'}
           onClick={() => setView('dashboard')}
         >
           Dashboard
         </button>
 
+        {canReadUsers && (
+          <button
+            type="button"
+            className={
+              view === 'users'
+                ? 'nav-button selected'
+                : 'nav-button'
+            }
+            aria-pressed={view === 'users'}
+            onClick={() => setView('users')}
+          >
+            Settings — Users
+          </button>
+        )}
+
         {canReadCompliance && (
           <button
             type="button"
-            className={view === 'compliance' ? 'primary' : 'secondary'}
-            aria-current={view === 'compliance' ? 'page' : undefined}
+            className={
+              view === 'compliance'
+                ? 'nav-button selected'
+                : 'nav-button'
+            }
+            aria-pressed={view === 'compliance'}
             onClick={() => setView('compliance')}
           >
             Compliance — Frameworks
@@ -45,7 +71,33 @@ export default function Workspace({ context }: Props) {
         )}
       </nav>
 
-      {view === 'dashboard' && <Dashboard context={context} />}
+      {view === 'dashboard' && (
+        <Dashboard context={context} />
+      )}
+
+      {view === 'users' && (
+        canReadUsers ? (
+          <UsersPage
+            key={context.business.business_id}
+            businessId={context.business.business_id}
+            businessName={context.business.business_name}
+          />
+        ) : (
+          <section className="panel">
+            <h1>Access unavailable</h1>
+            <p className="muted">
+              You do not have permission to view business users.
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setView('dashboard')}
+            >
+              Return to dashboard
+            </button>
+          </section>
+        )
+      )}
 
       {view === 'compliance' && (
         <CompliancePage
