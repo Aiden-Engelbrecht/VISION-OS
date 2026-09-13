@@ -56,7 +56,7 @@ Frontend visibility is not an access-control boundary.
 
 ## Verification
 
-Record actual results.
+Actual results.
 
 - Production build: Passed
 - Lint: Passed
