@@ -449,3 +449,12 @@ a:focus-visible {
     padding: 16px;
   }
 }
+
+.workspace {
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-nav button {
+  width: auto;
+}
