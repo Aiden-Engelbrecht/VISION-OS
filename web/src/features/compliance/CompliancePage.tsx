@@ -9,6 +9,7 @@ import {
 } from '../../lib/complianceApi';
 import ComplianceForm from './ComplianceForm';
 import './compliance.css';
+import AssessmentPanel from './AssessmentPanel';
 
 const PAGE_SIZE = 10;
 
@@ -81,6 +82,7 @@ function Results({
   frameworkId,
   offset,
   canManage,
+  permissions,
   onOpen,
   onPage,
   onRetry,
@@ -90,6 +92,7 @@ function Results({
   frameworkId: number | null;
   offset: number;
   canManage: boolean;
+  permissions: string[];
   onOpen: (id: number) => void;
   onPage: (offset: number) => void;
   onRetry: () => void;
@@ -99,6 +102,14 @@ function Results({
     status: 'loading',
   });
   const [adding, setAdding] = useState(false);
+  const [selectedRequirement, setSelectedRequirement] = useState<{
+    requirement_id: number;
+    requirement_title: string;
+  } | null>(null);
+
+  const canReadChecks = permissions.includes(
+    'compliance.checks.read',
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -322,6 +333,7 @@ function Results({
                   <th scope="col">Review frequency</th>
                   <th scope="col">Next due date</th>
                   <th scope="col">Priority</th>
+                  {canReadChecks && <th scope="col">Assessments</th>}
                 </tr>
               </thead>
               <tbody>
@@ -344,6 +356,21 @@ function Results({
                         {requirement.priority}
                       </span>
                     </td>
+                    {canReadChecks && (
+                        <td>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setSelectedRequirement({
+                                        requirement_id: requirement.requirement_id,
+                                        requirement_title: requirement.requirement_title,
+                                    })
+                                }
+                            >
+                                View assessments
+                            </button>
+                        </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -353,6 +380,16 @@ function Results({
 
         <Pager pagination={pagination} onChange={onPage} />
       </section>
+      {selectedRequirement && canReadChecks && (
+        <AssessmentPanel
+            key={selectedRequirement.requirement_id}
+            requirementId={selectedRequirement.requirement_id}
+            requirementTitle={selectedRequirement.requirement_title}
+            permissions={permissions}
+            frameworkActive={framework.is_active}
+            onClose={() => setSelectedRequirement(null)}
+        />
+      )}
     </>
   );
 }
@@ -484,6 +521,7 @@ export default function CompliancePage({
           offset={offset}
           canManage={canManage}
           onOpen={openFramework}
+          permissions={permissions}
           onPage={changePage}
           onRetry={refresh}
           onRequirementSaved={() => {
