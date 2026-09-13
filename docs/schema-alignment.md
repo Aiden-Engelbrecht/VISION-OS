@@ -284,3 +284,31 @@ docs/compliance-frameworks-api.md.
 
 These migrations were applied manually and must be included when
 reconciling Supabase CLI migration history.
+
+## Manual compliance assessments
+
+- Migration: 20260913000100_compliance_checks.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/13, 19:58, Port Elizabeth UCT +2
+
+Implemented compliance_check using the current ERD field names.
+
+performed_by references the application system_user.user_id.
+performed_at uses a server-generated timestamp with time zone.
+
+The backend derives the score from the assessor-selected status:
+compliant = 100, partially_compliant = 50, non_compliant = 0.
+
+This mapping is an internal VISION-OS implementation decision,
+not an external certification scoring method.
+
+History reads and assessment creation use permission-checked
+database functions. Direct client table access remains closed.
+
+The API contract and verification results are documented in
+docs/compliance-checks-api.md.
+
+This migration was applied manually and must be included when
+reconciling Supabase CLI migration history.

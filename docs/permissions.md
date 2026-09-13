@@ -7,6 +7,8 @@
 | users.read | Allowed | Allowed | Denied |
 | compliance.frameworks.read | List frameworks and view their details and requirements | Yes | Yes | No |
 | compliance.frameworks.manage | Create frameworks and add requirements | Yes | Yes | No |
+| compliance.checks.read | Read compliance assessment history | Yes | Yes | No |
+| compliance.checks.run | Record manual compliance assessments | Yes | Yes | No |
 
 users.read allows viewing application users within the caller's
 own business, including inactive members.
