@@ -3,6 +3,7 @@ import type { BusinessContext } from '../../lib/businessApi';
 import Dashboard from './Dashboard';
 import UsersPage from '../settings/UsersPage';
 import CompliancePage from '../compliance/CompliancePage';
+import CorrectiveActionsPage from '../compliance/CorrectiveActionsPage';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -15,13 +16,17 @@ export default function Workspace({
   context: ReadyContext;
 }) {
   const [view, setView] = useState<
-    'dashboard' | 'users' | 'compliance'
+    'dashboard' | 'users' | 'compliance' | 'actions'
   >('dashboard');
 
   const canReadUsers = context.permissions.includes('users.read');
 
   const canReadCompliance = context.permissions.includes(
     'compliance.frameworks.read',
+  );
+
+  const canReadActions = context.permissions.includes(
+    'corrective_actions.read',
   );
 
   return (
@@ -69,6 +74,21 @@ export default function Workspace({
             Compliance — Frameworks
           </button>
         )}
+
+        {canReadActions && (
+          <button
+            type="button"
+            className={
+              view === 'actions'
+                ? 'nav-button selected'
+                : 'nav-button'
+              }
+              aria-pressed={view === 'actions'}
+              onClick={() => setView('actions')}
+            >
+              Corrective Actions
+            </button>
+          )}
       </nav>
 
       {view === 'dashboard' && (
@@ -103,6 +123,15 @@ export default function Workspace({
         <CompliancePage
           key={context.business.business_id}
           businessId={context.business.business_id}
+          permissions={context.permissions}
+        />
+      )}
+
+      {view === 'actions' && (
+        <CorrectiveActionsPage
+          key={`${context.business.business_id}:${context.user.user_id}`}
+          businessId={context.business.business_id}
+          currentUserId={context.user.user_id}
           permissions={context.permissions}
         />
       )}
