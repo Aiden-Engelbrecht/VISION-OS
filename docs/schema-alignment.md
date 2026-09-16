@@ -312,3 +312,31 @@ docs/compliance-checks-api.md.
 
 This migration was applied manually and must be included when
 reconciling Supabase CLI migration history.
+
+## Corrective actions
+
+- Migration: 20260913000200_corrective_actions.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/16, 16:21, Port Elizabeth UCT +2
+
+Implemented corrective_action using the current ERD field names.
+
+check_id references compliance_check.
+assigned_user_id references system_user.
+
+Business ownership is resolved through:
+corrective_action -> compliance_check -> compliance_requirement
+-> compliance_framework -> business.
+
+Same-business assignment is enforced by the controlled creation function.
+
+Statuses, transition rules, required due date and access scopes are
+implementation decisions documented in docs/corrective-actions-api.md.
+
+Completing an action does not change the linked assessment.
+
+RLS is enabled and direct client access remains closed.
+This migration was applied manually and must be reconciled before
+adopting Supabase CLI migration-history management.

@@ -3,6 +3,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { businessRouter } from './routes/business.routes.js';
 import { complianceRouter } from './routes/compliance.routes.js';
 import { complianceChecksRouter } from './routes/complianceChecks.routes.js';
+import { correctiveActionsRouter } from './routes/correctiveActions.routes.js';
 
 const app = express();
 
@@ -20,5 +21,6 @@ app.use('/api/auth', authRouter);
 app.use('/api/businesses', businessRouter);
 app.use('/api/compliance', complianceChecksRouter);
 app.use('/api/compliance', complianceRouter);
+app.use('/api/corrective-actions', correctiveActionsRouter);
 
 export default app;
