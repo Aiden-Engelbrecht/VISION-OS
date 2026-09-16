@@ -14,6 +14,7 @@ import {
   type AssessmentHistory,
   type AssessmentStatus,
 } from '../../lib/complianceChecksApi';
+import CorrectiveActionForm from './CorrectiveActionForm';
 
 const statusLabels: Record<AssessmentStatus, string> = {
   compliant: 'Compliant',
@@ -161,6 +162,7 @@ function History({
   requirementId,
   offset,
   canRun,
+  canCreateActions,
   frameworkActive,
   onPage,
   onRefresh,
@@ -169,6 +171,7 @@ function History({
   requirementId: number;
   offset: number;
   canRun: boolean;
+  canCreateActions: boolean;
   frameworkActive: boolean;
   onPage: (offset: number) => void;
   onRefresh: () => void;
@@ -178,6 +181,10 @@ function History({
     kind: 'loading',
   });
   const [adding, setAdding] = useState(false);
+  const [creatingCheckId, setCreatingCheckId] = useState<number | null>(
+    null,
+  );
+  const [actionNotice, setActionNotice] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -244,7 +251,7 @@ function History({
         </p>
       )}
 
-      {!adding && (
+      {!adding && creatingCheckId === null && (
         <div className="co-actions co-assessment-actions">
           <button type="button" onClick={onRefresh}>
             Refresh history
@@ -268,6 +275,12 @@ function History({
           onCancel={() => setAdding(false)}
           onSaved={onSaved}
         />
+      )}
+
+      {actionNotice && (
+        <p className="co-success" role="status">
+          {actionNotice}
+        </p>
       )}
 
       <h3>Assessment history ({pagination.total})</h3>
@@ -299,11 +312,45 @@ function History({
             </p>
 
             <p className="co-full-description">{check.findings}</p>
+            {canCreateActions &&
+              frameworkActive &&
+              !adding &&
+              creatingCheckId === null &&
+              (
+                check.compliance_status === 'partially_compliant' ||
+                check.compliance_status === 'non_compliant'
+              ) && (
+                <button
+                  type="button"
+                  className="ca-create-button"
+                  onClick={() => {
+                    setActionNotice('');
+                    setCreatingCheckId(check.check_id);
+                  }}
+                >
+                  Create corrective action
+                </button>
+              )}
+
+            {canCreateActions &&
+              frameworkActive &&
+              creatingCheckId === check.check_id && (
+                <CorrectiveActionForm
+                  checkId={check.check_id}
+                  onCancel={() => setCreatingCheckId(null)}
+                  onSaved={(actionId) => {
+                    setCreatingCheckId(null);
+                    setActionNotice(
+                      `Corrective action #${actionId} created. Open Corrective Actions in the navigation to view it.`,
+                    );
+                  }}
+                />
+              )}
           </article>
         ))}
       </div>
 
-      {!adding && (
+      {!adding && creatingCheckId === null && (
         <div className="co-pagination">
           <span>
             {pagination.total === 0 || offset >= pagination.total
@@ -363,6 +410,9 @@ export default function AssessmentPanel({
 
   const canRead = permissions.includes('compliance.checks.read');
   const canRun = permissions.includes('compliance.checks.run');
+  const canCreateActions =
+    permissions.includes('corrective_actions.manage') &&
+    permissions.includes('users.read');
 
   function refresh() {
     setNotice('');
@@ -393,6 +443,7 @@ export default function AssessmentPanel({
           requirementId={requirementId}
           offset={offset}
           canRun={canRun}
+          canCreateActions={canCreateActions}
           frameworkActive={frameworkActive}
           onRefresh={refresh}
           onPage={(nextOffset) => {

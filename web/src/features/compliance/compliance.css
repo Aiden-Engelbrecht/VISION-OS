@@ -396,3 +396,84 @@
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+
+.ca-action-list {
+  display: grid;
+  gap: 18px;
+}
+
+.ca-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+  margin: 20px 0;
+}
+
+.ca-details dt {
+  margin-bottom: 6px;
+  color: #74657f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ca-details dd {
+  margin: 0;
+  color: #352543;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.ca-status-form {
+  padding-top: 18px;
+  border-top: 1px solid #e9e0f2;
+}
+
+.ca-status-form .co-fields {
+  grid-template-columns: minmax(160px, 1fr) auto;
+  align-items: end;
+}
+
+.ca-status-form label {
+  margin: 0;
+}
+
+.ca-assignees {
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.co-page button.ca-assignee {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ca-assignee span {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.co-page button.ca-assignee.selected {
+  border-color: #7134b2;
+  background: #eee3fc;
+}
+
+.ca-member-controls {
+  margin: 16px 0;
+}
+
+.ca-create-button {
+  margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+  .ca-status-form .co-fields {
+    grid-template-columns: 1fr;
+  }
+}
