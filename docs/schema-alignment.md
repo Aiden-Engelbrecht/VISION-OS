@@ -340,3 +340,31 @@ Completing an action does not change the linked assessment.
 RLS is enabled and direct client access remains closed.
 This migration was applied manually and must be reconciled before
 adopting Supabase CLI migration-history management.
+
+## Compliance audit trail
+
+- Migration: 20260916000100_compliance_audit.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/17, 16:42, Port Elizabeth UCT +2
+
+Implemented audit_log using the current ERD field names.
+
+user_id is nullable for database operations without an application identity.
+ip_address is nullable and remains unset in this milestone.
+
+Triggers capture changes to compliance_framework,
+compliance_requirement, compliance_check and corrective_action.
+
+Existing primary IDs and parent links are immutable after creation.
+Current application endpoints do not move records between parents.
+
+The API returns bigint audit_log_id values as strings.
+Event descriptions avoid full copies of user-supplied content.
+
+RLS is enabled and direct client table access remains closed.
+Read access is provided through a permission-checked database function.
+
+This migration was applied manually and must be reconciled before
+adopting Supabase CLI migration-history management.

@@ -4,6 +4,7 @@ import { businessRouter } from './routes/business.routes.js';
 import { complianceRouter } from './routes/compliance.routes.js';
 import { complianceChecksRouter } from './routes/complianceChecks.routes.js';
 import { correctiveActionsRouter } from './routes/correctiveActions.routes.js';
+import { auditRouter } from './routes/audit.routes.js';
 
 const app = express();
 
@@ -22,5 +23,6 @@ app.use('/api/businesses', businessRouter);
 app.use('/api/compliance', complianceChecksRouter);
 app.use('/api/compliance', complianceRouter);
 app.use('/api/corrective-actions', correctiveActionsRouter);
+app.use('/api/audit', auditRouter);
 
 export default app;
