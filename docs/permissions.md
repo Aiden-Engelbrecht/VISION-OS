@@ -12,6 +12,7 @@
 | corrective_actions.read | Read actions; scope depends on manage permission | Yes | Yes | Yes, assigned only |
 | corrective_actions.manage | Create/manage business actions and reopen completed actions | Yes | Yes | No |
 | corrective_actions.update_assigned | Update assigned actions without reopening completed actions | No; covered by manage | No; covered by manage | Yes |
+| audit.read | Read the business audit trail | Yes | Yes | No |
 
 users.read allows viewing application users within the caller's
 own business, including inactive members.
