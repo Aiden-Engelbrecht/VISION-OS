@@ -55,7 +55,7 @@ Reminder delivery is in-app and scheduled by the backend.
 Record actual results.
 
 - Lint: Passed
-- Production build:Passed
+- Production build: Passed
 - Owner flow: Passed
 - Manager flow: Passed
 - Staff navigation and access: Passed
