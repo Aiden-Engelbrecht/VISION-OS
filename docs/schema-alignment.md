@@ -368,3 +368,49 @@ Read access is provided through a permission-checked database function.
 
 This migration was applied manually and must be reconciled before
 adopting Supabase CLI migration-history management.
+
+## Compliance completion
+
+- Migration: 20260917000100_compliance_completion.sql
+- Migration: 20260917000200_compliance_workspace_api.sql
+- Migration: 20260917000300_compliance_reminders.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- First migration applied at: 2026/09/18, 15:36, Port Elizabeth UCT +2
+- Second migration applied at: 2026/09/18, 15:38, Port Elizabeth UCT +2
+- Third migration applied at: 2026/09/18, 15:42, Port Elizabeth UCT +2
+- First successful scheduled run: 2026-09-18 14:47:10.810272+00
+
+Implemented document, automation_rule and notification
+for compliance evidence and in-app deadline reminders.
+
+Added revision to framework, requirement and corrective_action
+for optimistic concurrency.
+
+Document additions:
+root_document_id, request_id, expected_bytes, upload_state,
+created_at and expires_at.
+uploaded_at is null until completion.
+Each document row represents one immutable version.
+requirement_id is mandatory for this compliance evidence flow.
+
+Automation rule additions:
+reminder_days and revision.
+This implementation supports compliance deadline reminders
+with an in-app notification action.
+
+Notification additions:
+entity_name, entity_id, due_date and reminder_stage.
+These support record navigation and notification deduplication.
+Current record permissions are checked when reading notifications.
+
+Private Storage bucket: vision-compliance-evidence.
+Files are stored in Storage; metadata remains in document.
+Public table CRUD remains closed to client roles.
+
+Existing assessments, corrective-action status functions and
+audit history were preserved.
+
+These manually applied migrations must be reconciled with
+Supabase CLI migration history before future CLI migration use.
