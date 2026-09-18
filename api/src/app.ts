@@ -5,6 +5,7 @@ import { complianceRouter } from './routes/compliance.routes.js';
 import { complianceChecksRouter } from './routes/complianceChecks.routes.js';
 import { correctiveActionsRouter } from './routes/correctiveActions.routes.js';
 import { auditRouter } from './routes/audit.routes.js';
+import { complianceCompletionRouter } from './routes/complianceCompletion.routes.js';
 
 const app = express();
 
@@ -24,5 +25,6 @@ app.use('/api/compliance', complianceChecksRouter);
 app.use('/api/compliance', complianceRouter);
 app.use('/api/corrective-actions', correctiveActionsRouter);
 app.use('/api/audit', auditRouter);
+app.use('/api/compliance-workspace',complianceCompletionRouter,);
 
 export default app;
