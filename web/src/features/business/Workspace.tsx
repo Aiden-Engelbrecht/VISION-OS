@@ -1,168 +1,203 @@
 import { useState } from 'react';
-import type { BusinessContext } from '../../lib/businessApi';
+
+import type {
+  BusinessContext,
+} from '../../lib/businessApi';
+
 import Dashboard from './Dashboard';
 import UsersPage from '../settings/UsersPage';
-import CompliancePage from '../compliance/CompliancePage';
-import CorrectiveActionsPage from '../compliance/CorrectiveActionsPage';
 import AuditTrailPage from '../compliance/AuditTrailPage';
+
+import ComplianceWorkspacePage from
+  '../compliance-completion/ComplianceWorkspacePage';
+
+import ManagedActionsPage from
+  '../compliance-completion/ManagedActionsPage';
+
+import NotificationsPage from
+  '../compliance-completion/NotificationsPage';
+
+import '../compliance-completion/completion.css';
 
 type ReadyContext = Extract<
   BusinessContext,
   { onboarding_required: false }
 >;
 
+type View =
+  | 'dashboard'
+  | 'users'
+  | 'compliance'
+  | 'actions'
+  | 'audit'
+  | 'notifications';
+
 export default function Workspace({
   context,
 }: {
   context: ReadyContext;
 }) {
-  const [view, setView] = useState<
-    'dashboard' | 'users' | 'compliance' | 'actions' | 'audit'
-  >('dashboard');
+  const [view, setView] =
+    useState<View>('dashboard');
 
-  const canReadUsers = context.permissions.includes('users.read');
+  const permissions = context.permissions;
+  const businessId = context.business.business_id;
+  const currentUserId = context.user.user_id;
 
-  const canReadCompliance = context.permissions.includes(
-    'compliance.frameworks.read',
-  );
+  const canReadUsers =
+    permissions.includes('users.read');
 
-  const canReadActions = context.permissions.includes(
-    'corrective_actions.read',
-  );
+  const canReadCompliance =
+    permissions.includes('compliance.frameworks.read');
 
-  const canReadAudit = context.permissions.includes('audit.read');
+  const canReadActions =
+    permissions.includes('corrective_actions.read');
+
+  const canReadAudit =
+    permissions.includes('audit.read');
+
+  const canReadNotifications =
+    permissions.includes('notifications.read');
+
+  const navigation: {
+    view: View;
+    label: string;
+    allowed: boolean;
+  }[] = [
+    {
+      view: 'dashboard',
+      label: 'Dashboard',
+      allowed: true,
+    },
+    {
+      view: 'compliance',
+      label: 'Compliance',
+      allowed: canReadCompliance,
+    },
+    {
+      view: 'actions',
+      label: 'Corrective actions',
+      allowed: canReadActions,
+    },
+    {
+      view: 'notifications',
+      label: 'Notifications',
+      allowed: canReadNotifications,
+    },
+    {
+      view: 'audit',
+      label: 'Audit trail',
+      allowed: canReadAudit,
+    },
+    {
+      view: 'users',
+      label: 'Settings — Users',
+      allowed: canReadUsers,
+    },
+  ];
+
+  const allowed =
+    navigation.find((item) => item.view === view)
+      ?.allowed ?? false;
 
   return (
     <div className="workspace">
-      <nav className="workspace-nav" aria-label="Workspace">
-        <button
-          type="button"
-          className={
-            view === 'dashboard'
-              ? 'nav-button selected'
-              : 'nav-button'
-          }
-          aria-pressed={view === 'dashboard'}
-          onClick={() => setView('dashboard')}
-        >
-          Dashboard
-        </button>
-
-        {canReadUsers && (
-          <button
-            type="button"
-            className={
-              view === 'users'
-                ? 'nav-button selected'
-                : 'nav-button'
-            }
-            aria-pressed={view === 'users'}
-            onClick={() => setView('users')}
-          >
-            Settings — Users
-          </button>
-        )}
-
-        {canReadCompliance && (
-          <button
-            type="button"
-            className={
-              view === 'compliance'
-                ? 'nav-button selected'
-                : 'nav-button'
-            }
-            aria-pressed={view === 'compliance'}
-            onClick={() => setView('compliance')}
-          >
-            Compliance — Frameworks
-          </button>
-        )}
-
-        {canReadActions && (
-          <button
-            type="button"
-            className={
-              view === 'actions'
-                ? 'nav-button selected'
-                : 'nav-button'
-              }
-              aria-pressed={view === 'actions'}
-              onClick={() => setView('actions')}
-            >
-              Corrective Actions
-            </button>
-          )}
-
-          {canReadAudit && (
+      <nav
+        className="workspace-nav"
+        aria-label="Workspace"
+      >
+        {navigation
+          .filter((item) => item.allowed)
+          .map((item) => (
             <button
+              key={item.view}
               type="button"
               className={
-                view === 'audit'
+                view === item.view
                   ? 'nav-button selected'
                   : 'nav-button'
               }
-              aria-pressed={view === 'audit'}
-              onClick={() => setView('audit')}
+              aria-pressed={view === item.view}
+              onClick={() => setView(item.view)}
             >
-              Audit Trail
+              {item.label}
             </button>
-          )}
-
+          ))}
       </nav>
 
-      {view === 'dashboard' && (
-        <Dashboard context={context} />
-      )}
+      {!allowed ? (
+        <section className="panel">
+          <h1>Access unavailable</h1>
 
-      {view === 'users' && (
-        canReadUsers ? (
-          <UsersPage
-            key={context.business.business_id}
-            businessId={context.business.business_id}
-            businessName={context.business.business_name}
-          />
-        ) : (
-          <section className="panel">
-            <h1>Access unavailable</h1>
-            <p className="muted">
-              You do not have permission to view business users.
-            </p>
-            <button
-              type="button"
-              className="primary"
-              onClick={() => setView('dashboard')}
-            >
-              Return to dashboard
-            </button>
-          </section>
-        )
-      )}
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setView('dashboard')}
+          >
+            Return to dashboard
+          </button>
+        </section>
+      ) : (
+        <>
+          {view === 'dashboard' && (
+            <Dashboard context={context} />
+          )}
 
-      {view === 'compliance' && (
-        <CompliancePage
-          key={context.business.business_id}
-          businessId={context.business.business_id}
-          permissions={context.permissions}
-        />
-      )}
+          {view === 'users' && (
+            <UsersPage
+              key={businessId}
+              businessId={businessId}
+              businessName={
+                context.business.business_name
+              }
+            />
+          )}
 
-      {view === 'actions' && (
-        <CorrectiveActionsPage
-          key={`${context.business.business_id}:${context.user.user_id}`}
-          businessId={context.business.business_id}
-          currentUserId={context.user.user_id}
-          permissions={context.permissions}
-        />
-      )}
+          {view === 'compliance' && (
+            <ComplianceWorkspacePage
+              key={businessId}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          )}
 
-      {view === 'audit' && (
-        <AuditTrailPage
-          key={context.business.business_id}
-          businessId={context.business.business_id}
-          permissions={context.permissions}
-        />
-      )}
+          {view === 'actions' && (
+            <ManagedActionsPage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          )}
 
+          {view === 'notifications' && (
+            <NotificationsPage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              permissions={permissions}
+              onOpenCompliance={
+                canReadCompliance
+                  ? () => setView('compliance')
+                  : undefined
+              }
+              onOpenActions={
+                canReadActions
+                  ? () => setView('actions')
+                  : undefined
+              }
+            />
+          )}
+
+          {view === 'audit' && (
+            <AuditTrailPage
+              key={businessId}
+              businessId={businessId}
+              permissions={permissions}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

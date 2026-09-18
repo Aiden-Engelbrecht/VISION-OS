@@ -5,9 +5,12 @@ export const auditEntities = [
   'compliance_requirement',
   'compliance_check',
   'corrective_action',
+  'document',
+  'automation_rule',
 ] as const;
 
-export type AuditEntity = (typeof auditEntities)[number];
+export type AuditEntity =
+  typeof auditEntities[number];
 
 export const auditOperations = [
   'CREATE',
@@ -51,11 +54,16 @@ export const emptyAuditFilters: AuditFilters = {
   action: '',
 };
 
-export const auditEntityLabels: Record<AuditEntity, string> = {
+export const auditEntityLabels: Record<
+  AuditEntity,
+  string
+> = {
   compliance_framework: 'Framework',
   compliance_requirement: 'Requirement',
   compliance_check: 'Assessment',
   corrective_action: 'Corrective action',
+  document: 'Evidence document',
+  automation_rule: 'Reminder rule',
 };
 
 export function auditQuery(filters: AuditFilters, offset: number) {
@@ -127,7 +135,7 @@ export async function getAuditEvents(
   let response: Response;
 
   try {
-    response = await fetch(`/api/audit?${query}`, {
+    response = await fetch(`/api/compliance-workspace/audit?${query}`, {
       signal,
       headers: {
         Authorization: `Bearer ${data.session.access_token}`,
