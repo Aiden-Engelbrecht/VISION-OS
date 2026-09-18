@@ -4,6 +4,7 @@ import Dashboard from './Dashboard';
 import UsersPage from '../settings/UsersPage';
 import CompliancePage from '../compliance/CompliancePage';
 import CorrectiveActionsPage from '../compliance/CorrectiveActionsPage';
+import AuditTrailPage from '../compliance/AuditTrailPage';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -16,7 +17,7 @@ export default function Workspace({
   context: ReadyContext;
 }) {
   const [view, setView] = useState<
-    'dashboard' | 'users' | 'compliance' | 'actions'
+    'dashboard' | 'users' | 'compliance' | 'actions' | 'audit'
   >('dashboard');
 
   const canReadUsers = context.permissions.includes('users.read');
@@ -28,6 +29,8 @@ export default function Workspace({
   const canReadActions = context.permissions.includes(
     'corrective_actions.read',
   );
+
+  const canReadAudit = context.permissions.includes('audit.read');
 
   return (
     <div className="workspace">
@@ -89,6 +92,22 @@ export default function Workspace({
               Corrective Actions
             </button>
           )}
+
+          {canReadAudit && (
+            <button
+              type="button"
+              className={
+                view === 'audit'
+                  ? 'nav-button selected'
+                  : 'nav-button'
+              }
+              aria-pressed={view === 'audit'}
+              onClick={() => setView('audit')}
+            >
+              Audit Trail
+            </button>
+          )}
+
       </nav>
 
       {view === 'dashboard' && (
@@ -135,6 +154,15 @@ export default function Workspace({
           permissions={context.permissions}
         />
       )}
+
+      {view === 'audit' && (
+        <AuditTrailPage
+          key={context.business.business_id}
+          businessId={context.business.business_id}
+          permissions={context.permissions}
+        />
+      )}
+
     </div>
   );
 }
