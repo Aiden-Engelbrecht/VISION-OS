@@ -19,6 +19,8 @@ import NotificationsPage from
 
 import '../compliance-completion/completion.css';
 
+import ProjectsPage from '../projects/ProjectsPage';
+
 type ReadyContext = Extract<
   BusinessContext,
   { onboarding_required: false }
@@ -30,7 +32,8 @@ type View =
   | 'compliance'
   | 'actions'
   | 'audit'
-  | 'notifications';
+  | 'notifications'
+  | 'projects';
 
 export default function Workspace({
   context,
@@ -93,6 +96,11 @@ export default function Workspace({
       view: 'users',
       label: 'Settings — Users',
       allowed: canReadUsers,
+    },
+    {
+      view: 'projects',
+      label: 'Projects & Tasks',
+      allowed: context.permissions.includes('projects.read'),
     },
   ];
 
@@ -196,6 +204,16 @@ export default function Workspace({
               permissions={permissions}
             />
           )}
+
+          {view === 'projects' &&
+            context.permissions.includes('projects.read') && (
+              <ProjectsPage
+                key={`${context.business.business_id}:${context.user.user_id}`}
+                businessId={context.business.business_id}
+                currentUserId={context.user.user_id}
+                permissions={context.permissions}
+              />
+            )}
         </>
       )}
     </div>
