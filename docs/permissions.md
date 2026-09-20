@@ -17,6 +17,12 @@
 | compliance.documents.manage | Yes | Yes | No |
 | compliance.reminders.manage | Yes | Yes | No |
 | notifications.read | Own accessible inbox | Own accessible inbox | Own accessible action notifications |
+| `projects.read` | All business projects and tasks | All business projects and tasks | Assigned tasks and their containing projects; budgets hidden |
+| `projects.manage` | Yes | Yes | No |
+| `tasks.update_assigned` | Yes | Yes | Update assigned unfinished tasks; cannot reopen or cancel |
+| `time.read` | All business time entries | All business time entries | Own time entries only |
+| `time.write` | Record own time; stop or void business members' entries | Record own time; stop or void business members' entries | Record, stop and void own permitted entries |
+
 
 users.read allows viewing application users within the caller's
 own business, including inactive members.

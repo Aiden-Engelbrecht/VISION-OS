@@ -414,3 +414,35 @@ audit history were preserved.
 
 These manually applied migrations must be reconciled with
 Supabase CLI migration history before future CLI migration use.
+
+## Projects and Tasks
+
+- Migration: 20260919000100_projects_tasks.sql
+- Migration: 20260919000200_projects_tasks_api.sql
+- Migration: 20260919000300_audit_module_scope.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/20, 22:09, Port Elizabeth UCT +2
+
+Implemented project, task, task_dependency and time_entry.
+
+Preserved the ERD entities and added operational fields for
+tenant-aware foreign keys, revisions, board ordering, estimates,
+timestamps and retained time-entry corrections.
+
+RLS is enabled. Direct client table access is revoked.
+Authenticated access uses controlled database functions.
+
+Project writes are serialized per business for dependency and
+time-entry consistency.
+
+The public compliance_workspace function now delegates non-audit
+operations to its preserved implementation in vision_private.
+Compliance audit responses are restricted to compliance entities;
+project audit responses use the new project endpoint.
+
+Contracts and verification are recorded in docs/projects-tasks-api.md.
+
+These migrations were applied manually and must be included when
+reconciling Supabase CLI migration history.
