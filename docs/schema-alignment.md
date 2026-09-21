@@ -446,3 +446,48 @@ Contracts and verification are recorded in docs/projects-tasks-api.md.
 
 These migrations were applied manually and must be included when
 reconciling Supabase CLI migration history.
+
+## CRM
+
+- Migration: 20260921000200_crm_foundation.sql
+- Migration: 20260921000300_crm_api.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/21, 20:10, Port Elizabeth UCT +2
+
+Implemented the customer and customer_interaction entities from the ERD.
+
+CRM audit requires both crm.read and audit.read.
+Operations Staff receives no CRM permission by default.
+
+Customer retains business ownership, customer_name, contact_person,
+email, phone, contract_status and is_active.
+
+Customer implementation additions:
+created_by, revision, created_at and updated_at.
+
+Customer interaction retains customer_id, user_id, interaction_type,
+notes and interaction_date.
+
+Interaction implementation additions:
+business_id for tenant constraints;
+revision, created_at and updated_at;
+voided_at, voided_by and void_reason for retained corrections.
+
+Composite foreign keys prevent cross-business customer/author links.
+
+Customer follow-up status and last interaction are computed.
+They are not additional stored ERD fields.
+
+Direct client table access is closed.
+Authenticated access uses public.crm_workspace with permission,
+active-status and business-isolation checks.
+
+CRM changes write to the existing audit_log.
+Existing compliance and projects APIs are retained.
+
+Full contracts and verification are in docs/crm-api.md.
+
+These migrations were applied manually and must be included when
+reconciling Supabase CLI migration history.
