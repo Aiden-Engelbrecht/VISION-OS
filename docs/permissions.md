@@ -22,6 +22,8 @@
 | `tasks.update_assigned` | Yes | Yes | Update assigned unfinished tasks; cannot reopen or cancel |
 | `time.read` | All business time entries | All business time entries | Own time entries only |
 | `time.write` | Record own time; stop or void business members' entries | Record own time; stop or void business members' entries | Record, stop and void own permitted entries |
+| crm.read | Read customer profiles, interaction history and CRM overview | Business Owner, Manager |
+| crm.manage | Create/update customers and create/edit/void interactions | Business Owner, Manager |
 
 
 users.read allows viewing application users within the caller's
