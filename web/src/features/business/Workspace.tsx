@@ -21,6 +21,8 @@ import '../compliance-completion/completion.css';
 
 import ProjectsPage from '../projects/ProjectsPage';
 
+import CrmPage from '../crm/CrmPage';
+
 type ReadyContext = Extract<
   BusinessContext,
   { onboarding_required: false }
@@ -33,7 +35,8 @@ type View =
   | 'actions'
   | 'audit'
   | 'notifications'
-  | 'projects';
+  | 'projects'
+  | 'crm';
 
 export default function Workspace({
   context,
@@ -61,6 +64,9 @@ export default function Workspace({
 
   const canReadNotifications =
     permissions.includes('notifications.read');
+
+  const canReadCrm =
+    context.permissions.includes('crm.read');
 
   const navigation: {
     view: View;
@@ -102,6 +108,11 @@ export default function Workspace({
       label: 'Projects & Tasks',
       allowed: context.permissions.includes('projects.read'),
     },
+    {
+      view: 'crm',
+      label: 'CRM — Customers',
+      allowed: canReadCrm,
+    },
   ];
 
   const allowed =
@@ -132,6 +143,7 @@ export default function Workspace({
             </button>
           ))}
       </nav>
+
 
       {!allowed ? (
         <section className="panel">
@@ -211,6 +223,15 @@ export default function Workspace({
                 key={`${context.business.business_id}:${context.user.user_id}`}
                 businessId={context.business.business_id}
                 currentUserId={context.user.user_id}
+                permissions={context.permissions}
+              />
+            )}
+
+            {view === 'crm' && (
+              <CrmPage
+                key={context.business.business_id}
+                businessId={context.business.business_id}
+                businessName={context.business.business_name}
                 permissions={context.permissions}
               />
             )}
