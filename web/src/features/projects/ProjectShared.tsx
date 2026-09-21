@@ -1,0 +1,453 @@
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import type { ReactNode } from 'react';
+import type * as z from 'zod';
+
+import {
+  errorMessage,
+  label,
+  pmRequest,
+  ProjectApiError,
+} from '../../lib/projectsApi';
+import type { Pagination } from '../../lib/projectsApi';
+
+type LoadState<T> =
+  | { kind: 'loading' }
+  | { kind: 'ready'; data: T }
+  | { kind: 'error'; message: string };
+
+function RemoteAttempt<S extends z.ZodType>({
+  path,
+  schema,
+  children,
+  retry,
+}: {
+  path: string;
+  schema: S;
+  children: (data: z.output<S>) => ReactNode;
+  retry: () => void;
+}) {
+  const [state, setState] = useState<LoadState<z.output<S>>>({
+    kind: 'loading',
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void pmRequest(path, schema, {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setState({ kind: 'ready', data });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setState({
+            kind: 'error',
+            message: errorMessage(error),
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [path, schema]);
+
+  if (state.kind === 'loading') {
+    return <p role="status" className="muted">Loading…</p>;
+  }
+
+  if (state.kind === 'error') {
+    return (
+      <div className="pm-panel">
+        <p className="error" role="alert">{state.message}</p>
+        <button type="button" className="secondary" onClick={retry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return <>{children(state.data)}</>;
+}
+
+export function Remote<S extends z.ZodType>({
+  path,
+  schema,
+  children,
+}: {
+  path: string;
+  schema: S;
+  children: (data: z.output<S>) => ReactNode;
+}) {
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <RemoteAttempt
+      key={`${path}:${attempt}`}
+      path={path}
+      schema={schema}
+      retry={() => setAttempt((value) => value + 1)}
+    >
+      {children}
+    </RemoteAttempt>
+  );
+}
+
+export function Pager({
+  pagination,
+  onChange,
+}: {
+  pagination: Pagination;
+  onChange: (offset: number) => void;
+}) {
+  const { total, offset, limit } = pagination;
+
+  return (
+    <div className="pm-pager">
+      <span className="muted">
+        {total === 0 || offset >= total
+          ? `0 shown · ${total} total`
+          : `${offset + 1}–${Math.min(offset + limit, total)} of ${total}`}
+      </span>
+
+      <div className="pm-actions">
+        <button
+          type="button"
+          className="secondary"
+          disabled={offset === 0}
+          onClick={() => onChange(Math.max(0, offset - limit))}
+        >
+          Previous
+        </button>
+
+        <button
+          type="button"
+          className="secondary"
+          disabled={offset + limit >= total || offset + limit > 1000000}
+          onClick={() => onChange(offset + limit)}
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Filter = {
+  name: string;
+  label: string;
+  options?: readonly string[];
+  type?: 'text' | 'number';
+};
+
+export function Filters({
+  fields,
+  onApply,
+}: {
+  fields: Filter[];
+  onApply: (filters: Record<string, string>) => void;
+}) {
+  return (
+    <form
+      className="pm-filters"
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        const data = new FormData(event.currentTarget);
+        const values: Record<string, string> = {};
+
+        for (const field of fields) {
+          const value = String(data.get(field.name) ?? '').trim();
+          if (value) values[field.name] = value;
+        }
+
+        onApply(values);
+      }}
+    >
+      {fields.map((field) => (
+        <label key={field.name}>
+          {field.label}
+
+          {field.options ? (
+            <select name={field.name} defaultValue="">
+              <option value="">All</option>
+              {field.options.map((option) => (
+                <option key={option} value={option}>
+                  {label(option)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name={field.name}
+              type={field.type ?? 'text'}
+              min={field.type === 'number' ? 1 : undefined}
+              step={field.type === 'number' ? 1 : undefined}
+              maxLength={200}
+            />
+          )}
+        </label>
+      ))}
+
+      <div className="pm-actions">
+        <button type="submit" className="primary">Apply</button>
+
+        <button
+          type="button"
+          className="secondary"
+          onClick={(event) => {
+            event.currentTarget.form?.reset();
+            onApply({});
+          }}
+        >
+          Clear
+        </button>
+      </div>
+    </form>
+  );
+}
+
+import { useProjectWrite } from './useProjectWrite';
+
+export function WriteFeedback({
+  write,
+  onReload,
+}: {
+  write: ReturnType<typeof useProjectWrite>;
+  onReload: () => void;
+}) {
+  return (
+    <>
+      {write.error && (
+        <p className="error" role="alert">{write.error}</p>
+      )}
+
+      {write.blocked && (
+        <div className="pm-notice">
+          <p>
+            Refresh and check the saved record before trying again.
+            A failed response does not always mean nothing was saved.
+          </p>
+
+          <button
+            type="button"
+            className="secondary"
+            onClick={onReload}
+          >
+            Reload saved data
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Modal({
+  title,
+  children,
+  onClose,
+  locked = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  locked?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="pm-dialog pm"
+      aria-labelledby={headingId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!locked) onClose();
+      }}
+    >
+      <div className="pm-heading">
+        <h2 id={headingId}>{title}</h2>
+
+        <button
+          type="button"
+          className="secondary"
+          disabled={locked}
+          onClick={onClose}
+        >
+          Close
+        </button>
+      </div>
+
+      {children}
+    </dialog>
+  );
+}
+
+export type Field = {
+  name: string;
+  label: string;
+  type?: 'text' | 'textarea' | 'number' | 'date' | 'datetime-local' | 'select';
+  required?: boolean;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  options?: readonly string[];
+};
+
+export function WriteForm({
+  title,
+  path,
+  method,
+  schema,
+  fields,
+  initial = {},
+  fixed = {},
+  extra,
+  onSaved,
+  onClose,
+  onReload,
+}: {
+  title: string;
+  path: string;
+  method: 'POST' | 'PATCH';
+  schema: z.ZodType;
+  fields: Field[];
+  initial?: Record<
+    string,
+    string | number | boolean | null | undefined
+  >;
+  fixed?: Record<string, unknown>;
+  extra?: ReactNode;
+  onSaved: () => void;
+  onClose: () => void;
+  onReload: () => void;
+}) {
+  const write = useProjectWrite();
+
+  return (
+    <Modal title={title} onClose={onClose} locked={write.busy}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+
+          void write.run(async () => {
+            const body: Record<string, unknown> = { ...fixed };
+
+            for (const field of fields) {
+              const raw = String(data.get(field.name) ?? '').trim();
+
+              if (!raw && !field.required) {
+                body[field.name] = null;
+              } else if (field.type === 'number') {
+                body[field.name] = Number(raw);
+              } else if (field.type === 'datetime-local') {
+                const date = new Date(raw);
+
+                if (!Number.isFinite(date.getTime())) {
+                  throw new ProjectApiError(
+                    400,
+                    `Enter a valid ${field.label.toLowerCase()}.`,
+                  );
+                }
+
+                body[field.name] = date.toISOString();
+              } else {
+                body[field.name] = raw;
+              }
+            }
+
+            await pmRequest(path, schema, { method, body });
+            onSaved();
+          });
+        }}
+      >
+        <fieldset disabled={write.busy || write.blocked}>
+          <div className="pm-form-grid">
+            {fields.map((field) => (
+              <label key={field.name}>
+                {field.label}{field.required ? ' *' : ''}
+
+                {field.type === 'textarea' ? (
+                  <textarea
+                    name={field.name}
+                    defaultValue={String(initial[field.name] ?? '')}
+                    required={field.required}
+                    maxLength={field.maxLength ?? 10000}
+                    rows={4}
+                  />
+                ) : field.type === 'select' ? (
+                  <select
+                    name={field.name}
+                    defaultValue={String(initial[field.name] ?? '')}
+                    required={field.required}
+                  >
+                    <option value="">Select…</option>
+                    {field.options?.map((option) => (
+                      <option key={option} value={option}>
+                        {label(option)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    name={field.name}
+                    type={field.type ?? 'text'}
+                    defaultValue={String(initial[field.name] ?? '')}
+                    required={field.required}
+                    maxLength={field.maxLength ?? 200}
+                    min={field.type === 'date' ? '1900-01-01' : field.min}
+                    max={field.type === 'date' ? '9999-12-31' : field.max}
+                    step={field.type === 'number' ? field.step ?? 1 : undefined}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+
+          {extra}
+
+          <button type="submit" className="primary">
+            {write.busy ? 'Saving…' : 'Save'}
+          </button>
+        </fieldset>
+
+        <WriteFeedback write={write} onReload={onReload} />
+      </form>
+    </Modal>
+  );
+}
+
+export function Stamp({ value }: { value: string | null }) {
+  return value
+    ? <time dateTime={value}>{new Date(value).toLocaleString()}</time>
+    : <>—</>;
+}
+
+export function Stats({ values }: { values: Record<string, number> }) {
+  return (
+    <div className="pm-stats">
+      {Object.entries(values).map(([name, value]) => (
+        <div className="pm-stat" key={name}>
+          <span className="muted">{label(name)}</span>
+          <strong>{value}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
