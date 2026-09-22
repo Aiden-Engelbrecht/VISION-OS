@@ -537,3 +537,39 @@ reconciling Supabase CLI migration history.
 
 Finance audit requires both finance.read and audit.read.
 Operations Staff receives no Finance permissions by default.
+
+## Reports and Analytics
+
+- Migration: 20260922000100_reports_analytics.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/22, 22:02, Port Elizabeth UCT +2
+
+Implemented the report entity from the ERD.
+
+The report table stores immutable JSON snapshots, filters, title,
+creator, generation timestamp and idempotency information.
+
+CSV and PDF are rendered from saved snapshots on demand.
+The storage_path and scheduled_at fields remain unused/null in
+this milestone.
+
+Added controlled functions for report previews, dashboard summaries,
+snapshot generation, history and export authorization.
+
+Added reports.read, reports.generate and reports.export.
+
+Report generation writes a CREATE audit event in the same transaction.
+
+Direct client table access is revoked and RLS is enabled.
+
+API contracts and verification are recorded in
+docs/reports-analytics-api.md.
+
+This migration was applied manually and must be included when
+reconciling Supabase CLI migration history.
+
+Reports also require the relevant source-module permissions.
+Business-wide task reports require projects.manage.
+Business-wide corrective-action reports require corrective_actions.manage.
