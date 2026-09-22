@@ -8,6 +8,7 @@ import { auditRouter } from './routes/audit.routes.js';
 import { complianceCompletionRouter } from './routes/complianceCompletion.routes.js';
 import { projectsRouter } from './routes/projects.routes.js';
 import { crmRouter } from './routes/crm.routes.js';
+import { financeRouter } from './routes/finance.routes.js';
 
 const app = express();
 
@@ -30,5 +31,6 @@ app.use('/api/audit', auditRouter);
 app.use('/api/compliance-workspace',complianceCompletionRouter,);
 app.use('/api/project-workspace', projectsRouter);
 app.use('/api/crm', crmRouter);
+app.use('/api/finance', financeRouter);
 
 export default app;
