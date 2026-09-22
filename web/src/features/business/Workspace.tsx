@@ -23,6 +23,8 @@ import ProjectsPage from '../projects/ProjectsPage';
 
 import CrmPage from '../crm/CrmPage';
 
+import FinancePage from '../finance/FinancePage';
+
 type ReadyContext = Extract<
   BusinessContext,
   { onboarding_required: false }
@@ -36,7 +38,8 @@ type View =
   | 'audit'
   | 'notifications'
   | 'projects'
-  | 'crm';
+  | 'crm'
+  | 'finance';
 
 export default function Workspace({
   context,
@@ -112,6 +115,11 @@ export default function Workspace({
       view: 'crm',
       label: 'CRM — Customers',
       allowed: canReadCrm,
+    },
+    {
+      view: 'finance',
+      label: 'Finance',
+      allowed: permissions.includes('finance.read'),
     },
   ];
 
@@ -233,6 +241,14 @@ export default function Workspace({
                 businessId={context.business.business_id}
                 businessName={context.business.business_name}
                 permissions={context.permissions}
+              />
+            )}
+
+            {view === 'finance' && (
+              <FinancePage
+                key={`${businessId}:${currentUserId}`}
+                businessId={businessId}
+                permissions={permissions}
               />
             )}
         </>
