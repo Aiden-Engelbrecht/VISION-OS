@@ -491,3 +491,49 @@ Full contracts and verification are in docs/crm-api.md.
 
 These migrations were applied manually and must be included when
 reconciling Supabase CLI migration history.
+
+## Finance
+
+- Migration: 20260921000400_finance_foundation.sql
+- Migration: 20260921000500_finance_api.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/22, 18:40, Port Elizabeth UCT +2
+
+Implemented transaction_type and financial_transaction from the ERD.
+
+Added invoice_line for invoice descriptions, quantities, unit prices
+and database-calculated line totals.
+
+Invoices, payments, other income and expenses are represented by
+financial_transaction records and transaction_type classifications.
+
+Added business_id and composite foreign keys for business isolation.
+
+Added invoice_id to link payment records to invoices.
+
+Added currency, issue_date, description, issue/void timestamps,
+void_reason, revisions and creation/update timestamps.
+
+Added request_id and retained request payloads for duplicate
+creation protection. Request payloads are excluded from API responses.
+
+Added customer/business display snapshots captured on invoice issue.
+
+Invoice balances, payment status and overdue state are computed.
+
+Finance writes append to the existing audit_log through the
+controlled database API.
+
+Currency is ZAR. VAT computation, refunds, credit notes and
+bank/payment-provider integration are outside this implementation.
+
+API contracts and verification:
+docs/finance-api.md
+
+These migrations were applied manually and must be included when
+reconciling Supabase CLI migration history.
+
+Finance audit requires both finance.read and audit.read.
+Operations Staff receives no Finance permissions by default.
