@@ -17,13 +17,12 @@ import ManagedActionsPage from
 import NotificationsPage from
   '../compliance-completion/NotificationsPage';
 
-import '../compliance-completion/completion.css';
-
 import ProjectsPage from '../projects/ProjectsPage';
-
 import CrmPage from '../crm/CrmPage';
-
 import FinancePage from '../finance/FinancePage';
+import ReportsPage from '../reports/ReportsPage';
+
+import '../compliance-completion/completion.css';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -39,7 +38,8 @@ type View =
   | 'notifications'
   | 'projects'
   | 'crm'
-  | 'finance';
+  | 'finance'
+  | 'reports';
 
 export default function Workspace({
   context,
@@ -57,10 +57,14 @@ export default function Workspace({
     permissions.includes('users.read');
 
   const canReadCompliance =
-    permissions.includes('compliance.frameworks.read');
+    permissions.includes(
+      'compliance.frameworks.read',
+    );
 
   const canReadActions =
-    permissions.includes('corrective_actions.read');
+    permissions.includes(
+      'corrective_actions.read',
+    );
 
   const canReadAudit =
     permissions.includes('audit.read');
@@ -68,8 +72,17 @@ export default function Workspace({
   const canReadNotifications =
     permissions.includes('notifications.read');
 
+  const canReadProjects =
+    permissions.includes('projects.read');
+
   const canReadCrm =
-    context.permissions.includes('crm.read');
+    permissions.includes('crm.read');
+
+  const canReadFinance =
+    permissions.includes('finance.read');
+
+  const canReadReports =
+    permissions.includes('reports.read');
 
   const navigation: {
     view: View;
@@ -109,7 +122,7 @@ export default function Workspace({
     {
       view: 'projects',
       label: 'Projects & Tasks',
-      allowed: context.permissions.includes('projects.read'),
+      allowed: canReadProjects,
     },
     {
       view: 'crm',
@@ -119,13 +132,19 @@ export default function Workspace({
     {
       view: 'finance',
       label: 'Finance',
-      allowed: permissions.includes('finance.read'),
+      allowed: canReadFinance,
+    },
+    {
+      view: 'reports',
+      label: 'Reports & Analytics',
+      allowed: canReadReports,
     },
   ];
 
   const allowed =
-    navigation.find((item) => item.view === view)
-      ?.allowed ?? false;
+    navigation.find(
+      (item) => item.view === view,
+    )?.allowed ?? false;
 
   return (
     <div className="workspace">
@@ -152,7 +171,6 @@ export default function Workspace({
           ))}
       </nav>
 
-
       {!allowed ? (
         <section className="panel">
           <h1>Access unavailable</h1>
@@ -160,7 +178,9 @@ export default function Workspace({
           <button
             type="button"
             className="primary"
-            onClick={() => setView('dashboard')}
+            onClick={() =>
+              setView('dashboard')
+            }
           >
             Return to dashboard
           </button>
@@ -192,7 +212,9 @@ export default function Workspace({
 
           {view === 'actions' && (
             <ManagedActionsPage
-              key={`${businessId}:${currentUserId}`}
+              key={
+                `${businessId}:${currentUserId}`
+              }
               businessId={businessId}
               currentUserId={currentUserId}
               permissions={permissions}
@@ -201,7 +223,9 @@ export default function Workspace({
 
           {view === 'notifications' && (
             <NotificationsPage
-              key={`${businessId}:${currentUserId}`}
+              key={
+                `${businessId}:${currentUserId}`
+              }
               businessId={businessId}
               permissions={permissions}
               onOpenCompliance={
@@ -225,32 +249,48 @@ export default function Workspace({
             />
           )}
 
-          {view === 'projects' &&
-            context.permissions.includes('projects.read') && (
-              <ProjectsPage
-                key={`${context.business.business_id}:${context.user.user_id}`}
-                businessId={context.business.business_id}
-                currentUserId={context.user.user_id}
-                permissions={context.permissions}
-              />
-            )}
+          {view === 'projects' && (
+            <ProjectsPage
+              key={
+                `${businessId}:${currentUserId}`
+              }
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          )}
 
-            {view === 'crm' && (
-              <CrmPage
-                key={context.business.business_id}
-                businessId={context.business.business_id}
-                businessName={context.business.business_name}
-                permissions={context.permissions}
-              />
-            )}
+          {view === 'crm' && (
+            <CrmPage
+              key={businessId}
+              businessId={businessId}
+              businessName={
+                context.business.business_name
+              }
+              permissions={permissions}
+            />
+          )}
 
-            {view === 'finance' && (
-              <FinancePage
-                key={`${businessId}:${currentUserId}`}
-                businessId={businessId}
-                permissions={permissions}
-              />
-            )}
+          {view === 'finance' && (
+            <FinancePage
+              key={
+                `${businessId}:${currentUserId}`
+              }
+              businessId={businessId}
+              permissions={permissions}
+            />
+          )}
+
+          {view === 'reports' && (
+            <ReportsPage
+              key={
+                `${businessId}:${currentUserId}`
+              }
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          )}
         </>
       )}
     </div>
