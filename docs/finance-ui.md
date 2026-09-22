@@ -82,7 +82,7 @@ Record actual results before merging.
 - Voiding and retained history: Passed
 - Validation: Passed
 - Inactive records: Not Tested
-- Transaction search and filters:Passed
+- Transaction search and filters: Passed
 - Transaction pagination: Not Tested
 - Customer pagination: Not Tested
 - Payment history pagination: Not Tested
