@@ -26,6 +26,9 @@
 | crm.manage | Create/update customers and create/edit/void interactions | Business Owner, Manager |
 | finance.read | Read invoices, money records and Finance summaries | Business Owner, Manager |
 | finance.manage | Create, edit drafts, issue and void Finance records | Business Owner, Manager |
+| reports.read | View business-wide analytics and own accessible saved reports | Business Owner, Manager |
+| reports.generate | Generate report snapshots | Business Owner, Manager |
+| reports.export | Export own accessible snapshots as CSV or PDF | Business Owner, Manager |
 
 users.read allows viewing application users within the caller's
 own business, including inactive members.
