@@ -573,3 +573,88 @@ reconciling Supabase CLI migration history.
 Reports also require the relevant source-module permissions.
 Business-wide task reports require projects.manage.
 Business-wide corrective-action reports require corrective_actions.manage.
+
+## THE NERVE
+
+- Migration: 20260923000100_nerve.sql
+- Environment: vision-os-dev
+- Applied through: Supabase SQL Editor
+- Applied by: Aiden Engelbrecht
+- Applied at: 2026/09/23, 20:02, Port Elizabeth UCT +2
+
+### Implemented entities
+
+Implemented public.ai_interaction for stored AI exchanges.
+
+Added supporting tables:
+
+- public.nerve_settings
+- public.nerve_conversation
+- vision_private.nerve_secret
+- vision_private.nerve_usage
+
+### Entity behaviour
+
+ai_interaction records chat and briefing requests, their processing
+state, saved answers and related metadata.
+
+It supports request IDs, generation claims and completion timestamps.
+
+The document_id and check_id associations are currently optional.
+Their presence does not mean document-content analysis is implemented.
+
+nerve_conversation groups exchanges by their owning business and user.
+
+nerve_settings stores the business-level AI enablement setting.
+
+nerve_secret stores the hash of the internal server secret.
+
+nerve_usage tracks accepted daily generation attempts independently
+of conversation deletion.
+
+### Controlled access
+
+Added public.nerve_workspace and supporting private functions.
+
+The database derives the caller's business and user from authentication.
+
+NERVE tables use row-level security with direct client access closed.
+
+Controlled functions enforce:
+
+- Active user and business checks.
+- NERVE and source-module permissions.
+- Conversation ownership.
+- Business isolation.
+- Permission and assignment scope checks.
+- Duplicate request protection.
+- Generation claims and leases.
+- Application usage limits.
+
+### AI provider
+
+The current Express implementation uses Groq with:
+
+openai/gpt-oss-120b
+
+The provider was changed from Gemini during integration testing.
+
+This provider change did not require a database migration.
+
+Business facts remain in the existing source-module tables.
+NERVE reads authorised summaries and records to produce explanations.
+
+### Documentation
+
+API contracts, token controls, limitations and verification are
+documented in docs/nerve-api.md.
+
+Role mappings are documented in docs/permissions.md.
+
+### Migration history
+
+This migration was applied manually and must be included when
+reconciling Supabase CLI migration history.
+
+Do not rerun it against the shared database merely because another
+developer pulls the branch.
