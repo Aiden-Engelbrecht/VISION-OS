@@ -10,6 +10,7 @@ import { projectsRouter } from './routes/projects.routes.js';
 import { crmRouter } from './routes/crm.routes.js';
 import { financeRouter } from './routes/finance.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
+import { nerveRouter } from './routes/nerve.routes.js';
 
 const app = express();
 
@@ -34,5 +35,6 @@ app.use('/api/project-workspace', projectsRouter);
 app.use('/api/crm', crmRouter);
 app.use('/api/finance', financeRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/nerve', nerveRouter);
 
 export default app;

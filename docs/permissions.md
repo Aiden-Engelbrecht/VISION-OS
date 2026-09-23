@@ -29,6 +29,57 @@
 | reports.read | View business-wide analytics and own accessible saved reports | Business Owner, Manager |
 | reports.generate | Generate report snapshots | Business Owner, Manager |
 | reports.export | Export own accessible snapshots as CSV or PDF | Business Owner, Manager |
+| nerve.read | Yes | Yes | Yes |
+| nerve.chat | Yes | Yes | Yes |
+| nerve.insights | Yes | Yes | No |
+| nerve.manage | Yes | No | No |
+
+### Permission behaviour
+
+- nerve.read permits access to NERVE's business pulse and read operations.
+- nerve.chat permits personal conversations and chat generation.
+- nerve.insights permits generated business briefings.
+- nerve.manage permits enabling or disabling AI processing for the business.
+
+### Source access
+
+NERVE permissions do not replace existing module permissions.
+
+The caller must also have access to the underlying source module.
+
+Task and corrective-action records remain restricted to the caller's
+authorised assignment scope unless management permissions allow
+broader access.
+
+An unavailable module must not be represented as having zero records.
+
+### Conversation ownership
+
+Conversations belong to their creator within their business.
+
+Business Owner status does not grant access to another user's
+private NERVE conversations through the current endpoints.
+
+Another user's or business's conversation returns 404.
+
+### Access changes
+
+The database checks active user and business status.
+
+Conversation access uses a scope fingerprint based on permissions
+and relevant assignments.
+
+A changed scope can invalidate access to an existing conversation.
+The caller must then start a new conversation.
+
+### Internal server operations
+
+Generation claims and answer completion require the internal server
+secret as well as the caller's authenticated context.
+
+The internal secret does not bypass permissions or business isolation.
+
+Direct client access to NERVE tables remains closed.
 
 users.read allows viewing application users within the caller's
 own business, including inactive members.
