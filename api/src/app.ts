@@ -1,4 +1,5 @@
 import express from 'express';
+
 import { authRouter } from './routes/auth.routes.js';
 import { businessRouter } from './routes/business.routes.js';
 import { complianceRouter } from './routes/compliance.routes.js';
@@ -15,6 +16,7 @@ import { nerveRouter } from './routes/nerve.routes.js';
 const app = express();
 
 app.disable('x-powered-by');
+
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => {
@@ -30,7 +32,7 @@ app.use('/api/compliance', complianceChecksRouter);
 app.use('/api/compliance', complianceRouter);
 app.use('/api/corrective-actions', correctiveActionsRouter);
 app.use('/api/audit', auditRouter);
-app.use('/api/compliance-workspace',complianceCompletionRouter,);
+app.use('/api/compliance-workspace', complianceCompletionRouter);
 app.use('/api/project-workspace', projectsRouter);
 app.use('/api/crm', crmRouter);
 app.use('/api/finance', financeRouter);

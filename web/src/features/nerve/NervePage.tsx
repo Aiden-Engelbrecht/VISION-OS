@@ -500,7 +500,7 @@ function ChatThread({
   } | null>(null);
 
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   const locked = useRef(false);
 
   const history = useNerveQuery(
@@ -509,9 +509,13 @@ function ChatThread({
   );
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
+    const updateNow = () => {
+        setNow(Date.now());
+    };
+
+    updateNow();
+
+    const timer = window.setInterval(updateNow, 1000);
 
     return () => window.clearInterval(timer);
   }, []);
@@ -922,7 +926,7 @@ function Conversations({
     title: string;
   } | null>(null);
 
-  const createInput = useRef<{
+  const [createInput, setCreateInput] = useState<{
     conversation_id: string;
     title: string;
   } | null>(null);
@@ -941,12 +945,12 @@ function Conversations({
     setBusy(true);
     setError(null);
 
-    const input = createInput.current ?? {
-      conversation_id: crypto.randomUUID(),
-      title: title.trim() || 'Business conversation',
+    const input = createInput ?? {
+        conversation_id: crypto.randomUUID(),
+        title: title.trim() || 'Business conversation',
     };
 
-    createInput.current = input;
+    setCreateInput(input);
 
     try {
       const data = await nerveRequest(
@@ -958,7 +962,7 @@ function Conversations({
         },
       );
 
-      createInput.current = null;
+      setCreateInput(null);
       setTitle('');
 
       setSelected({
@@ -1030,7 +1034,7 @@ function Conversations({
           <input
             value={title}
             maxLength={120}
-            disabled={busy || createInput.current !== null}
+            disabled={busy || createInput !== null}
             placeholder="Business priorities"
             onChange={(event) => setTitle(event.target.value)}
           />
@@ -1043,9 +1047,9 @@ function Conversations({
         >
           {busy
             ? 'Creating…'
-            : error && createInput.current
-              ? 'Retry creation'
-              : 'New conversation'}
+            : error && createInput
+                ? 'Retry creation'
+                : 'New conversation'}
         </button>
       </form>
 
