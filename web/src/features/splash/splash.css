@@ -1,0 +1,370 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #0A0611;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.splash--fade {
+  opacity: 0;
+}
+
+.splash__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 120% 100% at 50% 50%,
+      #0A0611 0%,
+      #0A0611 45%,
+      #140A22 100%
+    );
+  pointer-events: none;
+}
+
+.splash__canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Corner brackets ─────────────────────────────────────────── */
+.splash__frame path {
+  opacity: 0;
+  transition: opacity 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.splash--frame .splash__frame path,
+.splash--outline .splash__frame path,
+.splash--iris .splash__frame path,
+.splash--wordmark .splash__frame path,
+.splash--hold .splash__frame path,
+.splash--scan .splash__frame path,
+.splash--blink .splash__frame path,
+.splash--fade .splash__frame path {
+  opacity: 0.5;
+}
+
+/* ── Nodes ────────────────────────────────────────────────────── */
+.splash__node {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.splash--scatter .splash__node,
+.splash--converge .splash__node,
+.splash--frame .splash__node,
+.splash--outline .splash__node,
+.splash--iris .splash__node,
+.splash--wordmark .splash__node,
+.splash--hold .splash__node,
+.splash--scan .splash__node,
+.splash--blink .splash__node,
+.splash--fade .splash__node {
+  animation: splash-node-in 500ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@keyframes splash-node-in {
+  0%   { opacity: 0; transform: scale(0.15); }
+  60%  { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.splash--converge .splash__node,
+.splash--frame .splash__node,
+.splash--outline .splash__node,
+.splash--iris .splash__node,
+.splash--wordmark .splash__node,
+.splash--hold .splash__node,
+.splash--scan .splash__node,
+.splash--blink .splash__node,
+.splash--fade .splash__node {
+  animation:
+    splash-node-in 500ms cubic-bezier(0.2, 0, 0, 1) forwards,
+    splash-node-travel 1000ms cubic-bezier(0.55, 0, 0.4, 1) forwards;
+}
+
+@keyframes splash-node-travel {
+  0%   { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(var(--ex), var(--ey)) scale(1); }
+}
+
+/* ── Eye assembly ─────────────────────────────────────────────── */
+.splash__iris-wash {
+  opacity: 0;
+  transition: opacity 1400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.splash--iris .splash__iris-wash,
+.splash--wordmark .splash__iris-wash,
+.splash--hold .splash__iris-wash,
+.splash--scan .splash__iris-wash,
+.splash--blink .splash__iris-wash,
+.splash--fade .splash__iris-wash {
+  opacity: 1;
+}
+
+.splash__iris-ring {
+  opacity: 0;
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  transform: scale(0.65);
+  transition:
+    opacity 500ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.splash--iris .splash__iris-ring,
+.splash--wordmark .splash__iris-ring,
+.splash--hold .splash__iris-ring,
+.splash--scan .splash__iris-ring,
+.splash--blink .splash__iris-ring,
+.splash--fade .splash__iris-ring {
+  opacity: 0.85;
+  transform: scale(1);
+}
+
+.splash--iris .splash__iris-ring--outer,
+.splash--wordmark .splash__iris-ring--outer,
+.splash--hold .splash__iris-ring--outer,
+.splash--scan .splash__iris-ring--outer,
+.splash--blink .splash__iris-ring--outer,
+.splash--fade .splash__iris-ring--outer { transition-delay: 0ms; }
+
+.splash--iris .splash__iris-ring--mid,
+.splash--wordmark .splash__iris-ring--mid,
+.splash--hold .splash__iris-ring--mid,
+.splash--scan .splash__iris-ring--mid,
+.splash--blink .splash__iris-ring--mid,
+.splash--fade .splash__iris-ring--mid { transition-delay: 100ms; }
+
+.splash--iris .splash__iris-ring--inner,
+.splash--wordmark .splash__iris-ring--inner,
+.splash--hold .splash__iris-ring--inner,
+.splash--scan .splash__iris-ring--inner,
+.splash--blink .splash__iris-ring--inner,
+.splash--fade .splash__iris-ring--inner { transition-delay: 200ms; }
+
+/* ── Fibres ───────────────────────────────────────────────────── */
+.splash__fibres line {
+  opacity: 0;
+}
+
+.splash__fibres .splash__fibre-dot {
+  opacity: 0;
+}
+
+.splash--iris .splash__fibres line,
+.splash--wordmark .splash__fibres line,
+.splash--hold .splash__fibres line,
+.splash--scan .splash__fibres line,
+.splash--blink .splash__fibres line,
+.splash--fade .splash__fibres line {
+  opacity: 0.65;
+  animation: splash-draw 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.splash--iris .splash__fibres .splash__fibre-dot,
+.splash--wordmark .splash__fibres .splash__fibre-dot,
+.splash--hold .splash__fibres .splash__fibre-dot,
+.splash--scan .splash__fibres .splash__fibre-dot,
+.splash--blink .splash__fibres .splash__fibre-dot,
+.splash--fade .splash__fibres .splash__fibre-dot {
+  animation: splash-dot-in 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes splash-dot-in {
+  0%   { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 0.9; transform: scale(1); }
+}
+
+@keyframes splash-draw {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* ── Pupil ────────────────────────────────────────────────────── */
+.splash__pupil,
+.splash__pupil-rim,
+.splash__catch-light {
+  opacity: 0;
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  transform: scale(0.5);
+  transition:
+    opacity 600ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.splash--iris .splash__pupil,
+.splash--iris .splash__pupil-rim,
+.splash--wordmark .splash__pupil,
+.splash--wordmark .splash__pupil-rim,
+.splash--hold .splash__pupil,
+.splash--hold .splash__pupil-rim,
+.splash--scan .splash__pupil,
+.splash--scan .splash__pupil-rim,
+.splash--blink .splash__pupil,
+.splash--blink .splash__pupil-rim,
+.splash--fade .splash__pupil,
+.splash--fade .splash__pupil-rim {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.splash--iris .splash__catch-light,
+.splash--wordmark .splash__catch-light,
+.splash--hold .splash__catch-light,
+.splash--scan .splash__catch-light,
+.splash--blink .splash__catch-light,
+.splash--fade .splash__catch-light {
+  opacity: 0.9;
+  transform: scale(1);
+  transition-delay: 250ms;
+}
+
+/* Pupil breathing during hold */
+.splash--hold .splash__pupil-rim,
+.splash--scan .splash__pupil-rim {
+  animation: splash-pupil-breathe 2800ms ease-in-out infinite;
+}
+
+@keyframes splash-pupil-breathe {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 0.35; }
+}
+
+/* ── Perimeter outline ───────────────────────────────────────── */
+.splash__outline line {
+  opacity: 0;
+}
+
+.splash--outline .splash__outline line,
+.splash--iris .splash__outline line,
+.splash--wordmark .splash__outline line,
+.splash--hold .splash__outline line,
+.splash--scan .splash__outline line,
+.splash--blink .splash__outline line,
+.splash--fade .splash__outline line {
+  opacity: 0.9;
+  animation: splash-draw 520ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ── Pupil spokes ────────────────────────────────────────────── */
+.splash__spokes line {
+  opacity: 0;
+}
+
+.splash--iris .splash__spokes line,
+.splash--wordmark .splash__spokes line,
+.splash--hold .splash__spokes line,
+.splash--scan .splash__spokes line,
+.splash--blink .splash__spokes line,
+.splash--fade .splash__spokes line {
+  opacity: 0.5;
+  animation: splash-draw 560ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ── Scanline ────────────────────────────────────────────────── */
+.splash__scan {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash--scan .splash__scan {
+  animation: splash-scan 600ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+@keyframes splash-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% { opacity: 0.35; }
+  85% { opacity: 0.35; }
+  100% {
+    transform: translateY(100px);
+    opacity: 0;
+  }
+}
+
+/* ── Blink ────────────────────────────────────────────────────── */
+.splash--blink .splash__eye,
+.splash--blink .splash__outline,
+.splash--blink .splash__spokes {
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  animation: splash-eye-blink 420ms cubic-bezier(0.5, 0, 0.5, 1);
+}
+
+@keyframes splash-eye-blink {
+  0%   { transform: scaleY(1); }
+  38%  { transform: scaleY(0.05); }
+  62%  { transform: scaleY(0.05); }
+  100% { transform: scaleY(1); }
+}
+
+/* ── Wordmark ────────────────────────────────────────────────── */
+.splash__wordmark {
+  position: absolute;
+  top: 66%;
+  left: 0;
+  right: 0;
+  text-align: center;
+
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  color: #A78BFA;
+
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 700ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.splash--wordmark .splash__wordmark,
+.splash--hold .splash__wordmark,
+.splash--scan .splash__wordmark,
+.splash--blink .splash__wordmark,
+.splash--fade .splash__wordmark {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Tagline ─────────────────────────────────────────────────── */
+.splash__tag {
+  position: absolute;
+  top: 74%;
+  left: 0;
+  right: 0;
+  text-align: center;
+
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  padding-left: 0.28em;
+  color: #4B3D6B;
+
+  opacity: 0;
+  transition: opacity 700ms cubic-bezier(0.4, 0, 0.2, 1) 120ms;
+}
+
+.splash--wordmark .splash__tag,
+.splash--hold .splash__tag,
+.splash--scan .splash__tag,
+.splash--blink .splash__tag,
+.splash--fade .splash__tag {
+  opacity: 1;
+}
