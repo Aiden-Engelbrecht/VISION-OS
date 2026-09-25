@@ -42,7 +42,13 @@ function GoogleMark() {
   );
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({
+  onSignedIn,
+  onSignInFailed,
+}: {
+  onSignedIn?: () => void;
+  onSignInFailed?: () => void;
+}) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,6 +56,7 @@ export default function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(callbackError);
   const [confirmationEmail, setConfirmationEmail] = useState('');
+  const [ignite, setIgnite] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +68,19 @@ export default function AuthScreen() {
     }
 
     setBusy(true);
+
+    // Only the login mode runs the ignition sequence.
+    // Register mode goes through the email confirmation flow and
+    // has no session to transition to.
+        const runsIgnition = mode === 'login';
+
+    if (runsIgnition) {
+      setIgnite(true);
+      // Set the hold BEFORE awaiting Supabase so App.tsx has already
+      // committed to keeping AuthScreen mounted by the time the
+      // session event fires.
+      onSignedIn?.();
+    }
 
     try {
       if (mode === 'register') {
@@ -84,15 +104,19 @@ export default function AuthScreen() {
             password,
           });
 
-        if (authError) throw authError;
+                if (authError) throw authError;
       }
 
       setPassword('');
       setConfirmPassword('');
-    } catch (err) {
+        } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Please try again.',
       );
+
+      // Login failed — release the hold and reset the animation.
+      setIgnite(false);
+      onSignInFailed?.();
     } finally {
       setBusy(false);
     }
@@ -110,6 +134,8 @@ export default function AuthScreen() {
       });
 
       if (authError) throw authError;
+
+      // Google sign-in redirects away; no local transition needed.
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Google sign-in failed.',
@@ -124,6 +150,7 @@ export default function AuthScreen() {
     setPassword('');
     setConfirmPassword('');
     setError('');
+    setIgnite(false);
   }
 
   if (confirmationEmail) {
@@ -181,7 +208,7 @@ export default function AuthScreen() {
         <SignalField className="auth__signal-field" />
 
         <div className="auth__hero">
-          <NerveDiagram />
+          <NerveDiagram ignite={ignite} />
 
           <div className="auth__brand">
             <span className="auth__brand-name">VISION-OS</span>
@@ -194,12 +221,6 @@ export default function AuthScreen() {
 
       <main className="auth__right">
         <form className="auth__form" onSubmit={submit}>
-          {/*
-            The keyed wrapper is what drives the fade-in transition.
-            When `mode` changes, React unmounts the old subtree and
-            mounts a new one. The new subtree starts at opacity 0
-            (via CSS animation) and fades in over 260ms.
-          */}
           <div key={mode} className="auth__swap">
             <header className="auth__heading">
               <h1 className="auth__welcome">
@@ -216,7 +237,7 @@ export default function AuthScreen() {
 
             <fieldset
               className="auth__fields"
-              disabled={busy}
+              disabled={busy || ignite}
               style={{ border: 0, padding: 0, margin: 0 }}
             >
               <Field label="Email address" htmlFor="auth-email">
@@ -294,7 +315,7 @@ export default function AuthScreen() {
                 variant="primary"
                 size="lg"
                 block
-                loading={busy}
+                loading={busy || ignite}
               >
                 {mode === 'login' ? 'Sign in' : 'Create account'}
               </Button>
@@ -310,7 +331,7 @@ export default function AuthScreen() {
                 variant="secondary"
                 size="lg"
                 block
-                disabled={busy}
+                disabled={busy || ignite}
                 leadingIcon={<GoogleMark />}
                 onClick={() => void signInWithGoogle()}
               >
