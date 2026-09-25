@@ -143,49 +143,49 @@ export default function App() {
     }
   }
 
- return (
-  <>
-    {!splashDone && <SplashScreen onDone={finishSplash} />}
+  return (
+    <>
+      {!splashDone && <SplashScreen onDone={finishSplash} />}
 
-    {!initializing && !session ? (
-      <AuthScreen />
-    ) : (
-      <div className="vision-app">
-        {session && (
-          <header className="topbar">
-            <a href="/" className="brand" aria-label="VISION-OS home">
-              <span className="brand-mark" aria-hidden="true">V</span>
-              VISION-OS
-            </a>
+      {!initializing && !session ? (
+        <AuthScreen />
+      ) : (
+        <div className="vision-app">
+          {session && (
+            <header className="topbar">
+              <a href="/" className="brand" aria-label="VISION-OS home">
+                <span className="brand-mark" aria-hidden="true">V</span>
+                VISION-OS
+              </a>
 
-            <button
-              className="secondary"
-              onClick={signOut}
-              disabled={signingOut}
-            >
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </button>
-          </header>
-        )}
-
-        {logoutError && (
-          <p className="global-error" role="alert">{logoutError}</p>
-        )}
-
-        <main className="page">
-          {initializing ? (
-            <section className="panel" role="status">
-              <h1>Loading VISION-OS…</h1>
-            </section>
-          ) : (
-            <BusinessArea
-              key={session!.user.id}
-              accessToken={session!.access_token}
-            />
+              <button
+                className="secondary"
+                onClick={signOut}
+                disabled={signingOut}
+              >
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </header>
           )}
-        </main>
-      </div>
-    )}
-  </>
-);
+
+          {logoutError && (
+            <p className="global-error" role="alert">{logoutError}</p>
+          )}
+
+          <main className="page">
+            {initializing ? (
+              <section className="panel" role="status">
+                <h1>Loading VISION-OS…</h1>
+              </section>
+            ) : (
+              <BusinessArea
+                key={session!.user.id}
+                accessToken={session!.access_token}
+              />
+            )}
+          </main>
+        </div>
+      )}
+    </>
+  );
 }

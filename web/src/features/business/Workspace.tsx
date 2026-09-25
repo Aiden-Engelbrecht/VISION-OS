@@ -23,6 +23,7 @@ import FinancePage from '../finance/FinancePage';
 import ReportsPage from '../reports/ReportsPage';
 
 import '../compliance-completion/completion.css';
+import NervePage from '../nerve/NervePage';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -39,7 +40,8 @@ type View =
   | 'projects'
   | 'crm'
   | 'finance'
-  | 'reports';
+  | 'reports'
+  | 'nerve';
 
 export default function Workspace({
   context,
@@ -138,6 +140,11 @@ export default function Workspace({
       view: 'reports',
       label: 'Reports & Analytics',
       allowed: canReadReports,
+    },
+    {
+      view: 'nerve',
+      label: 'THE NERVE',
+      allowed: permissions.includes('nerve.read'),
     },
   ];
 
@@ -286,6 +293,15 @@ export default function Workspace({
               key={
                 `${businessId}:${currentUserId}`
               }
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          )}
+
+          {view === 'nerve' && (
+            <NervePage
+              key={`${businessId}:${currentUserId}`}
               businessId={businessId}
               currentUserId={currentUserId}
               permissions={permissions}
