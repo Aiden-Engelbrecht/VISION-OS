@@ -117,6 +117,15 @@ export default function AuthScreen() {
     }
   }
 
+  function switchMode(next: 'login' | 'register') {
+    if (next === mode) return;
+
+    setMode(next);
+    setPassword('');
+    setConfirmPassword('');
+    setError('');
+  }
+
   if (confirmationEmail) {
     return (
       <div className="auth">
@@ -155,8 +164,7 @@ export default function AuthScreen() {
               block
               onClick={() => {
                 setConfirmationEmail('');
-                setMode('login');
-                setError('');
+                switchMode('login');
               }}
             >
               Back to sign in
@@ -186,153 +194,155 @@ export default function AuthScreen() {
 
       <main className="auth__right">
         <form className="auth__form" onSubmit={submit}>
-          <header className="auth__heading">
-            <h1 className="auth__welcome">
-              {mode === 'login'
-                ? 'Welcome back'
-                : 'Create your account'}
-            </h1>
-            <p className="auth__subtitle">
-              {mode === 'login'
-                ? 'Sign in to your VISION-OS workspace.'
-                : 'Start with your account. Set up your business next.'}
-            </p>
-          </header>
+          {/*
+            The keyed wrapper is what drives the fade-in transition.
+            When `mode` changes, React unmounts the old subtree and
+            mounts a new one. The new subtree starts at opacity 0
+            (via CSS animation) and fades in over 260ms.
+          */}
+          <div key={mode} className="auth__swap">
+            <header className="auth__heading">
+              <h1 className="auth__welcome">
+                {mode === 'login'
+                  ? 'Welcome back'
+                  : 'Create your workspace'}
+              </h1>
+              <p className="auth__subtitle">
+                {mode === 'login'
+                  ? 'Sign in to your VISION-OS workspace.'
+                  : 'Start with your account. Set up your business next.'}
+              </p>
+            </header>
 
-          <fieldset
-            className="auth__fields"
-            disabled={busy}
-            style={{ border: 0, padding: 0, margin: 0 }}
-          >
-            <Field label="Email address" htmlFor="auth-email">
-              <Input
-                id="auth-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
-
-            <Field label="Password" htmlFor="auth-password">
-              <Input
-                id="auth-password"
-                type="password"
-                autoComplete={
-                  mode === 'login'
-                    ? 'current-password'
-                    : 'new-password'
-                }
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-
-            {mode === 'register' && (
-              <Field
-                label="Confirm password"
-                htmlFor="auth-confirm"
-              >
+            <fieldset
+              className="auth__fields"
+              disabled={busy}
+              style={{ border: 0, padding: 0, margin: 0 }}
+            >
+              <Field label="Email address" htmlFor="auth-email">
                 <Input
-                  id="auth-confirm"
-                  type="password"
-                  autoComplete="new-password"
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
                   required
-                  value={confirmPassword}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </Field>
+
+              <Field label="Password" htmlFor="auth-password">
+                <Input
+                  id="auth-password"
+                  type="password"
+                  autoComplete={
+                    mode === 'login'
+                      ? 'current-password'
+                      : 'new-password'
+                  }
+                  required
+                  value={password}
                   onChange={(event) =>
-                    setConfirmPassword(event.target.value)
+                    setPassword(event.target.value)
                   }
                 />
               </Field>
-            )}
 
-            {mode === 'login' && (
-              <div className="auth__row">
-                <button
-                  type="button"
-                  className="auth__link"
-                  onClick={() => {
-                    window.alert(
-                      'Password reset is not yet available. Contact your administrator.',
-                    );
-                  }}
+              {mode === 'register' && (
+                <Field
+                  label="Confirm password"
+                  htmlFor="auth-confirm"
                 >
-                  Forgot password?
-                </button>
-              </div>
+                  <Input
+                    id="auth-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={confirmPassword}
+                    onChange={(event) =>
+                      setConfirmPassword(event.target.value)
+                    }
+                  />
+                </Field>
+              )}
+
+              {mode === 'login' && (
+                <div className="auth__row">
+                  <button
+                    type="button"
+                    className="auth__link"
+                    onClick={() => {
+                      window.alert(
+                        'Password reset is not yet available. Contact your administrator.',
+                      );
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+            </fieldset>
+
+            {error && (
+              <p className="auth__error" role="alert">
+                {error}
+              </p>
             )}
-          </fieldset>
 
-          {error && (
-            <p className="auth__error" role="alert">{error}</p>
-          )}
+            <div className="auth__actions">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                block
+                loading={busy}
+              >
+                {mode === 'login' ? 'Sign in' : 'Create account'}
+              </Button>
 
-          <div className="auth__actions">
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              block
-              loading={busy}
-            >
-              {mode === 'login' ? 'Sign in' : 'Create account'}
-            </Button>
+              <div className="auth__divider">
+                <span className="auth__divider-line" />
+                <span className="auth__divider-text">or</span>
+                <span className="auth__divider-line" />
+              </div>
 
-            <div className="auth__divider">
-              <span className="auth__divider-line" />
-              <span className="auth__divider-text">or</span>
-              <span className="auth__divider-line" />
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                block
+                disabled={busy}
+                leadingIcon={<GoogleMark />}
+                onClick={() => void signInWithGoogle()}
+              >
+                Continue with Google
+              </Button>
             </div>
 
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              block
-              disabled={busy}
-              leadingIcon={<GoogleMark />}
-              onClick={() => void signInWithGoogle()}
-            >
-              Continue with Google
-            </Button>
-          </div>
-
-          <div className="auth__footer">
-            {mode === 'login' ? (
-              <>
-                <span>New to VISION-OS?</span>
-                <button
-                  type="button"
-                  className="auth__link"
-                  onClick={() => {
-                    setMode('register');
-                    setPassword('');
-                    setConfirmPassword('');
-                    setError('');
-                  }}
-                >
-                  Create an account
-                </button>
-              </>
-            ) : (
-              <>
-                <span>Already have an account?</span>
-                <button
-                  type="button"
-                  className="auth__link"
-                  onClick={() => {
-                    setMode('login');
-                    setPassword('');
-                    setConfirmPassword('');
-                    setError('');
-                  }}
-                >
-                  Sign in
-                </button>
-              </>
-            )}
+            <div className="auth__footer">
+              {mode === 'login' ? (
+                <>
+                  <span>New to VISION-OS?</span>
+                  <button
+                    type="button"
+                    className="auth__link"
+                    onClick={() => switchMode('register')}
+                  >
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span>Already have an account?</span>
+                  <button
+                    type="button"
+                    className="auth__link"
+                    onClick={() => switchMode('login')}
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </form>
       </main>
