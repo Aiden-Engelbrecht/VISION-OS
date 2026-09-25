@@ -143,18 +143,21 @@ export default function App() {
     }
   }
 
-  return (
-    <>
-      {!splashDone && <SplashScreen onDone={finishSplash} />}
+ return (
+  <>
+    {!splashDone && <SplashScreen onDone={finishSplash} />}
 
+    {!initializing && !session ? (
+      <AuthScreen />
+    ) : (
       <div className="vision-app">
-        <header className="topbar">
-          <a href="/" className="brand" aria-label="VISION-OS home">
-            <span className="brand-mark" aria-hidden="true">V</span>
-            VISION-OS
-          </a>
+        {session && (
+          <header className="topbar">
+            <a href="/" className="brand" aria-label="VISION-OS home">
+              <span className="brand-mark" aria-hidden="true">V</span>
+              VISION-OS
+            </a>
 
-          {session && (
             <button
               className="secondary"
               onClick={signOut}
@@ -162,8 +165,8 @@ export default function App() {
             >
               {signingOut ? 'Signing out…' : 'Sign out'}
             </button>
-          )}
-        </header>
+          </header>
+        )}
 
         {logoutError && (
           <p className="global-error" role="alert">{logoutError}</p>
@@ -174,16 +177,15 @@ export default function App() {
             <section className="panel" role="status">
               <h1>Loading VISION-OS…</h1>
             </section>
-          ) : session ? (
-            <BusinessArea
-              key={session.user.id}
-              accessToken={session.access_token}
-            />
           ) : (
-            <AuthScreen />
+            <BusinessArea
+              key={session!.user.id}
+              accessToken={session!.access_token}
+            />
           )}
         </main>
       </div>
-    </>
-  );
+    )}
+  </>
+);
 }

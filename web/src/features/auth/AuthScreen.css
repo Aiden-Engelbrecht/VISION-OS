@@ -1,0 +1,324 @@
+.auth {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* ── Left panel ───────────────────────────────────────────────── */
+.auth__left {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: clamp(var(--space-6), 5vh, var(--space-12));
+  background: linear-gradient(180deg, #F7F5FD 0%, #F1ECFA 100%);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.auth__left::before,
+.auth__left::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: #A78BFA;
+  border-style: solid;
+  opacity: 0.4;
+}
+
+.auth__left::before {
+  top: 16px;
+  left: 16px;
+  border-width: 1px 0 0 1px;
+}
+
+.auth__left::after {
+  bottom: 16px;
+  right: 16px;
+  border-width: 0 1px 1px 0;
+}
+
+.auth__hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  max-width: 100%;
+}
+
+/* ── Signal field canvas ──────────────────────────────────────── */
+.auth__signal-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Nerve diagram ────────────────────────────────────────────── */
+.nerve-diagram {
+  position: relative;
+  width: clamp(420px, 60vh, 720px);
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
+
+.nerve-diagram__svg {
+  width: 100%;
+  height: 100%;
+  animation: nerve-rotate 180s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+.nerve-diagram__svg--static {
+  animation: none;
+}
+
+@keyframes nerve-rotate {
+  to { transform: rotate(360deg); }
+}
+
+.nerve-diagram__core {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  animation: nerve-rotate-rev 180s linear infinite;
+}
+
+@keyframes nerve-rotate-rev {
+  to { transform: rotate(-360deg); }
+}
+
+.nerve-diagram__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nerve-diagram__label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  color: var(--text-tertiary);
+  transition: color 180ms ease;
+  pointer-events: auto;
+}
+
+.nerve-diagram__label.is-accent {
+  color: var(--accent);
+}
+
+.nerve-diagram__label.is-hovered {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── Brand block ──────────────────────────────────────────────── */
+.auth__brand {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 440px;
+}
+
+.auth__brand-name {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.auth__brand-tagline {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+/* ── Right panel ──────────────────────────────────────────────── */
+/* This panel scrolls independently when the form grows taller
+   than the viewport (e.g. the register state with confirm-password). */
+.auth__right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-10);
+  background: var(--surface);
+
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  max-height: 100vh;
+}
+
+.auth__form {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+
+  /* margin:auto (via align-items:center on parent flex) keeps it
+     vertically centred when there's room, and lets it scroll from
+     the top when the content exceeds the viewport height. */
+  margin: auto 0;
+  padding: var(--space-6) 0;
+}
+
+.auth__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.auth__welcome {
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 4.5vw, 52px);
+  font-weight: 400;
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  color: var(--text);
+  margin: 0;
+}
+
+.auth__subtitle {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.auth__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.auth__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.auth__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.auth__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.auth__divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth__divider-text {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.auth__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+
+.auth__error {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.auth__notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-subtle);
+  color: var(--accent-active);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.auth__link {
+  color: var(--accent);
+  font-size: var(--text-small);
+  font-weight: 500;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+.auth__link:hover {
+  text-decoration: underline;
+  color: var(--accent-hover);
+}
+
+/* ── Small screens ────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .auth__left {
+    display: none;
+  }
+
+  .auth__right {
+    padding: var(--space-6);
+  }
+
+  .auth__form::before {
+    content: 'VISION-OS';
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: var(--space-4);
+  }
+}
+
