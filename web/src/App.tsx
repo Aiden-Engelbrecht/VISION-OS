@@ -9,6 +9,7 @@ import type { BusinessContext } from './lib/businessApi';
 import AuthScreen from './features/auth/AuthScreen';
 import BusinessSetup from './features/business/BusinessSetup';
 import Workspace from './features/business/Workspace';
+import SplashScreen from './features/splash/SplashScreen';
 import './vision.css';
 
 type LoadState =
@@ -90,11 +91,11 @@ function BusinessArea({ accessToken }: { accessToken: string }) {
   }
 
   return (
-  <Workspace
-    key={state.context.business.business_id}
-    context={state.context}
-  />
-);
+    <Workspace
+      key={state.context.business.business_id}
+      context={state.context}
+    />
+  );
 }
 
 export default function App() {
@@ -102,6 +103,16 @@ export default function App() {
   const [initializing, setInitializing] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+
+  /* Splash gate — plays once per browser session. */
+  const [splashDone, setSplashDone] = useState(
+    () => sessionStorage.getItem('vision.splash.shown') === '1',
+  );
+
+  function finishSplash() {
+    sessionStorage.setItem('vision.splash.shown', '1');
+    setSplashDone(true);
+  }
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(
@@ -133,42 +144,46 @@ export default function App() {
   }
 
   return (
-    <div className="vision-app">
-      <header className="topbar">
-        <a href="/" className="brand" aria-label="VISION-OS home">
-          <span className="brand-mark" aria-hidden="true">V</span>
-          VISION-OS
-        </a>
+    <>
+      {!splashDone && <SplashScreen onDone={finishSplash} />}
 
-        {session && (
-          <button
-            className="secondary"
-            onClick={signOut}
-            disabled={signingOut}
-          >
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
+      <div className="vision-app">
+        <header className="topbar">
+          <a href="/" className="brand" aria-label="VISION-OS home">
+            <span className="brand-mark" aria-hidden="true">V</span>
+            VISION-OS
+          </a>
+
+          {session && (
+            <button
+              className="secondary"
+              onClick={signOut}
+              disabled={signingOut}
+            >
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          )}
+        </header>
+
+        {logoutError && (
+          <p className="global-error" role="alert">{logoutError}</p>
         )}
-      </header>
 
-      {logoutError && (
-        <p className="global-error" role="alert">{logoutError}</p>
-      )}
-
-      <main className="page">
-        {initializing ? (
-          <section className="panel" role="status">
-            <h1>Loading VISION-OS…</h1>
-          </section>
-        ) : session ? (
-          <BusinessArea
-            key={session.user.id}
-            accessToken={session.access_token}
-          />
-        ) : (
-          <AuthScreen />
-        )}
-      </main>
-    </div>
+        <main className="page">
+          {initializing ? (
+            <section className="panel" role="status">
+              <h1>Loading VISION-OS…</h1>
+            </section>
+          ) : session ? (
+            <BusinessArea
+              key={session.user.id}
+              accessToken={session.access_token}
+            />
+          ) : (
+            <AuthScreen />
+          )}
+        </main>
+      </div>
+    </>
   );
 }
