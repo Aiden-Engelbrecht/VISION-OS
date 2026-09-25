@@ -147,43 +147,45 @@ export default function App() {
     <>
       {!splashDone && <SplashScreen onDone={finishSplash} />}
 
-      <div className="vision-app">
-        <header className="topbar">
-          <a href="/" className="brand" aria-label="VISION-OS home">
-            <span className="brand-mark" aria-hidden="true">V</span>
-            VISION-OS
-          </a>
-
+      {!initializing && !session ? (
+        <AuthScreen />
+      ) : (
+        <div className="vision-app">
           {session && (
-            <button
-              className="secondary"
-              onClick={signOut}
-              disabled={signingOut}
-            >
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </button>
-          )}
-        </header>
+            <header className="topbar">
+              <a href="/" className="brand" aria-label="VISION-OS home">
+                <span className="brand-mark" aria-hidden="true">V</span>
+                VISION-OS
+              </a>
 
-        {logoutError && (
-          <p className="global-error" role="alert">{logoutError}</p>
-        )}
-
-        <main className="page">
-          {initializing ? (
-            <section className="panel" role="status">
-              <h1>Loading VISION-OS…</h1>
-            </section>
-          ) : session ? (
-            <BusinessArea
-              key={session.user.id}
-              accessToken={session.access_token}
-            />
-          ) : (
-            <AuthScreen />
+              <button
+                className="secondary"
+                onClick={signOut}
+                disabled={signingOut}
+              >
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </header>
           )}
-        </main>
-      </div>
+
+          {logoutError && (
+            <p className="global-error" role="alert">{logoutError}</p>
+          )}
+
+          <main className="page">
+            {initializing ? (
+              <section className="panel" role="status">
+                <h1>Loading VISION-OS…</h1>
+              </section>
+            ) : (
+              <BusinessArea
+                key={session!.user.id}
+                accessToken={session!.access_token}
+              />
+            )}
+          </main>
+        </div>
+      )}
     </>
   );
 }
