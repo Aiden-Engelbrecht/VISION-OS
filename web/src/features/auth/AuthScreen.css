@@ -156,8 +156,6 @@
 }
 
 /* ── Right panel ──────────────────────────────────────────────── */
-/* This panel scrolls independently when the form grows taller
-   than the viewport (e.g. the register state with confirm-password). */
 .auth__right {
   display: flex;
   align-items: center;
@@ -176,15 +174,41 @@
   max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
 
-  /* margin:auto (via align-items:center on parent flex) keeps it
-     vertically centred when there's room, and lets it scroll from
-     the top when the content exceeds the viewport height. */
   margin: auto 0;
   padding: var(--space-6) 0;
 }
 
+/* ── Mode-swap wrapper ────────────────────────────────────────── */
+/* This wrapper fades in whenever `mode` changes. Because React
+   remounts it (key={mode}), the entry animation runs every switch. */
+.auth__swap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+
+  animation: auth-swap-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  will-change: opacity, transform;
+}
+
+@keyframes auth-swap-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth__swap {
+    animation: none;
+  }
+}
+
+/* ── Heading ──────────────────────────────────────────────────── */
 .auth__heading {
   display: flex;
   flex-direction: column;
@@ -207,6 +231,7 @@
   margin: 0;
 }
 
+/* ── Fields ───────────────────────────────────────────────────── */
 .auth__fields {
   display: flex;
   flex-direction: column;
@@ -221,6 +246,7 @@
   margin-top: calc(var(--space-2) * -1);
 }
 
+/* ── Actions ──────────────────────────────────────────────────── */
 .auth__actions {
   display: flex;
   flex-direction: column;
@@ -248,6 +274,7 @@
   color: var(--text-tertiary);
 }
 
+/* ── Footer ───────────────────────────────────────────────────── */
 .auth__footer {
   display: flex;
   align-items: center;
@@ -259,6 +286,7 @@
   flex-wrap: wrap;
 }
 
+/* ── Error / notice ───────────────────────────────────────────── */
 .auth__error {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--danger-border);
@@ -279,6 +307,7 @@
   line-height: 1.5;
 }
 
+/* ── Text link ────────────────────────────────────────────────── */
 .auth__link {
   color: var(--accent);
   font-size: var(--text-small);
@@ -288,6 +317,7 @@
   padding: 0;
   cursor: pointer;
   text-underline-offset: 3px;
+  transition: color var(--duration-fast) var(--ease);
 }
 
 .auth__link:hover {
@@ -322,3 +352,148 @@
   }
 }
 
+/* ── Ignition sequence ────────────────────────────────────────── */
+
+/* The whole diagram braces during the charge phase */
+.nerve-diagram--ignite {
+  animation: nerve-brace 350ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes nerve-brace {
+  0%   { transform: scale(1); }
+  100% { transform: scale(0.94); }
+}
+
+/* Spokes brighten, hold, then return to normal */
+.nerve-diagram--ignite .nerve-diagram__spoke {
+  animation: nerve-spoke-fire 1100ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes nerve-spoke-fire {
+  0%   { stroke-opacity: 0.35; stroke-width: 0.8; }
+  12%  { stroke-opacity: 1;    stroke-width: 1.4; }
+  60%  { stroke-opacity: 0.9;  stroke-width: 1.2; }
+  100% { stroke-opacity: 0.75; stroke-width: 1; }
+}
+
+/* Packets travel from centre to node via offset-path */
+.nerve-diagram__packet {
+  offset-distance: 0%;
+  offset-rotate: 0deg;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(237, 233, 254, 0.9));
+  animation: nerve-packet-travel 700ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes nerve-packet-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+/* Module node halos flare when the packet arrives */
+.nerve-diagram--ignite .nerve-diagram__node-halo {
+  animation: nerve-node-flare 800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes nerve-node-flare {
+  0%   { opacity: 0;    r: 4; }
+  20%  { opacity: 0.45; r: 16; }
+  100% { opacity: 0.12; r: 11; }
+}
+
+/* Module node dots brighten */
+.nerve-diagram--ignite .nerve-diagram__node {
+  animation: nerve-node-bright 800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes nerve-node-bright {
+  0%   { fill: #C4B5FD; }
+  20%  { fill: #EDE9FE; }
+  100% { fill: #8B5CF6; }
+}
+
+/* Labels illuminate */
+.nerve-diagram--ignite .nerve-diagram__label {
+  animation: nerve-label-fire 900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes nerve-label-fire {
+  0% {
+    color: var(--text-tertiary);
+    text-shadow: none;
+  }
+  25% {
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+  }
+  100% {
+    color: var(--accent);
+    text-shadow: 0 0 6px rgba(139, 92, 246, 0.25);
+  }
+}
+
+/* Signet core pulses */
+.nerve-diagram--ignite .nerve-diagram__core {
+  animation: nerve-core-fire 1300ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes nerve-core-fire {
+  0%   { transform: scale(1); filter: none; }
+  25%  { transform: scale(1.06); filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.5)); }
+  100% { transform: scale(1.15); filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.9)); }
+}
+
+/* Ignition ring — expands past the viewport */
+.nerve-diagram__ignition {
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  opacity: 0;
+  animation: nerve-ignition 900ms cubic-bezier(0.2, 0, 0.4, 1) 1100ms forwards;
+  pointer-events: none;
+}
+
+@keyframes nerve-ignition {
+  0% {
+    r: 1;
+    opacity: 0;
+    stroke-width: 0.8;
+  }
+  15% {
+    r: 40;
+    opacity: 0.9;
+    stroke-width: 1.2;
+  }
+  60% {
+    r: 200;
+    opacity: 0.5;
+    stroke-width: 0.6;
+  }
+  100% {
+    r: 500;
+    opacity: 0;
+    stroke-width: 0.3;
+  }
+}
+
+.nerve-diagram--reduced .nerve-diagram__spoke,
+.nerve-diagram--reduced .nerve-diagram__node,
+.nerve-diagram--reduced .nerve-diagram__node-halo,
+.nerve-diagram--reduced .nerve-diagram__label,
+.nerve-diagram--reduced .nerve-diagram__core,
+.nerve-diagram--reduced {
+  animation: none !important;
+}

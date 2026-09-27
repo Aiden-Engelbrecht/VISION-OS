@@ -17,6 +17,10 @@ type LoadState =
   | { kind: 'ready'; context: BusinessContext }
   | { kind: 'error'; message: string; status: number };
 
+/* How long to keep AuthScreen mounted after a successful sign-in
+   so the nerve-diagram ignition sequence can finish. */
+const REVEAL_HOLD_MS = 1700;
+
 function BusinessArea({ accessToken }: { accessToken: string }) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -109,9 +113,18 @@ export default function App() {
     () => sessionStorage.getItem('vision.splash.shown') === '1',
   );
 
+  /* Reveal gate — when a user signs in via the login form, we keep
+     AuthScreen mounted for REVEAL_HOLD_MS so its ignition animation
+     can finish playing before the workspace mounts. */
+  const [holdingForReveal, setHoldingForReveal] = useState(false);
+
   function finishSplash() {
     sessionStorage.setItem('vision.splash.shown', '1');
     setSplashDone(true);
+  }
+
+  function beginReveal() {
+    setHoldingForReveal(true);
   }
 
   useEffect(() => {
@@ -126,6 +139,17 @@ export default function App() {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  /* Clear the reveal hold after the animation window. */
+  useEffect(() => {
+    if (!holdingForReveal) return;
+
+    const t = window.setTimeout(() => {
+      setHoldingForReveal(false);
+    }, REVEAL_HOLD_MS);
+
+    return () => window.clearTimeout(t);
+  }, [holdingForReveal]);
 
   async function signOut() {
     setSigningOut(true);
@@ -143,12 +167,17 @@ export default function App() {
     }
   }
 
+  // While holding for the reveal, keep AuthScreen mounted even
+  // though a session exists. Once the hold expires, the workspace
+  // renders in its place.
+  const showAuthScreen = !session || holdingForReveal;
+
   return (
     <>
       {!splashDone && <SplashScreen onDone={finishSplash} />}
 
-      {!initializing && !session ? (
-        <AuthScreen />
+      {!initializing && showAuthScreen ? (
+        <AuthScreen onSignedIn={beginReveal} />
       ) : (
         <div className="vision-app">
           {session && (

@@ -42,7 +42,13 @@ function GoogleMark() {
   );
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({
+  onSignedIn,
+  onSignInFailed,
+}: {
+  onSignedIn?: () => void;
+  onSignInFailed?: () => void;
+}) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,6 +56,7 @@ export default function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(callbackError);
   const [confirmationEmail, setConfirmationEmail] = useState('');
+  const [ignite, setIgnite] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +68,19 @@ export default function AuthScreen() {
     }
 
     setBusy(true);
+
+    // Only the login mode runs the ignition sequence.
+    // Register mode goes through the email confirmation flow and
+    // has no session to transition to.
+        const runsIgnition = mode === 'login';
+
+    if (runsIgnition) {
+      setIgnite(true);
+      // Set the hold BEFORE awaiting Supabase so App.tsx has already
+      // committed to keeping AuthScreen mounted by the time the
+      // session event fires.
+      onSignedIn?.();
+    }
 
     try {
       if (mode === 'register') {
@@ -84,15 +104,19 @@ export default function AuthScreen() {
             password,
           });
 
-        if (authError) throw authError;
+                if (authError) throw authError;
       }
 
       setPassword('');
       setConfirmPassword('');
-    } catch (err) {
+        } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Please try again.',
       );
+
+      // Login failed — release the hold and reset the animation.
+      setIgnite(false);
+      onSignInFailed?.();
     } finally {
       setBusy(false);
     }
@@ -110,11 +134,23 @@ export default function AuthScreen() {
       });
 
       if (authError) throw authError;
+
+      // Google sign-in redirects away; no local transition needed.
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Google sign-in failed.',
       );
     }
+  }
+
+  function switchMode(next: 'login' | 'register') {
+    if (next === mode) return;
+
+    setMode(next);
+    setPassword('');
+    setConfirmPassword('');
+    setError('');
+    setIgnite(false);
   }
 
   if (confirmationEmail) {
@@ -155,8 +191,7 @@ export default function AuthScreen() {
               block
               onClick={() => {
                 setConfirmationEmail('');
-                setMode('login');
-                setError('');
+                switchMode('login');
               }}
             >
               Back to sign in
@@ -173,7 +208,7 @@ export default function AuthScreen() {
         <SignalField className="auth__signal-field" />
 
         <div className="auth__hero">
-          <NerveDiagram />
+          <NerveDiagram ignite={ignite} />
 
           <div className="auth__brand">
             <span className="auth__brand-name">VISION-OS</span>
@@ -186,153 +221,149 @@ export default function AuthScreen() {
 
       <main className="auth__right">
         <form className="auth__form" onSubmit={submit}>
-          <header className="auth__heading">
-            <h1 className="auth__welcome">
-              {mode === 'login'
-                ? 'Welcome back'
-                : 'Create your account'}
-            </h1>
-            <p className="auth__subtitle">
-              {mode === 'login'
-                ? 'Sign in to your VISION-OS workspace.'
-                : 'Start with your account. Set up your business next.'}
-            </p>
-          </header>
+          <div key={mode} className="auth__swap">
+            <header className="auth__heading">
+              <h1 className="auth__welcome">
+                {mode === 'login'
+                  ? 'Welcome back'
+                  : 'Create your workspace'}
+              </h1>
+              <p className="auth__subtitle">
+                {mode === 'login'
+                  ? 'Sign in to your VISION-OS workspace.'
+                  : 'Start with your account. Set up your business next.'}
+              </p>
+            </header>
 
-          <fieldset
-            className="auth__fields"
-            disabled={busy}
-            style={{ border: 0, padding: 0, margin: 0 }}
-          >
-            <Field label="Email address" htmlFor="auth-email">
-              <Input
-                id="auth-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
-
-            <Field label="Password" htmlFor="auth-password">
-              <Input
-                id="auth-password"
-                type="password"
-                autoComplete={
-                  mode === 'login'
-                    ? 'current-password'
-                    : 'new-password'
-                }
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-
-            {mode === 'register' && (
-              <Field
-                label="Confirm password"
-                htmlFor="auth-confirm"
-              >
+            <fieldset
+              className="auth__fields"
+              disabled={busy || ignite}
+              style={{ border: 0, padding: 0, margin: 0 }}
+            >
+              <Field label="Email address" htmlFor="auth-email">
                 <Input
-                  id="auth-confirm"
-                  type="password"
-                  autoComplete="new-password"
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
                   required
-                  value={confirmPassword}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </Field>
+
+              <Field label="Password" htmlFor="auth-password">
+                <Input
+                  id="auth-password"
+                  type="password"
+                  autoComplete={
+                    mode === 'login'
+                      ? 'current-password'
+                      : 'new-password'
+                  }
+                  required
+                  value={password}
                   onChange={(event) =>
-                    setConfirmPassword(event.target.value)
+                    setPassword(event.target.value)
                   }
                 />
               </Field>
-            )}
 
-            {mode === 'login' && (
-              <div className="auth__row">
-                <button
-                  type="button"
-                  className="auth__link"
-                  onClick={() => {
-                    window.alert(
-                      'Password reset is not yet available. Contact your administrator.',
-                    );
-                  }}
+              {mode === 'register' && (
+                <Field
+                  label="Confirm password"
+                  htmlFor="auth-confirm"
                 >
-                  Forgot password?
-                </button>
-              </div>
+                  <Input
+                    id="auth-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={confirmPassword}
+                    onChange={(event) =>
+                      setConfirmPassword(event.target.value)
+                    }
+                  />
+                </Field>
+              )}
+
+              {mode === 'login' && (
+                <div className="auth__row">
+                  <button
+                    type="button"
+                    className="auth__link"
+                    onClick={() => {
+                      window.alert(
+                        'Password reset is not yet available. Contact your administrator.',
+                      );
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+            </fieldset>
+
+            {error && (
+              <p className="auth__error" role="alert">
+                {error}
+              </p>
             )}
-          </fieldset>
 
-          {error && (
-            <p className="auth__error" role="alert">{error}</p>
-          )}
+            <div className="auth__actions">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                block
+                loading={busy || ignite}
+              >
+                {mode === 'login' ? 'Sign in' : 'Create account'}
+              </Button>
 
-          <div className="auth__actions">
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              block
-              loading={busy}
-            >
-              {mode === 'login' ? 'Sign in' : 'Create account'}
-            </Button>
+              <div className="auth__divider">
+                <span className="auth__divider-line" />
+                <span className="auth__divider-text">or</span>
+                <span className="auth__divider-line" />
+              </div>
 
-            <div className="auth__divider">
-              <span className="auth__divider-line" />
-              <span className="auth__divider-text">or</span>
-              <span className="auth__divider-line" />
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                block
+                disabled={busy || ignite}
+                leadingIcon={<GoogleMark />}
+                onClick={() => void signInWithGoogle()}
+              >
+                Continue with Google
+              </Button>
             </div>
 
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              block
-              disabled={busy}
-              leadingIcon={<GoogleMark />}
-              onClick={() => void signInWithGoogle()}
-            >
-              Continue with Google
-            </Button>
-          </div>
-
-          <div className="auth__footer">
-            {mode === 'login' ? (
-              <>
-                <span>New to VISION-OS?</span>
-                <button
-                  type="button"
-                  className="auth__link"
-                  onClick={() => {
-                    setMode('register');
-                    setPassword('');
-                    setConfirmPassword('');
-                    setError('');
-                  }}
-                >
-                  Create an account
-                </button>
-              </>
-            ) : (
-              <>
-                <span>Already have an account?</span>
-                <button
-                  type="button"
-                  className="auth__link"
-                  onClick={() => {
-                    setMode('login');
-                    setPassword('');
-                    setConfirmPassword('');
-                    setError('');
-                  }}
-                >
-                  Sign in
-                </button>
-              </>
-            )}
+            <div className="auth__footer">
+              {mode === 'login' ? (
+                <>
+                  <span>New to VISION-OS?</span>
+                  <button
+                    type="button"
+                    className="auth__link"
+                    onClick={() => switchMode('register')}
+                  >
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span>Already have an account?</span>
+                  <button
+                    type="button"
+                    className="auth__link"
+                    onClick={() => switchMode('login')}
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </form>
       </main>

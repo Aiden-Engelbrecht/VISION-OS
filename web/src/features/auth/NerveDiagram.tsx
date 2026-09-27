@@ -31,7 +31,11 @@ function polar(cx: number, cy: number, r: number, deg: number) {
   };
 }
 
-export function NerveDiagram() {
+export function NerveDiagram({
+  ignite = false,
+}: {
+  ignite?: boolean;
+}) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
 
@@ -45,27 +49,42 @@ export function NerveDiagram() {
     return () => mq.removeEventListener('change', handler);
   }, []);
 
+  const className = [
+    'nerve-diagram',
+    ignite ? 'nerve-diagram--ignite' : '',
+    reduced ? 'nerve-diagram--reduced' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const showIgnition = ignite && !reduced;
+
   return (
-    <div className="nerve-diagram">
+    <div className={className}>
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className={
-          reduced
-            ? 'nerve-diagram__svg nerve-diagram__svg--static'
-            : 'nerve-diagram__svg'
-        }
+        className="nerve-diagram__svg"
         role="img"
         aria-label="VISION-OS module map"
       >
-        <g stroke="#DDD6FE" strokeWidth="0.6" fill="none" opacity="0.35">
+        <g
+          className="nerve-diagram__guides"
+          stroke="#DDD6FE"
+          strokeWidth="0.6"
+          fill="none"
+          opacity="0.35"
+        >
           <circle cx={C} cy={C} r="74" />
           <circle cx={C} cy={C} r="52" />
           <circle cx={C} cy={C} r="30" />
         </g>
 
+        {/* Spokes */}
         <g stroke="#8B5CF6" strokeWidth="0.8" fill="none">
-          {nodes.map((n) => {
+          {nodes.map((n, i) => {
             const p = polar(C, C, n.radius, n.angle);
+            const isHovered = hovered === n.id;
+
             return (
               <line
                 key={n.id}
@@ -73,14 +92,37 @@ export function NerveDiagram() {
                 y1={C}
                 x2={p.x}
                 y2={p.y}
-                strokeOpacity={hovered === n.id ? 0.9 : 0.35}
+                className="nerve-diagram__spoke"
+                style={{
+                  animationDelay: ignite ? `${i * 75}ms` : undefined,
+                }}
+                strokeOpacity={isHovered ? 0.9 : 0.35}
               />
             );
           })}
         </g>
 
+        {/* Packets — offset-path driven */}
+        {showIgnition &&
+          nodes.map((n, i) => {
+            const p = polar(C, C, n.radius, n.angle);
+            return (
+              <circle
+                key={`packet-${n.id}`}
+                r="2"
+                fill="#EDE9FE"
+                className="nerve-diagram__packet"
+                style={{
+                  offsetPath: `path("M ${C} ${C} L ${p.x} ${p.y}")`,
+                  animationDelay: `${350 + i * 75}ms`,
+                }}
+              />
+            );
+          })}
+
+        {/* Module nodes */}
         <g>
-          {nodes.map((n) => {
+          {nodes.map((n, i) => {
             const p = polar(C, C, n.radius, n.angle);
             const isHovered = hovered === n.id;
             const r = n.accent ? 5 : 4;
@@ -96,10 +138,15 @@ export function NerveDiagram() {
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r={isHovered ? 9 : 0}
+                  r="12"
                   fill="#8B5CF6"
+                  className="nerve-diagram__node-halo"
+                  style={{
+                    animationDelay: ignite
+                      ? `${350 + i * 75 + 180}ms`
+                      : undefined,
+                  }}
                   opacity={isHovered ? 0.15 : 0}
-                  style={{ transition: 'r 200ms ease, opacity 200ms ease' }}
                 />
 
                 <circle
@@ -109,27 +156,48 @@ export function NerveDiagram() {
                   fill={n.accent ? '#8B5CF6' : '#C4B5FD'}
                   stroke="#F5F3FF"
                   strokeWidth={isHovered ? 1.2 : 0.6}
-                  style={{ transition: 'stroke-width 180ms ease' }}
+                  className="nerve-diagram__node"
+                  style={{
+                    animationDelay: ignite
+                      ? `${350 + i * 75 + 180}ms`
+                      : undefined,
+                  }}
                 />
               </g>
             );
           })}
         </g>
 
-        <foreignObject
-          x={C - 32}
-          y={C - 32}
-          width={64}
-          height={64}
-        >
-          <div className="nerve-diagram__core">
-            <Signet size={56} animate={false} />
-          </div>
-        </foreignObject>
+        {/* Signet core */}
+        <g className="nerve-diagram__core-group">
+          <foreignObject
+            x={C - 32}
+            y={C - 32}
+            width={64}
+            height={64}
+          >
+            <div className="nerve-diagram__core">
+              <Signet size={56} animate={false} />
+            </div>
+          </foreignObject>
+        </g>
+
+        {/* Ignition ring */}
+        {showIgnition && (
+          <circle
+            cx={C}
+            cy={C}
+            r="1"
+            fill="none"
+            stroke="#DDD6FE"
+            strokeWidth="0.8"
+            className="nerve-diagram__ignition"
+          />
+        )}
       </svg>
 
       <div className="nerve-diagram__labels">
-        {nodes.map((n) => {
+        {nodes.map((n, i) => {
           const p = polar(C, C, n.radius + 26, n.angle);
           const left = `${(p.x / SIZE) * 100}%`;
           const top = `${(p.y / SIZE) * 100}%`;
@@ -143,7 +211,13 @@ export function NerveDiagram() {
                 (isHovered ? ' is-hovered' : '') +
                 (n.accent ? ' is-accent' : '')
               }
-              style={{ left, top }}
+              style={{
+                left,
+                top,
+                animationDelay: ignite
+                  ? `${350 + i * 75 + 180}ms`
+                  : undefined,
+              }}
               onMouseEnter={() => setHovered(n.id)}
               onMouseLeave={() => setHovered(null)}
             >
