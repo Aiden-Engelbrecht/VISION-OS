@@ -17,6 +17,7 @@ import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 
+
 type Load =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
@@ -52,8 +53,8 @@ export function OverviewPage() {
   if (state.kind === 'loading') {
     return (
       <div className="compliance__kpi-row">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div className="compliance__kpi" key={i}>
+        {Array.from({ length: 4 }, (_, index) => (
+          <div className="compliance__kpi" key={index}>
             <Skeleton width="40%" height={11} />
             <Skeleton width="60%" height={28} radius={6} />
             <Skeleton width="70%" height={12} />
@@ -72,7 +73,7 @@ export function OverviewPage() {
           action={
             <Button
               variant="secondary"
-              onClick={() => setAttempt((v) => v + 1)}
+              onClick={() => setAttempt((value) => value + 1)}
             >
               Try again
             </Button>
@@ -193,6 +194,8 @@ export function OverviewPage() {
 
         <p className="compliance__notice">{data.score_notice}</p>
       </Panel>
+
+    
 
       <Panel
         title="Manage frameworks"
