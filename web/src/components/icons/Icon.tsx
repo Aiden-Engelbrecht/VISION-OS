@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { ReactNode, SVGProps } from 'react';
 
 export type IconProps = SVGProps<SVGSVGElement> & {
   size?: number;
@@ -8,7 +8,7 @@ export function Icon({
   size = 20,
   children,
   ...props
-}: IconProps & { children: React.ReactNode }) {
+}: IconProps & { children?: ReactNode }) {
   return (
     <svg
       width={size}
