@@ -11,8 +11,7 @@ import AuditTrailPage from '../compliance/AuditTrailPage';
 import ComplianceWorkspacePage from
   '../compliance-completion/ComplianceWorkspacePage';
 
-import ManagedActionsPage from
-  '../compliance-completion/ManagedActionsPage';
+import { ActionsPage } from '../corrective-actions/ActionsPage';
 
 import NotificationsPage from
   '../compliance-completion/NotificationsPage';
@@ -217,12 +216,8 @@ export default function Workspace({
             />
           )}
 
-          {view === 'actions' && (
-            <ManagedActionsPage
-              key={
-                `${businessId}:${currentUserId}`
-              }
-              businessId={businessId}
+         {view === 'actions' && (
+            <ActionsPage
               currentUserId={currentUserId}
               permissions={permissions}
             />
