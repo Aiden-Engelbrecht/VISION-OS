@@ -1,0 +1,178 @@
+import type { ReactNode } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import type { BusinessContext } from '../lib/businessApi';
+
+import Dashboard from '../features/business/Dashboard';
+import ComplianceWorkspacePage from
+  '../features/compliance-completion/ComplianceWorkspacePage';
+import ManagedActionsPage from
+  '../features/compliance-completion/ManagedActionsPage';
+import ProjectsPage from '../features/projects/ProjectsPage';
+import CrmPage from '../features/crm/CrmPage';
+import FinancePage from '../features/finance/FinancePage';
+import ReportsPage from '../features/reports/ReportsPage';
+import NervePage from '../features/nerve/NervePage';
+import AuditTrailPage from '../features/compliance/AuditTrailPage';
+import UsersPage from '../features/settings/UsersPage';
+import { ModuleAccessDenied } from '../features/business/ModuleAccessDenied';
+import { NotFound } from './NotFound';
+
+type ReadyContext = Extract<
+  BusinessContext,
+  { onboarding_required: false }
+>;
+
+export function AppRouter({
+  context,
+}: {
+  context: ReadyContext;
+}) {
+  const businessId = context.business.business_id;
+  const businessName = context.business.business_name;
+  const currentUserId = context.user.user_id;
+  const permissions = context.permissions;
+
+  const guard = (
+    permission: string | null,
+    moduleName: string,
+    render: () => ReactNode,
+  ) => {
+    if (permission && !permissions.includes(permission)) {
+      return <ModuleAccessDenied moduleName={moduleName} />;
+    }
+    return render();
+  };
+
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={guard(null, 'Dashboard', () => (
+          <Dashboard context={context} />
+        ))}
+      />
+
+      <Route
+        path="/dashboard"
+        element={guard(null, 'Dashboard', () => (
+          <Dashboard context={context} />
+        ))}
+      />
+
+      <Route
+        path="/compliance/*"
+        element={guard(
+          'compliance.frameworks.read',
+          'Compliance',
+          () => (
+            <ComplianceWorkspacePage
+              key={businessId}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
+      />
+
+      <Route
+        path="/actions"
+        element={guard(
+          'corrective_actions.read',
+          'Corrective actions',
+          () => (
+            <ManagedActionsPage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
+      />
+
+      <Route
+        path="/projects/*"
+        element={guard('projects.read', 'Projects', () => (
+          <ProjectsPage
+            key={`${businessId}:${currentUserId}`}
+            businessId={businessId}
+            currentUserId={currentUserId}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      <Route
+        path="/nerve/*"
+        element={guard('nerve.read', 'THE NERVE', () => (
+          <NervePage
+            key={`${businessId}:${currentUserId}`}
+            businessId={businessId}
+            currentUserId={currentUserId}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      <Route
+        path="/reports/*"
+        element={guard('reports.read', 'Reports', () => (
+          <ReportsPage
+            key={`${businessId}:${currentUserId}`}
+            businessId={businessId}
+            currentUserId={currentUserId}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      <Route
+        path="/finance/*"
+        element={guard('finance.read', 'Finance', () => (
+          <FinancePage
+            key={`${businessId}:${currentUserId}`}
+            businessId={businessId}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      <Route
+        path="/crm/*"
+        element={guard('crm.read', 'CRM', () => (
+          <CrmPage
+            key={businessId}
+            businessId={businessId}
+            businessName={businessName}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      <Route
+        path="/audit"
+        element={guard('audit.read', 'Audit trail', () => (
+          <AuditTrailPage
+            key={businessId}
+            businessId={businessId}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      <Route
+        path="/settings"
+        element={guard('users.read', 'Settings', () => (
+          <UsersPage
+            key={businessId}
+            businessId={businessId}
+            businessName={businessName}
+          />
+        ))}
+      />
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}

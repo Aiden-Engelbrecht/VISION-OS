@@ -1,102 +1,16 @@
 import { useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import {
-  ApiError,
-  getBusinessContext,
-} from './lib/businessApi';
-import type { BusinessContext } from './lib/businessApi';
-import AuthScreen from './features/auth/AuthScreen';
-import BusinessSetup from './features/business/BusinessSetup';
-import Workspace from './features/business/Workspace';
 import SplashScreen from './features/splash/SplashScreen';
-import './vision.css';
-
-type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'ready'; context: BusinessContext }
-  | { kind: 'error'; message: string; status: number };
-
-function BusinessArea({ accessToken }: { accessToken: string }) {
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
-
-  function reload() {
-    setState({ kind: 'loading' });
-    setAttempt((value) => value + 1);
-  }
-
-  useEffect(() => {
-    let active = true;
-
-    getBusinessContext()
-      .then((context) => {
-        if (active) setState({ kind: 'ready', context });
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-
-        setState({
-          kind: 'error',
-          message:
-            error instanceof Error
-              ? error.message
-              : 'Could not load your workspace.',
-          status: error instanceof ApiError ? error.status : 0,
-        });
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [accessToken, attempt]);
-
-  if (state.kind === 'loading') {
-    return (
-      <section className="panel" role="status">
-        <p className="eyebrow">VISION-OS</p>
-        <h1>Opening your workspace…</h1>
-      </section>
-    );
-  }
-
-  if (state.kind === 'error') {
-    return (
-      <section className="panel">
-        <h1>
-          {state.status === 403
-            ? 'Workspace access disabled'
-            : state.status === 401
-              ? 'Please sign in again'
-              : 'We could not load your workspace'}
-        </h1>
-
-        <p className="error" role="alert">{state.message}</p>
-
-        {state.status === 401 && (
-          <p className="muted">
-            Use Sign out above, then sign in again.
-          </p>
-        )}
-
-        <button className="primary" onClick={reload}>
-          Try again
-        </button>
-      </section>
-    );
-  }
-
-  if (state.context.onboarding_required) {
-    return <BusinessSetup onComplete={reload} />;
-  }
-
-  return (
-    <Workspace
-      key={state.context.business.business_id}
-      context={state.context}
-    />
-  );
-}
+import AuthScreen from './features/auth/AuthScreen';
+import { BusinessArea } from './features/business/BusinessArea';
+import './styles/app.css';
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -104,7 +18,6 @@ export default function App() {
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
-  /* Splash gate — plays once per browser session. */
   const [splashDone, setSplashDone] = useState(
     () => sessionStorage.getItem('vision.splash.shown') === '1',
   );
@@ -144,46 +57,73 @@ export default function App() {
   }
 
   return (
-    <>
+    <BrowserRouter>
       {!splashDone && <SplashScreen onDone={finishSplash} />}
 
-      <div className="vision-app">
-        <header className="topbar">
-          <a href="/" className="brand" aria-label="VISION-OS home">
-            <span className="brand-mark" aria-hidden="true">V</span>
-            VISION-OS
-          </a>
+      {logoutError && (
+        <p
+          role="alert"
+          style={{
+            position: 'fixed',
+            bottom: 16,
+            left: 16,
+            right: 16,
+            padding: '12px 16px',
+            borderRadius: 6,
+            background: '#FEF2F2',
+            color: '#B91C1C',
+            fontSize: 13,
+            zIndex: 9999,
+          }}
+        >
+          {logoutError}
+        </p>
+      )}
 
-          {session && (
-            <button
-              className="secondary"
-              onClick={signOut}
-              disabled={signingOut}
-            >
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </button>
-          )}
-        </header>
+      <Routes>
+        <Route
+          path="/auth/callback"
+          element={<Navigate to="/" replace />}
+        />
 
-        {logoutError && (
-          <p className="global-error" role="alert">{logoutError}</p>
-        )}
+        <Route
+          path="*"
+          element={
+            initializing ? (
+              <LoadingScreen />
+            ) : !session ? (
+              <AuthScreen />
+            ) : (
+              <BusinessArea
+                key={session.user.id}
+                accessToken={session.access_token}
+                onSignOut={signingOut ? () => {} : signOut}
+              />
+            )
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+}
 
-        <main className="page">
-          {initializing ? (
-            <section className="panel" role="status">
-              <h1>Loading VISION-OS…</h1>
-            </section>
-          ) : session ? (
-            <BusinessArea
-              key={session.user.id}
-              accessToken={session.access_token}
-            />
-          ) : (
-            <AuthScreen />
-          )}
-        </main>
-      </div>
-    </>
+function LoadingScreen() {
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        display: 'grid',
+        placeItems: 'center',
+        background: '#0A0611',
+        color: '#A78BFA',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontSize: 13,
+        letterSpacing: '0.24em',
+        textTransform: 'uppercase',
+      }}
+    >
+      Loading VISION-OS…
+    </div>
   );
 }

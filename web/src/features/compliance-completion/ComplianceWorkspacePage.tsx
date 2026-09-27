@@ -30,6 +30,8 @@ import {
   Remote,
 } from './CompletionShared';
 
+import './completion.css';
+
 const frameworkFields: Field[] = [
   {
     name: 'framework_name',

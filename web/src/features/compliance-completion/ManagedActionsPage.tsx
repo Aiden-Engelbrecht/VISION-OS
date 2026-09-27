@@ -23,6 +23,8 @@ import {
   Time,
 } from './CompletionShared';
 
+import './completion.css';
+
 function DetailsForm({
   action,
   canReadUsers,

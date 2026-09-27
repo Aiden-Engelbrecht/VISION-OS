@@ -1,0 +1,150 @@
+import { NavLink } from 'react-router-dom';
+import { Signet } from '../components/brand/Signet';
+import { ChevronDown, LogOut } from '../components/icons';
+import {
+  Menu,
+  MenuHeader,
+  MenuItem,
+  MenuSeparator,
+  Tooltip,
+} from '../components/ui';
+import { bottomRoutes, visibleGroups } from './routes';
+
+export function Sidebar({
+  businessName,
+  userName,
+  userRole,
+  permissions,
+  collapsed,
+  onSignOut,
+}: {
+  businessName: string;
+  userName: string;
+  userRole: string;
+  permissions: string[];
+  collapsed: boolean;
+  onSignOut: () => void;
+}) {
+  const groups = visibleGroups(permissions);
+
+  const initials = userName
+    .split(' ')
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  return (
+    <aside className="shell__sidebar">
+      <div className="shell__brand">
+        <span className="shell__brand-mark">
+          <Signet size={20} animate={false} />
+        </span>
+
+        <div className="shell__brand-text">
+          <span className="shell__brand-name">VISION-OS</span>
+          <span className="shell__brand-business" title={businessName}>
+            {businessName}
+          </span>
+        </div>
+      </div>
+
+      <nav className="shell__nav" aria-label="Main">
+        {groups.map((group, index) => (
+          <div className="shell__group" key={group.group ?? `g-${index}`}>
+            {group.group && (
+              <div className="shell__group-label">{group.group}</div>
+            )}
+
+            {group.items.map((item) => {
+              const Icon = item.icon;
+
+              const link = (
+                <NavLink
+                  to={item.path}
+                  className={({ isActive }) =>
+                    isActive
+                      ? 'shell__item is-active'
+                      : 'shell__item'
+                  }
+                >
+                  {Icon && <Icon size={18} />}
+                  <span className="shell__item-label">{item.label}</span>
+                </NavLink>
+              );
+
+              return (
+                <div className="shell__item-wrap" key={item.path}>
+                  {collapsed ? (
+                    <Tooltip label={item.label}>{link}</Tooltip>
+                  ) : (
+                    link
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      <div className="shell__footer">
+        {bottomRoutes.map((item) => {
+          const Icon = item.icon;
+
+          const link = (
+            <NavLink
+              to={item.path}
+              className={({ isActive }) =>
+                isActive ? 'shell__item is-active' : 'shell__item'
+              }
+            >
+              {Icon && <Icon size={18} />}
+              <span className="shell__item-label">{item.label}</span>
+            </NavLink>
+          );
+
+          return (
+            <div className="shell__item-wrap" key={item.path}>
+              {collapsed ? (
+                <Tooltip label={item.label}>{link}</Tooltip>
+              ) : (
+                link
+              )}
+            </div>
+          );
+        })}
+
+        <Menu
+          align="left"
+          trigger={() => (
+            <span className="shell__user">
+              <span className="shell__user-avatar">{initials}</span>
+              <span className="shell__user-text">
+                <span className="shell__user-name">{userName}</span>
+                <span className="shell__user-role">{userRole}</span>
+              </span>
+              <ChevronDown size={14} />
+            </span>
+          )}
+        >
+          {(close) => (
+            <>
+              <MenuHeader name={userName} meta={userRole} />
+              <MenuSeparator />
+              <MenuItem
+                danger
+                icon={<LogOut size={16} />}
+                onClick={() => {
+                  close();
+                  onSignOut();
+                }}
+              >
+                Sign out
+              </MenuItem>
+            </>
+          )}
+        </Menu>
+      </div>
+    </aside>
+  );
+}
