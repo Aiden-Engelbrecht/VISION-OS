@@ -3,8 +3,6 @@ import { Route, Routes } from 'react-router-dom';
 import type { BusinessContext } from '../lib/businessApi';
 
 import Dashboard from '../features/business/Dashboard';
-import ManagedActionsPage from
-  '../features/compliance-completion/ManagedActionsPage';
 import ProjectsPage from '../features/projects/ProjectsPage';
 import CrmPage from '../features/crm/CrmPage';
 import FinancePage from '../features/finance/FinancePage';
@@ -24,6 +22,7 @@ import { RemindersPage } from
 
 import { ModuleAccessDenied } from '../features/business/ModuleAccessDenied';
 import { NotFound } from './NotFound';
+import { ActionsPage } from '../features/corrective-actions/ActionsPage';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -99,21 +98,33 @@ export function AppRouter({
         />
       </Route>
 
-      <Route
-        path="/actions"
-        element={guard(
-          'corrective_actions.read',
-          'Corrective actions',
-          () => (
-            <ManagedActionsPage
-              key={`${businessId}:${currentUserId}`}
-              businessId={businessId}
-              currentUserId={currentUserId}
-              permissions={permissions}
-            />
-          ),
-        )}
+     <Route
+  path="/actions"
+  element={guard(
+    'corrective_actions.read',
+    'Corrective actions',
+    () => (
+      <ActionsPage
+        currentUserId={currentUserId}
+        permissions={permissions}
       />
+    ),
+  )}
+/>
+
+<Route
+  path="/actions/:actionId"
+  element={guard(
+    'corrective_actions.read',
+    'Corrective actions',
+    () => (
+      <ActionsPage
+        currentUserId={currentUserId}
+        permissions={permissions}
+      />
+    ),
+  )}
+/>
 
       <Route
         path="/projects/*"
