@@ -1,10 +1,19 @@
 import { useRef, useState, type FormEvent } from 'react';
+
 import {
   complianceErrorMessage,
   createFramework,
   createRequirement,
-  type Requirement,
 } from '../../lib/complianceApi';
+
+import type { Requirement } from '../../lib/complianceApi';
+
+import { Panel } from '../../components/ui/Panel';
+import { Button } from '../../components/ui/Button';
+import { Field } from '../../components/ui/Field';
+import { Input } from '../../components/ui/Input';
+import { Textarea } from '../../components/ui/Textarea';
+import { Select } from '../../components/ui/Select';
 
 type Props =
   | {
@@ -49,7 +58,8 @@ export default function ComplianceForm(props: Props) {
       if (props.kind === 'framework') {
         const result = await createFramework({
           framework_name: title,
-          authority: String(form.get('authority') ?? '').trim() || null,
+          authority:
+            String(form.get('authority') ?? '').trim() || null,
           description,
         });
 
@@ -58,8 +68,10 @@ export default function ComplianceForm(props: Props) {
         await createRequirement(props.frameworkId, {
           requirement_title: title,
           description,
-          frequency: String(form.get('frequency') ?? '').trim() || null,
-          next_due_date: String(form.get('next_due_date') ?? '') || null,
+          frequency:
+            String(form.get('frequency') ?? '').trim() || null,
+          next_due_date:
+            String(form.get('next_due_date') ?? '') || null,
           priority: String(
             form.get('priority') ?? 'medium',
           ) as Requirement['priority'],
@@ -67,8 +79,8 @@ export default function ComplianceForm(props: Props) {
 
         props.onSaved();
       }
-    } catch (error) {
-      setError(complianceErrorMessage(error));
+    } catch (err) {
+      setError(complianceErrorMessage(err));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -76,92 +88,151 @@ export default function ComplianceForm(props: Props) {
   }
 
   return (
-    <section className="co-panel">
-      <h2>{isFramework ? 'Create framework' : 'Add requirement'}</h2>
-
+    <Panel
+      title={isFramework ? 'Create framework' : 'Add requirement'}
+      subtitle={
+        isFramework
+          ? 'A framework organises a set of obligations and review cycles.'
+          : 'Each requirement tracks its own assessments and evidence.'
+      }
+    >
       <form onSubmit={handleSubmit}>
-        <fieldset className="co-fields" disabled={busy}>
-          <label>
-            {isFramework ? 'Framework name *' : 'Requirement title *'}
-            <input name="title" required maxLength={200} />
-          </label>
-
-          {isFramework && (
-            <label>
-              Authority
-              <input
-                name="authority"
+        <fieldset
+          disabled={busy}
+          style={{ border: 0, padding: 0, margin: 0 }}
+        >
+          <div className="compliance__form-grid">
+            <Field
+              label={
+                isFramework
+                  ? 'Framework name'
+                  : 'Requirement title'
+              }
+              htmlFor="compliance-title"
+            >
+              <Input
+                id="compliance-title"
+                name="title"
+                required
                 maxLength={200}
-                placeholder="For example, internal business policy"
+                autoFocus
               />
-            </label>
-          )}
+            </Field>
 
-          <label>
-            Description
-            <textarea name="description" rows={4} maxLength={10000} />
-          </label>
+            {isFramework && (
+              <Field
+                label="Authority"
+                htmlFor="compliance-authority"
+                hint="Optional. For example: internal policy, Information Regulator."
+              >
+                <Input
+                  id="compliance-authority"
+                  name="authority"
+                  maxLength={200}
+                />
+              </Field>
+            )}
+          </div>
+
+          <div className="compliance__form-block">
+            <Field
+              label="Description"
+              htmlFor="compliance-description"
+              hint={
+                isFramework
+                  ? 'Optional. Describe what this framework covers.'
+                  : 'Optional. Explain what the requirement expects.'
+              }
+            >
+              <Textarea
+                id="compliance-description"
+                name="description"
+                rows={4}
+                maxLength={10000}
+              />
+            </Field>
+          </div>
 
           {!isFramework && (
-            <>
-              <label>
-                Review frequency
-                <input
+            <div className="compliance__form-grid">
+              <Field
+                label="Review frequency"
+                htmlFor="compliance-frequency"
+                hint="Descriptive. Automatic reminders are configured separately."
+              >
+                <Input
+                  id="compliance-frequency"
                   name="frequency"
                   maxLength={50}
-                  placeholder="For example, annual review"
+                  placeholder="Annual review"
                 />
-                <small>
-                  Records the review frequency. Automatic reminders are
-                  not available yet.
-                </small>
-              </label>
+              </Field>
 
-              <div className="co-form-grid">
-                <label>
-                  Next due date
-                  <input
-                    name="next_due_date"
-                    type="date"
-                    min="1900-01-01"
-                    max="9999-12-31"
-                  />
-                </label>
-
-                <label>
-                  Priority *
-                  <select name="priority" defaultValue="medium">
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </label>
-              </div>
-            </>
+              <Field
+                label="Next due date"
+                htmlFor="compliance-due"
+              >
+                <Input
+                  id="compliance-due"
+                  name="next_due_date"
+                  type="date"
+                  min="1900-01-01"
+                  max="9999-12-31"
+                />
+              </Field>
+            </div>
           )}
 
-          <div className="co-actions">
-            <button className="co-primary" type="submit">
+          {!isFramework && (
+            <div className="compliance__form-block">
+              <Field
+                label="Priority"
+                htmlFor="compliance-priority"
+              >
+                <Select
+                  id="compliance-priority"
+                  name="priority"
+                  defaultValue="medium"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </Select>
+              </Field>
+            </div>
+          )}
+
+          {error && (
+            <p className="compliance__error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="compliance__form-actions">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busy}
+            >
               {busy
                 ? 'Saving…'
                 : isFramework
                   ? 'Create framework'
                   : 'Save requirement'}
-            </button>
+            </Button>
 
-            <button type="button" onClick={props.onCancel}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={props.onCancel}
+              disabled={busy}
+            >
               Cancel
-            </button>
+            </Button>
           </div>
         </fieldset>
-
-        {error && (
-          <p className="co-error" role="alert">
-            {error}
-          </p>
-        )}
       </form>
-    </section>
+    </Panel>
   );
 }
