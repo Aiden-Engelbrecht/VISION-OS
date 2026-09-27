@@ -1,0 +1,279 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+
+import {
+  BASE,
+  FrameworkListSchema,
+  messageOf,
+  query,
+  send,
+} from '../../lib/complianceCompletionApi';
+
+import type {
+  Framework,
+} from '../../lib/complianceCompletionApi';
+
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { StatusDot } from '../../components/ui/StatusDot';
+import { Badge } from '../../components/ui/Badge';
+
+import { FrameworkDetail } from './FrameworkDetail';
+import { RequirementDrawer } from './RequirementDrawer';
+import ComplianceForm from './ComplianceForm';
+
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; frameworks: Framework[] };
+
+export function FrameworksPage({
+  permissions,
+}: {
+  permissions: string[];
+}) {
+  const [search, setSearch] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [state, setState] = useState<Load>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const [creating, setCreating] = useState(false);
+
+  const {
+    frameworkId: frameworkIdParam,
+    requirementId: requirementIdParam,
+  } = useParams<{
+    frameworkId: string;
+    requirementId: string;
+  }>();
+
+  const navigate = useNavigate();
+
+  const selectedId = frameworkIdParam
+    ? Number(frameworkIdParam)
+    : null;
+
+  const requirementId = requirementIdParam
+    ? Number(requirementIdParam)
+    : null;
+
+  const canManage = permissions.includes(
+    'compliance.frameworks.manage',
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebounced(search.trim());
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    send(
+      query(`${BASE}/frameworks`, {
+        q: debounced || undefined,
+        limit: 100,
+        offset: 0,
+      }),
+      FrameworkListSchema,
+      { signal: controller.signal },
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setState({
+            kind: 'ready',
+            frameworks: data.frameworks,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setState({
+            kind: 'error',
+            message: messageOf(error),
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [debounced, attempt]);
+
+  const list = useMemo(() => {
+    if (state.kind !== 'ready') return [];
+    return state.frameworks;
+  }, [state]);
+
+  function openFramework(id: number) {
+    navigate(`/compliance/frameworks/${id}`);
+  }
+
+  function refresh() {
+    setCreating(false);
+    setAttempt((v) => v + 1);
+  }
+
+  return (
+    <>
+      <div className="compliance__master">
+        <aside className="compliance__list">
+          <div className="compliance__list-search">
+            <Input
+              type="search"
+              placeholder="Search frameworks"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+
+          {canManage && !creating && (
+            <div className="compliance__list-action">
+              <Button
+                variant="secondary"
+                size="sm"
+                block
+                onClick={() => setCreating(true)}
+              >
+                + New framework
+              </Button>
+            </div>
+          )}
+
+          {state.kind === 'loading' && (
+            <div className="compliance__list-skeletons">
+              {Array.from({ length: 5 }, (_, i) => (
+                <div className="compliance__list-skeleton" key={i}>
+                  <Skeleton width="70%" height={14} />
+                  <Skeleton width="40%" height={11} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {state.kind === 'error' && (
+            <div className="compliance__list-error">
+              <p>{state.message}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setAttempt((v) => v + 1)}
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {state.kind === 'ready' && list.length === 0 && (
+            <EmptyState
+              title={
+                debounced
+                  ? 'No frameworks match'
+                  : 'No frameworks yet'
+              }
+              description={
+                debounced
+                  ? 'Try a different search term.'
+                  : canManage
+                    ? 'Create your first framework to organise obligations.'
+                    : 'Ask an administrator to create a framework.'
+              }
+              action={
+                !debounced && canManage ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setCreating(true)}
+                  >
+                    Create framework
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
+
+          {state.kind === 'ready' &&
+            list.map((framework) => {
+              const active =
+                framework.framework_id === selectedId;
+
+              return (
+                <button
+                  key={framework.framework_id}
+                  type="button"
+                  className={
+                    active
+                      ? 'compliance__list-item is-active'
+                      : 'compliance__list-item'
+                  }
+                  onClick={() =>
+                    openFramework(framework.framework_id)
+                  }
+                >
+                  <div className="compliance__list-item-top">
+                    <span className="compliance__list-item-name">
+                      {framework.framework_name}
+                    </span>
+
+                    {!framework.is_active && (
+                      <Badge tone="neutral">Inactive</Badge>
+                    )}
+                  </div>
+
+                  <div className="compliance__list-item-meta">
+                    <StatusDot tone="neutral">
+                      {framework.authority ?? 'No authority'}
+                    </StatusDot>
+                  </div>
+                </button>
+              );
+            })}
+        </aside>
+
+        <section className="compliance__detail">
+          {creating && canManage ? (
+            <ComplianceForm
+              kind="framework"
+              onSaved={(id) => {
+                setCreating(false);
+                setAttempt((v) => v + 1);
+                navigate(`/compliance/frameworks/${id}`);
+              }}
+              onCancel={() => setCreating(false)}
+            />
+          ) : selectedId !== null && Number.isFinite(selectedId) ? (
+            <FrameworkDetail
+              key={selectedId}
+              frameworkId={selectedId}
+              permissions={permissions}
+            />
+          ) : (
+            <div className="compliance__detail-empty">
+              <EmptyState
+                title="Select a framework"
+                description="Choose a framework on the left to view its requirements."
+              />
+            </div>
+          )}
+        </section>
+      </div>
+
+      {selectedId !== null &&
+        Number.isFinite(selectedId) &&
+        requirementId !== null &&
+        Number.isFinite(requirementId) && (
+          <RequirementDrawer
+            key={requirementId}
+            frameworkId={selectedId}
+            requirementId={requirementId}
+            permissions={permissions}
+            onClose={() =>
+              navigate(`/compliance/frameworks/${selectedId}`)
+            }
+          />
+        )}
+    </>
+  );
+}

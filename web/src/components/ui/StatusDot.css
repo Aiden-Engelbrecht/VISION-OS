@@ -1,0 +1,35 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--text-small);
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.status__label {
+  font-weight: var(--weight-medium);
+}
+
+.status--neutral .status__dot { background: var(--text-tertiary); }
+.status--success .status__dot { background: var(--success); }
+.status--warning .status__dot { background: var(--warning); }
+.status--danger  .status__dot { background: var(--danger); }
+.status--info    .status__dot { background: var(--info); }
+.status--accent  .status__dot { background: var(--accent); }
+
+.status--neutral .status__label { color: var(--text-secondary); }
+.status--success .status__label { color: var(--success); }
+.status--warning .status__label { color: var(--warning); }
+.status--danger  .status__label { color: var(--danger); }
+.status--info    .status__label { color: var(--info); }
+.status--accent  .status__label { color: var(--accent); }

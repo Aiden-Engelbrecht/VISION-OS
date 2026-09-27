@@ -32,3 +32,87 @@
   color: var(--text-disabled);
   cursor: not-allowed;
 }
+
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  padding: var(--space-3);
+
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--text);
+
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  resize: vertical;
+
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
+}
+
+.textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.textarea:hover:not(:disabled) {
+  border-color: var(--text-tertiary);
+}
+
+.textarea:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-border);
+}
+
+.textarea:disabled {
+  background: var(--surface-3);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.select {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-8) 0 var(--space-3);
+
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  color: var(--text);
+
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-tertiary) 50%),
+    linear-gradient(135deg, var(--text-tertiary) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 17px,
+    calc(100% - 12px) 17px;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
+}
+
+.select:hover:not(:disabled) {
+  border-color: var(--text-tertiary);
+}
+
+.select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-border);
+}
+
+.select:disabled {
+  background-color: var(--surface-3);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}

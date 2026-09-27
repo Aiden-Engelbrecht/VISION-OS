@@ -3,8 +3,6 @@ import { Route, Routes } from 'react-router-dom';
 import type { BusinessContext } from '../lib/businessApi';
 
 import Dashboard from '../features/business/Dashboard';
-import ComplianceWorkspacePage from
-  '../features/compliance-completion/ComplianceWorkspacePage';
 import ManagedActionsPage from
   '../features/compliance-completion/ManagedActionsPage';
 import ProjectsPage from '../features/projects/ProjectsPage';
@@ -14,6 +12,16 @@ import ReportsPage from '../features/reports/ReportsPage';
 import NervePage from '../features/nerve/NervePage';
 import AuditTrailPage from '../features/compliance/AuditTrailPage';
 import UsersPage from '../features/settings/UsersPage';
+
+import { ComplianceLayout } from
+  '../features/compliance/ComplianceLayout';
+import { OverviewPage } from
+  '../features/compliance/OverviewPage';
+import { FrameworksPage } from
+  '../features/compliance/FrameworksPage';
+import { RemindersPage } from
+  '../features/compliance/RemindersPage';
+
 import { ModuleAccessDenied } from '../features/business/ModuleAccessDenied';
 import { NotFound } from './NotFound';
 
@@ -59,21 +67,37 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── Compliance ──────────────────────────────────────── */}
       <Route
-        path="/compliance/*"
+        path="/compliance"
         element={guard(
           'compliance.frameworks.read',
           'Compliance',
-          () => (
-            <ComplianceWorkspacePage
-              key={businessId}
-              businessId={businessId}
-              currentUserId={currentUserId}
-              permissions={permissions}
-            />
-          ),
+          () => <ComplianceLayout />,
         )}
-      />
+      >
+        <Route index element={<OverviewPage />} />
+
+        <Route
+          path="frameworks"
+          element={<FrameworksPage permissions={permissions} />}
+        />
+
+        <Route
+          path="frameworks/:frameworkId"
+          element={<FrameworksPage permissions={permissions} />}
+        />
+
+        <Route
+          path="frameworks/:frameworkId/requirements/:requirementId"
+          element={<FrameworksPage permissions={permissions} />}
+        />
+
+        <Route
+          path="reminders"
+          element={<RemindersPage permissions={permissions} />}
+        />
+      </Route>
 
       <Route
         path="/actions"
