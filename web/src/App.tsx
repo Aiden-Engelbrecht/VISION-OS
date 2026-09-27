@@ -12,6 +12,10 @@ import AuthScreen from './features/auth/AuthScreen';
 import { BusinessArea } from './features/business/BusinessArea';
 import './styles/app.css';
 
+/* How long to keep AuthScreen mounted after a successful sign-in
+   so the nerve-diagram ignition sequence can finish. */
+const REVEAL_HOLD_MS = 1700;
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
@@ -22,9 +26,18 @@ export default function App() {
     () => sessionStorage.getItem('vision.splash.shown') === '1',
   );
 
+  /* Reveal gate — when a user signs in via the login form, keep
+     AuthScreen mounted for REVEAL_HOLD_MS so its ignition animation
+     can finish playing before the workspace mounts. */
+  const [holdingForReveal, setHoldingForReveal] = useState(false);
+
   function finishSplash() {
     sessionStorage.setItem('vision.splash.shown', '1');
     setSplashDone(true);
+  }
+
+  function beginReveal() {
+    setHoldingForReveal(true);
   }
 
   useEffect(() => {
@@ -39,6 +52,17 @@ export default function App() {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  /* Clear the reveal hold after the animation window. */
+  useEffect(() => {
+    if (!holdingForReveal) return;
+
+    const t = window.setTimeout(() => {
+      setHoldingForReveal(false);
+    }, REVEAL_HOLD_MS);
+
+    return () => window.clearTimeout(t);
+  }, [holdingForReveal]);
 
   async function signOut() {
     setSigningOut(true);
@@ -55,6 +79,8 @@ export default function App() {
       setSigningOut(false);
     }
   }
+
+  const showAuthScreen = !session || holdingForReveal;
 
   return (
     <BrowserRouter>
@@ -91,12 +117,12 @@ export default function App() {
           element={
             initializing ? (
               <LoadingScreen />
-            ) : !session ? (
-              <AuthScreen />
+            ) : showAuthScreen ? (
+              <AuthScreen onSignedIn={beginReveal} />
             ) : (
               <BusinessArea
-                key={session.user.id}
-                accessToken={session.access_token}
+                key={session!.user.id}
+                accessToken={session!.access_token}
                 onSignOut={signingOut ? () => {} : signOut}
               />
             )

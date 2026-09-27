@@ -98,13 +98,16 @@ export function SignalField({
 
     function resize() {
       if (!canvas || !ctx) return;
+
       const rect = canvas.getBoundingClientRect();
       width = rect.width;
       height = rect.height;
+
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -171,7 +174,9 @@ export function SignalField({
     function updateConnections(now: number) {
       for (let i = connections.length - 1; i >= 0; i -= 1) {
         const c = connections[i];
-        if (now - c.born > c.life) connections.splice(i, 1);
+        if (now - c.born > c.life) {
+          connections.splice(i, 1);
+        }
       }
 
       for (let i = 0; i < nodes.length; i += 1) {
@@ -331,10 +336,13 @@ export function SignalField({
     if (reduceMotion) {
       updateConnections(performance.now());
       draw(performance.now());
-      return () => { disposed = true; };
+      return () => {
+        disposed = true;
+      };
     }
 
     raf = requestAnimationFrame(loop);
+
     const ro = new ResizeObserver(handleResize);
     ro.observe(canvas);
 
