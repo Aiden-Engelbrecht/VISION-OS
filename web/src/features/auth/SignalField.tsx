@@ -6,6 +6,9 @@ type Node = {
   vx: number;
   vy: number;
   hub: boolean;
+  moduleId?: string;
+  anchorX?: number;
+  anchorY?: number;
 };
 
 type Connection = {
@@ -21,17 +24,18 @@ type Packet = {
   to: number;
   progress: number;
   speed: number;
+  arrived: boolean;
 };
 
 const NODE_COUNT = 55;
-const HUB_RATIO = 0.18;
+const HUB_COUNT = 8;
 const NODE_RADIUS = 1.3;
 const HUB_RADIUS = 2.0;
 const DRIFT_SPEED = 0.10;
 const CONNECT_RANGE = 150;
 const CONNECT_LIFE_MIN = 1400;
 const CONNECT_LIFE_MAX = 3000;
-const PACKET_INTERVAL_MS = 1400;
+const PACKET_INTERVAL_MS = 900;
 const PACKET_SPEED = 0.016;
 
 const NODE_COLOR = 'rgba(139, 92, 246, 0.55)';
@@ -39,8 +43,34 @@ const HUB_COLOR = 'rgba(139, 92, 246, 0.85)';
 const LINK_COLOR = 'rgba(139, 92, 246, 0.32)';
 const PACKET_COLOR = 'rgba(221, 214, 254, 1)';
 
-export function SignalField({ className }: { className?: string }) {
+const MODULE_ANCHORS: Array<{
+  id: string;
+  xPct: number;
+  yPct: number;
+}> = [
+  { id: 'compliance', xPct: 0.50, yPct: 0.06 },
+  { id: 'projects',   xPct: 0.82, yPct: 0.18 },
+  { id: 'crm',        xPct: 0.94, yPct: 0.50 },
+  { id: 'finance',    xPct: 0.82, yPct: 0.82 },
+  { id: 'audit',      xPct: 0.50, yPct: 0.94 },
+  { id: 'actions',    xPct: 0.18, yPct: 0.82 },
+  { id: 'users',      xPct: 0.06, yPct: 0.50 },
+  { id: 'nerve',      xPct: 0.18, yPct: 0.18 },
+];
+
+export function SignalField({
+  className,
+  onPulse,
+}: {
+  className?: string;
+  onPulse?: (moduleId: string) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onPulseRef = useRef(onPulse);
+
+  useEffect(() => {
+    onPulseRef.current = onPulse;
+  }, [onPulse]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -86,9 +116,28 @@ export function SignalField({ className }: { className?: string }) {
       connections.length = 0;
       packets.length = 0;
 
-      const hubCount = Math.max(2, Math.floor(NODE_COUNT * HUB_RATIO));
+      for (let i = 0; i < HUB_COUNT; i += 1) {
+        const anchor = MODULE_ANCHORS[i];
+        const jitterX = (Math.random() - 0.5) * 0.05;
+        const jitterY = (Math.random() - 0.5) * 0.05;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = DRIFT_SPEED * 0.5;
+        const ax = (anchor.xPct + jitterX) * width;
+        const ay = (anchor.yPct + jitterY) * height;
 
-      for (let i = 0; i < NODE_COUNT; i += 1) {
+        nodes.push({
+          x: ax,
+          y: ay,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          hub: true,
+          moduleId: anchor.id,
+          anchorX: ax,
+          anchorY: ay,
+        });
+      }
+
+      for (let i = HUB_COUNT; i < NODE_COUNT; i += 1) {
         const angle = Math.random() * Math.PI * 2;
         const speed = DRIFT_SPEED * (0.6 + Math.random() * 0.8);
 
@@ -97,7 +146,7 @@ export function SignalField({ className }: { className?: string }) {
           y: Math.random() * height,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          hub: i < hubCount,
+          hub: false,
         });
       }
     }
@@ -107,8 +156,15 @@ export function SignalField({ className }: { className?: string }) {
         n.x += n.vx * dt;
         n.y += n.vy * dt;
 
-        if (n.x < 0 || n.x > width) n.vx *= -1;
-        if (n.y < 0 || n.y > height) n.vy *= -1;
+        if (n.hub && n.anchorX !== undefined && n.anchorY !== undefined) {
+          const dx = n.x - n.anchorX;
+          const dy = n.y - n.anchorY;
+          if (Math.abs(dx) > 28) n.vx *= -1;
+          if (Math.abs(dy) > 28) n.vy *= -1;
+        } else {
+          if (n.x < 0 || n.x > width) n.vx *= -1;
+          if (n.y < 0 || n.y > height) n.vy *= -1;
+        }
 
         n.x = Math.max(0, Math.min(width, n.x));
         n.y = Math.max(0, Math.min(height, n.y));
@@ -141,8 +197,7 @@ export function SignalField({ className }: { className?: string }) {
 
           if (exists) continue;
 
-          const hubBoost =
-            (a.hub ? 0.4 : 0) + (b.hub ? 0.4 : 0);
+          const hubBoost = (a.hub ? 0.45 : 0) + (b.hub ? 0.45 : 0);
           const probability = 0.05 + hubBoost;
 
           if (Math.random() < probability) {
@@ -168,14 +223,23 @@ export function SignalField({ className }: { className?: string }) {
 
       if (connections.length === 0) return;
 
-      const c =
-        connections[Math.floor(Math.random() * connections.length)];
+      const hubConnections = connections.filter(
+        (c) => nodes[c.a].hub || nodes[c.b].hub,
+      );
+
+      const pool =
+        hubConnections.length > 0 ? hubConnections : connections;
+      const c = pool[Math.floor(Math.random() * pool.length)];
+
+      const from = nodes[c.a].hub ? c.b : c.a;
+      const to = nodes[c.a].hub ? c.a : c.b;
 
       packets.push({
-        from: c.a,
-        to: c.b,
+        from,
+        to,
         progress: 0,
-        speed: PACKET_SPEED * (0.7 + Math.random() * 0.8),
+        speed: PACKET_SPEED * (0.8 + Math.random() * 0.6),
+        arrived: false,
       });
     }
 
@@ -184,15 +248,20 @@ export function SignalField({ className }: { className?: string }) {
         const p = packets[i];
         p.progress += p.speed * dt;
 
-        if (p.progress >= 1) {
-          packets.splice(i, 1);
+        if (!p.arrived && p.progress >= 0.94) {
+          p.arrived = true;
+          const target = nodes[p.to];
+          if (target.hub && target.moduleId && onPulseRef.current) {
+            onPulseRef.current(target.moduleId);
+          }
         }
+
+        if (p.progress >= 1) packets.splice(i, 1);
       }
     }
 
     function draw(now: number) {
       if (!ctx) return;
-
       ctx.clearRect(0, 0, width, height);
 
       for (const c of connections) {
@@ -220,14 +289,19 @@ export function SignalField({ className }: { className?: string }) {
       for (const n of nodes) {
         ctx.fillStyle = n.hub ? HUB_COLOR : NODE_COLOR;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.hub ? HUB_RADIUS : NODE_RADIUS, 0, Math.PI * 2);
+        ctx.arc(
+          n.x,
+          n.y,
+          n.hub ? HUB_RADIUS : NODE_RADIUS,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
 
       for (const p of packets) {
         const a = nodes[p.from];
         const b = nodes[p.to];
-
         const x = a.x + (b.x - a.x) * p.progress;
         const y = a.y + (b.y - a.y) * p.progress;
 
@@ -240,16 +314,13 @@ export function SignalField({ className }: { className?: string }) {
 
     function loop(now: number) {
       if (disposed) return;
-
       const dt = Math.min(2, (now - lastFrame) / 16.667);
       lastFrame = now;
-
       step(dt);
       updateConnections(now);
       spawnPacket(now);
       updatePackets(dt);
       draw(now);
-
       raf = requestAnimationFrame(loop);
     }
 

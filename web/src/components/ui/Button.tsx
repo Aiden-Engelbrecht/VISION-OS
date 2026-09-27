@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import './Button.css';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps
@@ -11,6 +11,7 @@ export interface ButtonProps
   loading?: boolean;
   block?: boolean;
   leadingIcon?: ReactNode;
+  trailingIcon?: ReactNode;
 }
 
 export function Button({
@@ -19,6 +20,7 @@ export function Button({
   loading = false,
   block = false,
   leadingIcon,
+  trailingIcon,
   disabled,
   className,
   children,
@@ -45,6 +47,7 @@ export function Button({
       {loading && <span className="btn__spinner" aria-hidden="true" />}
       {!loading && leadingIcon}
       <span>{children}</span>
+      {!loading && trailingIcon}
     </button>
   );
 }

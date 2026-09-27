@@ -22,9 +22,7 @@ body {
   font-size: var(--text-body);
   line-height: var(--leading-body);
   font-weight: var(--weight-regular);
-  font-feature-settings:
-    'cv02', 'cv03', 'cv04', 'cv11',
-    'tnum';
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;

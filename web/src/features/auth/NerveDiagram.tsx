@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Signet } from '../../components/brand/Signet';
+import { useNervePulse } from './NervePulse';
 
 type Node = {
   id: string;
@@ -38,6 +39,7 @@ export function NerveDiagram({
 }) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
+  const { active } = useNervePulse();
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,7 +65,11 @@ export function NerveDiagram({
     <div className={className}>
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className="nerve-diagram__svg"
+        className={
+          reduced
+            ? 'nerve-diagram__svg nerve-diagram__svg--static'
+            : 'nerve-diagram__svg'
+        }
         role="img"
         aria-label="VISION-OS module map"
       >
@@ -83,6 +89,7 @@ export function NerveDiagram({
         <g stroke="#8B5CF6" strokeWidth="0.8" fill="none">
           {nodes.map((n, i) => {
             const p = polar(C, C, n.radius, n.angle);
+            const isActive = active === n.id;
             const isHovered = hovered === n.id;
 
             return (
@@ -92,17 +99,20 @@ export function NerveDiagram({
                 y1={C}
                 x2={p.x}
                 y2={p.y}
-                className="nerve-diagram__spoke"
+                className={
+                  'nerve-diagram__spoke' +
+                  (isActive ? ' is-active' : '')
+                }
                 style={{
                   animationDelay: ignite ? `${i * 75}ms` : undefined,
                 }}
-                strokeOpacity={isHovered ? 0.9 : 0.35}
+                strokeOpacity={isActive ? 1 : isHovered ? 0.9 : 0.35}
               />
             );
           })}
         </g>
 
-        {/* Packets — offset-path driven */}
+        {/* Packets — offset-path driven, only during ignition */}
         {showIgnition &&
           nodes.map((n, i) => {
             const p = polar(C, C, n.radius, n.angle);
@@ -125,6 +135,7 @@ export function NerveDiagram({
           {nodes.map((n, i) => {
             const p = polar(C, C, n.radius, n.angle);
             const isHovered = hovered === n.id;
+            const isActive = active === n.id;
             const r = n.accent ? 5 : 4;
 
             return (
@@ -138,15 +149,15 @@ export function NerveDiagram({
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r="12"
+                  r={isActive ? 12 : isHovered ? 9 : 0}
                   fill="#8B5CF6"
-                  className="nerve-diagram__node-halo"
+                  className="nerve-diagram__halo nerve-diagram__node-halo"
                   style={{
                     animationDelay: ignite
                       ? `${350 + i * 75 + 180}ms`
                       : undefined,
                   }}
-                  opacity={isHovered ? 0.15 : 0}
+                  opacity={isActive ? 0.28 : isHovered ? 0.15 : 0}
                 />
 
                 <circle
@@ -155,8 +166,11 @@ export function NerveDiagram({
                   r={r}
                   fill={n.accent ? '#8B5CF6' : '#C4B5FD'}
                   stroke="#F5F3FF"
-                  strokeWidth={isHovered ? 1.2 : 0.6}
-                  className="nerve-diagram__node"
+                  className={
+                    'nerve-diagram__node' +
+                    (isActive ? ' is-active' : '')
+                  }
+                  strokeWidth={isActive ? 1.8 : isHovered ? 1.2 : 0.6}
                   style={{
                     animationDelay: ignite
                       ? `${350 + i * 75 + 180}ms`
@@ -202,6 +216,7 @@ export function NerveDiagram({
           const left = `${(p.x / SIZE) * 100}%`;
           const top = `${(p.y / SIZE) * 100}%`;
           const isHovered = hovered === n.id;
+          const isActive = active === n.id;
 
           return (
             <span
@@ -209,6 +224,7 @@ export function NerveDiagram({
               className={
                 'nerve-diagram__label' +
                 (isHovered ? ' is-hovered' : '') +
+                (isActive ? ' is-active' : '') +
                 (n.accent ? ' is-accent' : '')
               }
               style={{

@@ -3,13 +3,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-
   border: 1px solid transparent;
   border-radius: var(--radius);
   font-family: var(--font-sans);
   font-weight: var(--weight-medium);
   white-space: nowrap;
-
   transition:
     background-color var(--duration-fast) var(--ease),
     border-color var(--duration-fast) var(--ease),
@@ -73,6 +71,17 @@
 
 .btn--ghost:hover:not(:disabled) {
   background: var(--surface-3);
+}
+
+.btn--danger {
+  background: var(--danger);
+  color: #FFFFFF;
+  border-color: var(--danger);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #991B1B;
+  border-color: #991B1B;
 }
 
 .btn:disabled {

@@ -6,12 +6,12 @@ import { Input } from '../../components/ui/Input';
 import { Field } from '../../components/ui/Field';
 import { NerveDiagram } from './NerveDiagram';
 import { SignalField } from './SignalField';
+import { NervePulseProvider, useNervePulse } from './NervePulse';
 import './AuthScreen.css';
 
 function callbackError(): string {
   const query = new URLSearchParams(window.location.search);
   const hash = new URLSearchParams(window.location.hash.slice(1));
-
   return (
     query.get('error_description') ??
     hash.get('error_description') ??
@@ -42,6 +42,16 @@ function GoogleMark() {
   );
 }
 
+function SignalFieldWithPulse() {
+  const { pulse } = useNervePulse();
+  return (
+    <SignalField
+      className="auth__signal-field"
+      onPulse={(moduleId) => pulse(moduleId, 900)}
+    />
+  );
+}
+
 export default function AuthScreen({
   onSignedIn,
   onSignInFailed,
@@ -69,14 +79,13 @@ export default function AuthScreen({
 
     setBusy(true);
 
-    // Only the login mode runs the ignition sequence.
-    // Register mode goes through the email confirmation flow and
-    // has no session to transition to.
-        const runsIgnition = mode === 'login';
+    // Only login mode runs the ignition sequence. Register mode
+    // goes through email confirmation and has no session transition.
+    const runsIgnition = mode === 'login';
 
     if (runsIgnition) {
       setIgnite(true);
-      // Set the hold BEFORE awaiting Supabase so App.tsx has already
+      // Set the hold BEFORE awaiting Supabase so App.tsx has
       // committed to keeping AuthScreen mounted by the time the
       // session event fires.
       onSignedIn?.();
@@ -93,10 +102,7 @@ export default function AuthScreen({
         });
 
         if (authError) throw authError;
-
-        if (!data.session) {
-          setConfirmationEmail(email.trim());
-        }
+        if (!data.session) setConfirmationEmail(email.trim());
       } else {
         const { error: authError } =
           await supabase.auth.signInWithPassword({
@@ -104,12 +110,12 @@ export default function AuthScreen({
             password,
           });
 
-                if (authError) throw authError;
+        if (authError) throw authError;
       }
 
       setPassword('');
       setConfirmPassword('');
-        } catch (err) {
+    } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Please try again.',
       );
@@ -155,12 +161,63 @@ export default function AuthScreen({
 
   if (confirmationEmail) {
     return (
+      <NervePulseProvider>
+        <div className="auth">
+          <aside className="auth__left">
+            <SignalFieldWithPulse />
+
+            <div className="auth__hero">
+              <NerveDiagram />
+
+              <div className="auth__brand">
+                <span className="auth__brand-name">VISION-OS</span>
+                <span className="auth__brand-tagline">
+                  Integrated compliance &amp; business operations
+                </span>
+              </div>
+            </div>
+          </aside>
+
+          <main className="auth__right">
+            <div className="auth__form">
+              <header className="auth__heading">
+                <h1 className="auth__welcome">Check your email</h1>
+                <p className="auth__subtitle">
+                  We sent a confirmation link to{' '}
+                  <strong>{confirmationEmail}</strong>.
+                </p>
+              </header>
+
+              <p className="auth__notice">
+                Open the link to confirm your account, then sign in.
+              </p>
+
+              <Button
+                variant="primary"
+                size="lg"
+                block
+                onClick={() => {
+                  setConfirmationEmail('');
+                  switchMode('login');
+                }}
+              >
+                Back to sign in
+              </Button>
+            </div>
+          </main>
+        </div>
+      </NervePulseProvider>
+    );
+  }
+
+  return (
+    <NervePulseProvider>
       <div className="auth">
         <aside className="auth__left">
-          <SignalField className="auth__signal-field" />
+          <SignalFieldWithPulse />
 
           <div className="auth__hero">
-            <NerveDiagram />
+            <NerveDiagram ignite={ignite} />
 
             <div className="auth__brand">
               <span className="auth__brand-name">VISION-OS</span>
@@ -172,201 +229,154 @@ export default function AuthScreen({
         </aside>
 
         <main className="auth__right">
-          <div className="auth__form">
-            <header className="auth__heading">
-              <h1 className="auth__welcome">Check your email</h1>
-              <p className="auth__subtitle">
-                We sent a confirmation link to{' '}
-                <strong>{confirmationEmail}</strong>.
-              </p>
-            </header>
+          <form className="auth__form" onSubmit={submit}>
+            <div key={mode} className="auth__swap">
+              <header className="auth__heading">
+                <h1 className="auth__welcome">
+                  {mode === 'login'
+                    ? 'Welcome back'
+                    : 'Create your workspace'}
+                </h1>
+                <p className="auth__subtitle">
+                  {mode === 'login'
+                    ? 'Sign in to your VISION-OS workspace.'
+                    : 'Start with your account. Set up your business next.'}
+                </p>
+              </header>
 
-            <p className="auth__notice">
-              Open the link to confirm your account, then sign in.
-            </p>
-
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              onClick={() => {
-                setConfirmationEmail('');
-                switchMode('login');
-              }}
-            >
-              Back to sign in
-            </Button>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  return (
-    <div className="auth">
-      <aside className="auth__left">
-        <SignalField className="auth__signal-field" />
-
-        <div className="auth__hero">
-          <NerveDiagram ignite={ignite} />
-
-          <div className="auth__brand">
-            <span className="auth__brand-name">VISION-OS</span>
-            <span className="auth__brand-tagline">
-              Integrated compliance &amp; business operations
-            </span>
-          </div>
-        </div>
-      </aside>
-
-      <main className="auth__right">
-        <form className="auth__form" onSubmit={submit}>
-          <div key={mode} className="auth__swap">
-            <header className="auth__heading">
-              <h1 className="auth__welcome">
-                {mode === 'login'
-                  ? 'Welcome back'
-                  : 'Create your workspace'}
-              </h1>
-              <p className="auth__subtitle">
-                {mode === 'login'
-                  ? 'Sign in to your VISION-OS workspace.'
-                  : 'Start with your account. Set up your business next.'}
-              </p>
-            </header>
-
-            <fieldset
-              className="auth__fields"
-              disabled={busy || ignite}
-              style={{ border: 0, padding: 0, margin: 0 }}
-            >
-              <Field label="Email address" htmlFor="auth-email">
-                <Input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </Field>
-
-              <Field label="Password" htmlFor="auth-password">
-                <Input
-                  id="auth-password"
-                  type="password"
-                  autoComplete={
-                    mode === 'login'
-                      ? 'current-password'
-                      : 'new-password'
-                  }
-                  required
-                  value={password}
-                  onChange={(event) =>
-                    setPassword(event.target.value)
-                  }
-                />
-              </Field>
-
-              {mode === 'register' && (
-                <Field
-                  label="Confirm password"
-                  htmlFor="auth-confirm"
-                >
+              <fieldset
+                className="auth__fields"
+                disabled={busy || ignite}
+                style={{ border: 0, padding: 0, margin: 0 }}
+              >
+                <Field label="Email address" htmlFor="auth-email">
                   <Input
-                    id="auth-confirm"
-                    type="password"
-                    autoComplete="new-password"
+                    id="auth-email"
+                    type="email"
+                    autoComplete="email"
                     required
-                    value={confirmPassword}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </Field>
+
+                <Field label="Password" htmlFor="auth-password">
+                  <Input
+                    id="auth-password"
+                    type="password"
+                    autoComplete={
+                      mode === 'login'
+                        ? 'current-password'
+                        : 'new-password'
+                    }
+                    required
+                    value={password}
                     onChange={(event) =>
-                      setConfirmPassword(event.target.value)
+                      setPassword(event.target.value)
                     }
                   />
                 </Field>
-              )}
 
-              {mode === 'login' && (
-                <div className="auth__row">
-                  <button
-                    type="button"
-                    className="auth__link"
-                    onClick={() => {
-                      window.alert(
-                        'Password reset is not yet available. Contact your administrator.',
-                      );
-                    }}
+                {mode === 'register' && (
+                  <Field
+                    label="Confirm password"
+                    htmlFor="auth-confirm"
                   >
-                    Forgot password?
-                  </button>
-                </div>
+                    <Input
+                      id="auth-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={confirmPassword}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
+                    />
+                  </Field>
+                )}
+
+                {mode === 'login' && (
+                  <div className="auth__row">
+                    <button
+                      type="button"
+                      className="auth__link"
+                      onClick={() => {
+                        window.alert(
+                          'Password reset is not yet available. Contact your administrator.',
+                        );
+                      }}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+              </fieldset>
+
+              {error && (
+                <p className="auth__error" role="alert">
+                  {error}
+                </p>
               )}
-            </fieldset>
 
-            {error && (
-              <p className="auth__error" role="alert">
-                {error}
-              </p>
-            )}
+              <div className="auth__actions">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  block
+                  loading={busy || ignite}
+                >
+                  {mode === 'login' ? 'Sign in' : 'Create account'}
+                </Button>
 
-            <div className="auth__actions">
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                block
-                loading={busy || ignite}
-              >
-                {mode === 'login' ? 'Sign in' : 'Create account'}
-              </Button>
+                <div className="auth__divider">
+                  <span className="auth__divider-line" />
+                  <span className="auth__divider-text">or</span>
+                  <span className="auth__divider-line" />
+                </div>
 
-              <div className="auth__divider">
-                <span className="auth__divider-line" />
-                <span className="auth__divider-text">or</span>
-                <span className="auth__divider-line" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  block
+                  disabled={busy || ignite}
+                  leadingIcon={<GoogleMark />}
+                  onClick={() => void signInWithGoogle()}
+                >
+                  Continue with Google
+                </Button>
               </div>
 
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                block
-                disabled={busy || ignite}
-                leadingIcon={<GoogleMark />}
-                onClick={() => void signInWithGoogle()}
-              >
-                Continue with Google
-              </Button>
+              <div className="auth__footer">
+                {mode === 'login' ? (
+                  <>
+                    <span>New to VISION-OS?</span>
+                    <button
+                      type="button"
+                      className="auth__link"
+                      onClick={() => switchMode('register')}
+                    >
+                      Create an account
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span>Already have an account?</span>
+                    <button
+                      type="button"
+                      className="auth__link"
+                      onClick={() => switchMode('login')}
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-
-            <div className="auth__footer">
-              {mode === 'login' ? (
-                <>
-                  <span>New to VISION-OS?</span>
-                  <button
-                    type="button"
-                    className="auth__link"
-                    onClick={() => switchMode('register')}
-                  >
-                    Create an account
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span>Already have an account?</span>
-                  <button
-                    type="button"
-                    className="auth__link"
-                    onClick={() => switchMode('login')}
-                  >
-                    Sign in
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </form>
-      </main>
-    </div>
+          </form>
+        </main>
+      </div>
+    </NervePulseProvider>
   );
 }
