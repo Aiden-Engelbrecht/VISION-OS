@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Route, Routes } from 'react-router-dom';
 import type { BusinessContext } from '../lib/businessApi';
 
 import Dashboard from '../features/business/Dashboard';
@@ -19,10 +18,13 @@ import { FrameworksPage } from
   '../features/compliance/FrameworksPage';
 import { RemindersPage } from
   '../features/compliance/RemindersPage';
+  import NotificationsPage from
+  '../features/compliance-completion/NotificationsPage';
 
 import { ModuleAccessDenied } from '../features/business/ModuleAccessDenied';
 import { NotFound } from './NotFound';
 import { ActionsPage } from '../features/corrective-actions/ActionsPage';
+import { Route, Routes, useNavigate } from 'react-router-dom';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -34,6 +36,7 @@ export function AppRouter({
 }: {
   context: ReadyContext;
 }) {
+  const navigate = useNavigate();
   const businessId = context.business.business_id;
   const businessName = context.business.business_name;
   const currentUserId = context.user.user_id;
@@ -205,6 +208,23 @@ export function AppRouter({
             businessName={businessName}
           />
         ))}
+      />
+
+      <Route
+        path="/notifications"
+        element={guard(
+          'notifications.read',
+          'Notifications',
+          () => (
+            <NotificationsPage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              permissions={permissions}
+              onOpenCompliance={() => navigate('/compliance')}
+              onOpenActions={() => navigate('/actions')}
+            />
+          ),
+        )}
       />
 
       <Route path="*" element={<NotFound />} />
