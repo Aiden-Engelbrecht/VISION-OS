@@ -354,3 +354,50 @@
     padding: 0 var(--space-3);
   }
 }
+
+.user-menu {
+  position: relative;
+}
+
+.user-menu__panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1000;
+  width: min(260px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.user-menu__identity {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+
+.user-menu__identity span {
+  color: var(--text-tertiary);
+  font-size: var(--text-small);
+}
+
+.user-menu__signout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--danger);
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-menu__signout:hover {
+  background: var(--danger-bg);
+}
