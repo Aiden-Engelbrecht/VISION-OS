@@ -11,6 +11,7 @@ import {
   Users,
   ScrollText,
   Settings,
+  Bell,
 } from '../components/icons';
 
 export type RouteItem = {
@@ -107,6 +108,12 @@ export const mainRoutes: RouteGroup[] = [
         label: 'Audit trail',
         icon: ScrollText,
         permission: 'audit.read',
+      },
+      {
+        path: '/notifications',
+        label: 'Notifications',
+        icon: Bell,
+        permission: 'notifications.read',
       },
     ],
   },

@@ -19,7 +19,6 @@ const REVEAL_HOLD_MS = 1700;
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
-  const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
   const [splashDone, setSplashDone] = useState(
@@ -65,7 +64,6 @@ export default function App() {
   }, [holdingForReveal]);
 
   async function signOut() {
-    setSigningOut(true);
     setLogoutError('');
 
     try {
@@ -75,8 +73,6 @@ export default function App() {
       setLogoutError(
         error instanceof Error ? error.message : 'Could not sign out.',
       );
-    } finally {
-      setSigningOut(false);
     }
   }
 
@@ -123,7 +119,7 @@ export default function App() {
               <BusinessArea
                 key={session!.user.id}
                 accessToken={session!.access_token}
-                onSignOut={signingOut ? () => {} : signOut}
+                onSignOut={signOut}
               />
             )
           }

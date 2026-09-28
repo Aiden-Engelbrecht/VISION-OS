@@ -1,13 +1,8 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Signet } from '../components/brand/Signet';
 import { ChevronDown, LogOut } from '../components/icons';
-import {
-  Menu,
-  MenuHeader,
-  MenuItem,
-  MenuSeparator,
-  Tooltip,
-} from '../components/ui';
+import { Tooltip } from '../components/ui';
 import { bottomRoutes, visibleGroups } from './routes';
 
 export function Sidebar({
@@ -23,9 +18,10 @@ export function Sidebar({
   userRole: string;
   permissions: string[];
   collapsed: boolean;
-  onSignOut: () => void;
+  onSignOut: () => void | Promise<void>;
 }) {
   const groups = visibleGroups(permissions);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const initials = userName
     .split(' ')
@@ -63,9 +59,7 @@ export function Sidebar({
                 <NavLink
                   to={item.path}
                   className={({ isActive }) =>
-                    isActive
-                      ? 'shell__item is-active'
-                      : 'shell__item'
+                    isActive ? 'shell__item is-active' : 'shell__item'
                   }
                 >
                   {Icon && <Icon size={18} />}
@@ -114,36 +108,46 @@ export function Sidebar({
           );
         })}
 
-        <Menu
-          align="left"
-          trigger={() => (
-            <span className="shell__user">
-              <span className="shell__user-avatar">{initials}</span>
-              <span className="shell__user-text">
-                <span className="shell__user-name">{userName}</span>
-                <span className="shell__user-role">{userRole}</span>
-              </span>
-              <ChevronDown size={14} />
+        <div className="user-menu">
+          <button
+            type="button"
+            className="shell__user"
+            aria-haspopup="menu"
+            aria-expanded={userMenuOpen}
+            onClick={() => setUserMenuOpen((open) => !open)}
+          >
+            <span className="shell__user-avatar">{initials}</span>
+
+            <span className="shell__user-text">
+              <span className="shell__user-name">{userName}</span>
+              <span className="shell__user-role">{userRole}</span>
             </span>
-          )}
-        >
-          {(close) => (
-            <>
-              <MenuHeader name={userName} meta={userRole} />
-              <MenuSeparator />
-              <MenuItem
-                danger
-                icon={<LogOut size={16} />}
+
+            <ChevronDown size={14} />
+          </button>
+
+          {userMenuOpen && (
+            <div className="user-menu__panel" role="menu">
+              <div className="user-menu__identity">
+                <strong>{userName}</strong>
+                <span>{userRole}</span>
+              </div>
+
+              <button
+                type="button"
+                className="user-menu__signout"
+                role="menuitem"
                 onClick={() => {
-                  close();
-                  onSignOut();
+                  setUserMenuOpen(false);
+                  void onSignOut();
                 }}
               >
-                Sign out
-              </MenuItem>
-            </>
+                <LogOut size={16} />
+                <span>Sign out</span>
+              </button>
+            </div>
           )}
-        </Menu>
+        </div>
       </div>
     </aside>
   );
