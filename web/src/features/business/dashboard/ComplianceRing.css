@@ -1,0 +1,91 @@
+.ring-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ring-card__header {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.ring-card__title {
+  margin: 0;
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.ring-card__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5);
+}
+
+.ring-card__stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.ring-card__stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-small);
+}
+
+.ring-card__stat-label {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ring-card__stat-value {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.ring-card__stat-value--danger {
+  color: var(--danger);
+}
+
+.ring-card__stat-value--success {
+  color: var(--success);
+}
+
+.ring-card__stat-value--warning {
+  color: var(--warning);
+}
+
+.ring-card__footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.ring-card__footer-link {
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.ring-card__footer-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .ring-card__body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
