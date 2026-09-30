@@ -1,0 +1,107 @@
+.status-banner {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(500px, 1.2fr);
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(115deg, #2B0E52 0%, #4C1D95 55%, #6D28D9 100%);
+  color: #FFFFFF;
+  align-items: center;
+}
+
+.status-banner__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.status-banner__mark {
+  color: #EDE9FE;
+  opacity: 0.75;
+  margin-bottom: var(--space-2);
+}
+
+.status-banner__eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #DDD6FE;
+}
+
+.status-banner__greeting {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.status-banner__subtitle {
+  margin: 0;
+  font-size: var(--text-small);
+  color: #EDE9FE;
+}
+
+.status-banner__aside {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.status-banner__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.status-banner__cell + .status-banner__cell {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.status-banner__cell-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #DDD6FE;
+}
+
+.status-banner__cell-value {
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: #FFFFFF;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.status-banner__cell-value--positive {
+  color: #BBF7D0;
+  font-weight: 600;
+}
+
+.status-banner__cell-value--attention {
+  color: #FDE68A;
+  font-weight: 600;
+}
+
+.status-banner__cell-value--danger {
+  color: #FECACA;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .status-banner {
+    grid-template-columns: 1fr;
+    padding: var(--space-5);
+    gap: var(--space-4);
+  }
+}
