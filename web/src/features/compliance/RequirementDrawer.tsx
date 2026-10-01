@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import {
   BASE,
@@ -15,12 +15,11 @@ import type {
 
 import { Drawer } from '../../components/ui/Drawer';
 import { StatusDot } from '../../components/ui/StatusDot';
-import { Panel } from '../../components/ui/Panel';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Button } from '../../components/ui/Button';
 
-import AssessmentPanel from '../compliance/AssessmentPanel';
+import { AssessmentSection } from './AssessmentSection';
 
 type Load =
   | { kind: 'loading' }
@@ -61,7 +60,7 @@ export function RequirementDrawer({
         if (controller.signal.aborted) return;
 
         const requirement = data.requirements.find(
-          (r) => r.requirement_id === requirementId,
+          (item) => item.requirement_id === requirementId,
         );
 
         if (!requirement) {
@@ -123,7 +122,9 @@ export function RequirementDrawer({
             action={
               <Button
                 variant="secondary"
-                onClick={() => setAttempt((v) => v + 1)}
+                onClick={() =>
+                  setAttempt((value) => value + 1)
+                }
               >
                 Retry
               </Button>
@@ -163,7 +164,8 @@ export function RequirementDrawer({
               <MetaRow label="Latest assessment">
                 <StatusDot
                   tone={
-                    state.requirement.latest_status === 'compliant'
+                    state.requirement.latest_status ===
+                    'compliant'
                       ? 'success'
                       : state.requirement.latest_status ===
                           'partially_compliant'
@@ -171,7 +173,9 @@ export function RequirementDrawer({
                         : 'danger'
                   }
                 >
-                  {labelStatus(state.requirement.latest_status)}
+                  {labelStatus(
+                    state.requirement.latest_status,
+                  )}
                   {state.requirement.latest_score !== null
                     ? ` · ${state.requirement.latest_score}`
                     : ''}
@@ -187,18 +191,25 @@ export function RequirementDrawer({
             </section>
           )}
 
-          <Panel
-            title="Assessments and evidence"
-            subtitle="Record assessments and manage supporting documents."
-          >
-            <AssessmentPanel
-              requirementId={state.requirement.requirement_id}
-              requirementTitle={state.requirement.requirement_title}
+          <section className="compliance__drawer-section">
+            <header className="compliance__drawer-section-head">
+              <h3 className="compliance__drawer-section-title">
+                Assessments and corrective actions
+              </h3>
+              <p className="compliance__drawer-section-subtitle">
+                Review assessment history, record an assessment,
+                or create a corrective action.
+              </p>
+            </header>
+
+            <AssessmentSection
+              requirementId={
+                state.requirement.requirement_id
+              }
               permissions={permissions}
               frameworkActive={state.framework.is_active}
-              onClose={onClose}
             />
-          </Panel>
+          </section>
         </div>
       )}
     </Drawer>
@@ -210,7 +221,7 @@ function MetaRow({
   children,
 }: {
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="compliance__meta-row">
