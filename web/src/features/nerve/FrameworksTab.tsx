@@ -12,6 +12,7 @@ import { StatusDot } from '../../components/ui/StatusDot';
 import {
   ComplianceIntelligenceApiError,
   adoptFrameworkTemplate,
+  unadoptFrameworkTemplate,
   verifyFrameworkVersion,
 } from '../../lib/complianceIntelligenceApi';
 
@@ -191,9 +192,8 @@ export function FrameworksTab({
             entry={selected}
             canVerify={canVerify}
             onVerifyComplete={reload}
-            onAdopted={() => {
-              reload();
-            }}
+            onAdopted={reload}
+            onUnadopted={reload}
             onRecordAssessment={onRecordAssessment}
           />
         )}
@@ -207,17 +207,21 @@ function FrameworkDrawerContent({
   canVerify,
   onVerifyComplete,
   onAdopted,
+  onUnadopted,
   onRecordAssessment,
 }: {
   entry: CatalogueEntry;
   canVerify: boolean;
   onVerifyComplete: () => void;
   onAdopted: () => void;
+  onUnadopted: () => void;
   onRecordAssessment: (
     frameworkId: number,
     requirementId: number,
   ) => void;
 }) {
+  const navigate = useNavigate();
+
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState('');
   const [confirmVerify, setConfirmVerify] = useState(false);
@@ -225,6 +229,10 @@ function FrameworkDrawerContent({
   const [adopting, setAdopting] = useState(false);
   const [adoptError, setAdoptError] = useState('');
   const [confirmAdopt, setConfirmAdopt] = useState(false);
+
+  const [unadopting, setUnadopting] = useState(false);
+  const [unadoptError, setUnadoptError] = useState('');
+  const [confirmUnadopt, setConfirmUnadopt] = useState(false);
 
   async function verify() {
     if (verifying) return;
@@ -268,50 +276,90 @@ function FrameworkDrawerContent({
     }
   }
 
-  // Already adopted → show the Kaizen roadmap
-  if (entry.already_adopted && entry.adopted_framework_id) {
+  async function unadopt() {
+    if (unadopting) return;
+
+    setUnadopting(true);
+    setUnadoptError('');
+
+    try {
+      await unadoptFrameworkTemplate(entry.version_id);
+      setConfirmUnadopt(false);
+      onUnadopted();
+    } catch (error) {
+      setUnadoptError(
+        error instanceof ComplianceIntelligenceApiError
+          ? error.message
+          : 'Could not unadopt this framework.',
+      );
+    } finally {
+      setUnadopting(false);
+    }
+  }
+
+  // ── Confirm unadopt view ─────────────────────────────────
+  if (confirmUnadopt && entry.adopted_framework_id) {
     return (
       <div className="framework-drawer">
-        <FrameworkDetailPanel
-          key={entry.adopted_framework_id}
-          frameworkId={entry.adopted_framework_id}
-          onRecordAssessment={(requirementId) =>
-            onRecordAssessment(
-              entry.adopted_framework_id!,
-              requirementId,
-            )
-          }
-        />
+        <div className="framework-drawer__confirm framework-drawer__confirm--danger">
+          <p>
+            Unadopt <strong>{entry.framework_name}</strong>?
+          </p>
+
+          <p className="framework-drawer__confirm-note">
+            This will:
+          </p>
+
+          <ul>
+            <li>
+              Archive the framework in your business. It will
+              disappear from Compliance.
+            </li>
+            <li>
+              Preserve all assessment history, evidence documents,
+              and corrective actions.
+            </li>
+            <li>
+              Allow you to re-adopt this framework later — the
+              archived copy stays as a historical record.
+            </li>
+          </ul>
+
+          <p className="framework-drawer__confirm-note">
+            Nothing is deleted. All records remain available in the
+            audit trail.
+          </p>
+
+          {unadoptError && (
+            <p className="framework-drawer__error" role="alert">
+              {unadoptError}
+            </p>
+          )}
+
+          <div className="framework-drawer__actions">
+            <Button
+              variant="danger"
+              loading={unadopting}
+              onClick={() => void unadopt()}
+            >
+              Unadopt framework
+            </Button>
+
+            <Button
+              variant="secondary"
+              disabled={unadopting}
+              onClick={() => {
+                setConfirmUnadopt(false);
+                setUnadoptError('');
+              }}
+            >
+              Keep it
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
-
-  const statusTone =
-    entry.review_status === 'verified'
-      ? 'success'
-      : entry.review_status === 'retired'
-        ? 'neutral'
-        : 'warning';
-
-  const statusLabel =
-    entry.review_status === 'verified'
-      ? 'Verified'
-      : entry.review_status === 'retired'
-        ? 'Retired'
-        : 'Draft';
-
-  const typeLabel =
-    entry.framework_type === 'statutory'
-      ? 'Statutory'
-      : entry.framework_type === 'governance_code'
-        ? 'Governance code'
-        : entry.framework_type === 'standard'
-          ? 'Standard'
-          : 'Voluntary';
-
-  const canAdopt = entry.review_status === 'verified';
-  const canBeVerified =
-    entry.review_status === 'draft' && canVerify;
 
   // ── Confirm adoption view ────────────────────────────────
   if (confirmAdopt) {
@@ -345,8 +393,8 @@ function FrameworkDrawerContent({
           </ul>
 
           <p className="framework-drawer__confirm-note">
-            You can archive this framework later if you no longer
-            need it. Assessment history is preserved.
+            You can unadopt later if you no longer need it.
+            Assessment history is preserved.
           </p>
 
           {adoptError && (
@@ -380,7 +428,72 @@ function FrameworkDrawerContent({
     );
   }
 
-  // ── Default view ─────────────────────────────────────────
+  // ── Adopted view: roadmap + actions ──────────────────────
+  if (entry.already_adopted && entry.adopted_framework_id) {
+    return (
+      <div className="framework-drawer">
+        <FrameworkDetailPanel
+          key={entry.adopted_framework_id}
+          frameworkId={entry.adopted_framework_id}
+          onRecordAssessment={(requirementId) =>
+            onRecordAssessment(
+              entry.adopted_framework_id!,
+              requirementId,
+            )
+          }
+        />
+
+        <div className="framework-drawer__actions framework-drawer__actions--split">
+          <Button
+            variant="secondary"
+            onClick={() =>
+              navigate(
+                `/compliance/frameworks/${entry.adopted_framework_id}`,
+              )
+            }
+          >
+            Manage in Compliance
+          </Button>
+
+          <Button
+            variant="ghost"
+            onClick={() => setConfirmUnadopt(true)}
+          >
+            Unadopt
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Not adopted: preview + verify/adopt ──────────────────
+  const statusTone =
+    entry.review_status === 'verified'
+      ? 'success'
+      : entry.review_status === 'retired'
+        ? 'neutral'
+        : 'warning';
+
+  const statusLabel =
+    entry.review_status === 'verified'
+      ? 'Verified'
+      : entry.review_status === 'retired'
+        ? 'Retired'
+        : 'Draft';
+
+  const typeLabel =
+    entry.framework_type === 'statutory'
+      ? 'Statutory'
+      : entry.framework_type === 'governance_code'
+        ? 'Governance code'
+        : entry.framework_type === 'standard'
+          ? 'Standard'
+          : 'Voluntary';
+
+  const canAdopt = entry.review_status === 'verified';
+  const canBeVerified =
+    entry.review_status === 'draft' && canVerify;
+
   return (
     <div className="framework-drawer">
       <div className="framework-drawer__meta">

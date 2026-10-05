@@ -306,6 +306,22 @@ export function ComplianceSidebar({
     );
   }
 
+  // Nothing to show — no requirements have a due date yet.
+  // Show a short message instead of an empty month grid.
+  if (visibleState.items.length === 0) {
+    return (
+      <aside className="compliance__sidebar">
+        <div className="compliance__sidebar-panel">
+          <span className="kicker">Due dates</span>
+          <p className="compliance__sidebar-action-meta">
+            Nothing scheduled yet. Adopt a framework or set a review
+            date on a requirement to see upcoming deadlines here.
+          </p>
+        </div>
+      </aside>
+    );
+  }
+
   const firstOfMonth = new Date(cursor.year, cursor.month - 1, 1);
   const daysInMonth = new Date(
     cursor.year,

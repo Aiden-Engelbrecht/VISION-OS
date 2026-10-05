@@ -160,7 +160,6 @@ complianceIntelligenceRouter.get(
 // ── GET /catalogue/drafts ───────────────────────────────────────
 // Development-only. Returns draft templates alongside verified
 // versions so the UI can be built before source review finishes.
-// Requires compliance.frameworks.read.
 complianceIntelligenceRouter.get(
   '/catalogue/drafts',
   endpoint(async (req, res) => {
@@ -170,8 +169,6 @@ complianceIntelligenceRouter.get(
 );
 
 // ── GET /templates/:versionId/preview ───────────────────────────
-// Preview of a version's requirements. Works regardless of review
-// status. Requires compliance.frameworks.read.
 complianceIntelligenceRouter.get(
   '/templates/:versionId/preview',
   endpoint(async (req, res) => {
@@ -188,8 +185,6 @@ complianceIntelligenceRouter.get(
 );
 
 // ── POST /templates/:versionId/adopt ────────────────────────────
-// Adopts a verified framework version into the caller's business.
-// Requires compliance.frameworks.manage.
 complianceIntelligenceRouter.post(
   '/templates/:versionId/adopt',
   endpoint(async (req, res) => {
@@ -206,11 +201,26 @@ complianceIntelligenceRouter.post(
   }),
 );
 
+// ── POST /templates/:versionId/unadopt ──────────────────────────
+// Archives the business-owned framework created from this template
+// version. Preserves assessments, evidence, and audit entries.
+complianceIntelligenceRouter.post(
+  '/templates/:versionId/unadopt',
+  endpoint(async (req, res) => {
+    noQuery(req);
+    emptyBody(req);
+
+    const versionId = positiveId(req.params.versionId);
+
+    const result = await rpc(req, 'template.unadopt', {
+      version_id: versionId,
+    });
+
+    res.json(result);
+  }),
+);
+
 // ── POST /templates/:versionId/verify ───────────────────────────
-// Internal operation for marking a draft version as verified.
-// Requires compliance.frameworks.manage. Should be restricted to
-// administrators in production; used during development after a
-// reviewer has checked the source material.
 complianceIntelligenceRouter.post(
   '/templates/:versionId/verify',
   endpoint(async (req, res) => {
@@ -229,9 +239,6 @@ complianceIntelligenceRouter.post(
 );
 
 // ── GET /frameworks/:frameworkId/compliance ─────────────────────
-// Returns the business-owned requirements for an adopted framework
-// with their latest assessment state, ordered by priority and
-// compliance status as a Kaizen roadmap.
 complianceIntelligenceRouter.get(
   '/frameworks/:frameworkId/compliance',
   endpoint(async (req, res) => {
