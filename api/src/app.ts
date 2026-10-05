@@ -13,6 +13,7 @@ import { financeRouter } from './routes/finance.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { nerveRouter } from './routes/nerve.routes.js';
 import { calendarRouter } from './routes/calendar.routes.js';
+import { complianceIntelligenceRouter } from './routes/complianceIntelligence.routes.js';
 
 const app = express();
 
@@ -40,5 +41,6 @@ app.use('/api/finance', financeRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/nerve', nerveRouter);
 app.use('/api/calendar', calendarRouter);
+app.use('/api/compliance-intelligence', complianceIntelligenceRouter);
 
 export default app;
