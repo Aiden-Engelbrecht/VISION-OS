@@ -39,14 +39,31 @@ export const mainRoutes: RouteGroup[] = [
     ],
   },
   {
-    group: 'Operations',
+    group: 'Intelligence',
     items: [
+      {
+        path: '/nerve',
+        label: 'THE NERVE',
+        icon: Sparkles,
+        permission: 'nerve.read',
+      },
       {
         path: '/compliance',
         label: 'Compliance',
         icon: ShieldCheck,
         permission: 'compliance.frameworks.read',
       },
+      {
+        path: '/reports',
+        label: 'Reports',
+        icon: BarChart,
+        permission: 'reports.read',
+      },
+    ],
+  },
+  {
+    group: 'Operations',
+    items: [
       {
         path: '/actions',
         label: 'Corrective actions',
@@ -58,23 +75,6 @@ export const mainRoutes: RouteGroup[] = [
         label: 'Projects',
         icon: FolderKanban,
         permission: 'projects.read',
-      },
-    ],
-  },
-  {
-    group: 'Intelligence',
-    items: [
-      {
-        path: '/nerve',
-        label: 'THE NERVE',
-        icon: Sparkles,
-        permission: 'nerve.read',
-      },
-      {
-        path: '/reports',
-        label: 'Reports',
-        icon: BarChart,
-        permission: 'reports.read',
       },
     ],
   },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
@@ -26,43 +26,9 @@ import { ComplianceSidebar } from './ComplianceSidebar';
 import ComplianceForm from './ComplianceForm';
 
 type Load =
-  | { kind: 'loading'; key: string }
-  | { kind: 'error'; key: string; message: string }
-  | { kind: 'ready'; key: string; frameworks: Framework[] };
-
-async function loadAllFrameworks(
-  search: string,
-  signal: AbortSignal,
-) {
-  const frameworks: Framework[] = [];
-  let offset = 0;
-  let total = 1;
-
-  while (offset < total) {
-    const page = await send(
-      query(`${BASE}/frameworks`, {
-        q: search || undefined,
-        limit: 100,
-        offset,
-      }),
-      FrameworkListSchema,
-      { signal },
-    );
-
-    frameworks.push(...page.frameworks);
-    total = page.pagination.total;
-
-    const nextOffset = page.pagination.offset + page.pagination.limit;
-
-    if (nextOffset <= offset || page.frameworks.length === 0) {
-      break;
-    }
-
-    offset = nextOffset;
-  }
-
-  return frameworks;
-}
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; frameworks: Framework[] };
 
 export function FrameworksPage({
   permissions,
@@ -71,10 +37,7 @@ export function FrameworksPage({
 }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [state, setState] = useState<Load>({
-    kind: 'loading',
-    key: '',
-  });
+  const [state, setState] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [creating, setCreating] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -101,8 +64,6 @@ export function FrameworksPage({
     'compliance.frameworks.manage',
   );
 
-  const requestKey = `${debounced}:${attempt}`;
-
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebounced(search.trim());
@@ -114,40 +75,39 @@ export function FrameworksPage({
   useEffect(() => {
     const controller = new AbortController();
 
-    async function load() {
-      try {
-        const frameworks = await loadAllFrameworks(
-          debounced,
-          controller.signal,
-        );
-
+    send(
+      query(`${BASE}/frameworks`, {
+        q: debounced || undefined,
+        limit: 100,
+        offset: 0,
+      }),
+      FrameworkListSchema,
+      { signal: controller.signal },
+    )
+      .then((data) => {
         if (!controller.signal.aborted) {
           setState({
             kind: 'ready',
-            key: requestKey,
-            frameworks,
+            frameworks: data.frameworks,
           });
         }
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setState({
             kind: 'error',
-            key: requestKey,
             message: messageOf(error),
           });
         }
-      }
-    }
-
-    void load();
+      });
 
     return () => controller.abort();
-  }, [debounced, attempt, requestKey]);
+  }, [debounced, attempt]);
 
-  const visibleState: Load =
-    state.key === requestKey
-      ? state
-      : { kind: 'loading', key: requestKey };
+  const list = useMemo(() => {
+    if (state.kind !== 'ready') return [];
+    return state.frameworks;
+  }, [state]);
 
   function openFramework(id: number) {
     navigate(`/compliance/frameworks/${id}`);
@@ -155,8 +115,8 @@ export function FrameworksPage({
 
   function refresh() {
     setCreating(false);
-    setAttempt((value) => value + 1);
-    setRevision((value) => value + 1);
+    setAttempt((v) => v + 1);
+    setRevision((v) => v + 1);
   }
 
   return (
@@ -180,18 +140,15 @@ export function FrameworksPage({
                 block
                 onClick={() => setCreating(true)}
               >
-                + New framework
+                + Create custom framework
               </Button>
             </div>
           )}
 
-          {visibleState.kind === 'loading' && (
+          {state.kind === 'loading' && (
             <div className="compliance__list-skeletons">
-              {Array.from({ length: 5 }, (_, index) => (
-                <div
-                  className="compliance__list-skeleton"
-                  key={index}
-                >
+              {Array.from({ length: 5 }, (_, i) => (
+                <div className="compliance__list-skeleton" key={i}>
                   <Skeleton width="70%" height={14} />
                   <Skeleton width="40%" height={11} />
                 </div>
@@ -199,52 +156,48 @@ export function FrameworksPage({
             </div>
           )}
 
-          {visibleState.kind === 'error' && (
+          {state.kind === 'error' && (
             <div className="compliance__list-error">
-              <p>{visibleState.message}</p>
+              <p>{state.message}</p>
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => setAttempt((value) => value + 1)}
+                onClick={() => setAttempt((v) => v + 1)}
               >
                 Retry
               </Button>
             </div>
           )}
 
-          {visibleState.kind === 'ready' &&
-            visibleState.frameworks.length === 0 && (
-              <EmptyState
-                title={
-                  debounced
-                    ? 'No frameworks match'
-                    : 'No frameworks yet'
-                }
-                description={
-                  debounced
-                    ? 'Try a different search term.'
-                    : canManage
-                      ? 'Create your first framework to organise obligations.'
-                      : 'Ask an administrator to create a framework.'
-                }
-                action={
-                  !debounced && canManage ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => setCreating(true)}
-                    >
-                      Create framework
-                    </Button>
-                  ) : undefined
-                }
-              />
-            )}
+          {state.kind === 'ready' && list.length === 0 && (
+            <EmptyState
+              title={
+                debounced
+                  ? 'No frameworks match'
+                  : 'No frameworks yet'
+              }
+              description={
+                debounced
+                  ? 'Try a different search term.'
+                  : 'Adopt a framework from THE NERVE, or create a custom one.'
+              }
+              action={
+                !debounced && canManage ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setCreating(true)}
+                  >
+                    Create custom framework
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
 
-          {visibleState.kind === 'ready' &&
-            visibleState.frameworks.map((framework) => {
-              const active =
-                framework.framework_id === selectedId;
+          {state.kind === 'ready' &&
+            list.map((framework) => {
+              const active = framework.framework_id === selectedId;
 
               return (
                 <button
@@ -285,14 +238,13 @@ export function FrameworksPage({
               kind="framework"
               onSaved={(id) => {
                 setCreating(false);
-                setAttempt((value) => value + 1);
-                setRevision((value) => value + 1);
+                setAttempt((v) => v + 1);
+                setRevision((v) => v + 1);
                 navigate(`/compliance/frameworks/${id}`);
               }}
               onCancel={() => setCreating(false)}
             />
-          ) : selectedId !== null &&
-            Number.isFinite(selectedId) ? (
+          ) : selectedId !== null && Number.isFinite(selectedId) ? (
             <FrameworkDetail
               key={selectedId}
               frameworkId={selectedId}
