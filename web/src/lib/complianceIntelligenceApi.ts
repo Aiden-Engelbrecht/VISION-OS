@@ -32,6 +32,7 @@ const catalogueSchema = z.object({
 
 const draftTemplateSchema = templateSchema.extend({
   review_status: z.enum(['draft', 'verified', 'retired']),
+  is_current: z.boolean(),
 });
 
 const draftCatalogueSchema = z.object({
@@ -129,6 +130,12 @@ const adoptionSchema = z.object({
     template_version_id: z.number().int().positive(),
   }),
   requirements_added: z.number().int().nonnegative(),
+});
+
+const unadoptionSchema = z.object({
+  framework: z.object({
+    framework_id: z.number().int().positive(),
+  }),
 });
 
 export type FrameworkTemplate = z.infer<
@@ -377,9 +384,35 @@ export async function adoptFrameworkTemplate(
   return parsed.data;
 }
 
+export async function unadoptFrameworkTemplate(
+  versionId: number,
+): Promise<{ framework: { framework_id: number } }> {
+  if (!Number.isSafeInteger(versionId) || versionId < 1) {
+    throw new ComplianceIntelligenceApiError(
+      400,
+      'Invalid framework version ID.',
+    );
+  }
+
+  const result = await request(
+    `/templates/${versionId}/unadopt`,
+    { method: 'POST' },
+  );
+
+  const parsed = unadoptionSchema.safeParse(result);
+
+  if (!parsed.success) {
+    throw new ComplianceIntelligenceApiError(
+      502,
+      'The unadopt response was unexpected.',
+      { cause: parsed.error },
+    );
+  }
+
+  return parsed.data;
+}
+
 // Development-only helper. Marks a draft version as verified.
-// Used after manual review of the source material. In production
-// this would require an admin role outside the standard RBAC.
 export async function verifyFrameworkVersion(
   versionId: number,
 ): Promise<void> {

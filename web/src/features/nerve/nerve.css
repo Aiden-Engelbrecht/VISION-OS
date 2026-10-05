@@ -194,7 +194,145 @@
   color: var(--text-tertiary);
 }
 
-/* ── Framework detail ────────────────────────────────────────── */
+/* ── Framework drawer ────────────────────────────────────────── */
+.framework-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+
+.framework-drawer__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.framework-drawer__meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.framework-drawer__meta-value {
+  font-size: var(--text-body);
+  color: var(--text);
+}
+
+.framework-drawer__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.framework-drawer__section p {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.framework-drawer__applicability {
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  font-size: var(--text-small) !important;
+}
+
+.framework-drawer__link {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.framework-drawer__link:hover {
+  text-decoration: underline;
+}
+
+.framework-drawer__notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.framework-drawer__actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.framework-drawer__actions--split {
+  justify-content: space-between;
+}
+
+.framework-drawer__error {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--text-small);
+  margin: 0;
+}
+
+.framework-drawer__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  padding: var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+}
+
+.framework-drawer__confirm--danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.framework-drawer__confirm p {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.framework-drawer__confirm-note {
+  color: var(--text-secondary) !important;
+}
+
+.framework-drawer__confirm ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.framework-drawer__confirm ul li + li {
+  margin-top: var(--space-2);
+}
+
+.framework-drawer__confirm .framework-drawer__actions {
+  border-top: 1px solid rgb(0 0 0 / 0.08);
+  padding-top: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.framework-drawer__confirm--danger .framework-drawer__actions {
+  border-top-color: rgb(0 0 0 / 0.06);
+}
+
+/* ── Framework detail inside the drawer ─────────────────────── */
 .framework-detail {
   display: flex;
   flex-direction: column;
@@ -214,7 +352,7 @@
 }
 
 .framework-detail__score-value {
-  font-size: 3rem;
+  font-size: 2.5rem;
   font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
   line-height: 1;
@@ -277,8 +415,8 @@
 
 .roadmap-step {
   display: grid;
-  grid-template-columns: 32px 1fr;
-  gap: var(--space-4);
+  grid-template-columns: 28px 1fr;
+  gap: var(--space-3);
   padding: var(--space-4) 0;
   border-bottom: 1px solid var(--border);
 }
@@ -288,8 +426,8 @@
 }
 
 .roadmap-step__index {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   border-radius: 9999px;
@@ -360,43 +498,6 @@
 .roadmap-step__action {
   display: flex;
   gap: var(--space-2);
-}
-
-/* ── Adoption dialog ─────────────────────────────────────────── */
-.adoption-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 60ch;
-}
-
-.adoption-dialog p {
-  margin: 0;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.adoption-dialog__note {
-  padding: var(--space-3);
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  font-size: var(--text-small);
-}
-
-.adoption-dialog__error {
-  padding: var(--space-3);
-  border: 1px solid var(--danger-border);
-  border-radius: var(--radius);
-  background: var(--danger-bg);
-  color: var(--danger);
-  font-size: var(--text-small);
-}
-
-.adoption-dialog__actions {
-  display: flex;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
 }
 
 /* ── Ask tab ─────────────────────────────────────────────────── */
@@ -654,37 +755,7 @@
   color: var(--text-secondary);
 }
 
-/* ── Responsive ──────────────────────────────────────────────── */
-@media (max-width: 900px) {
-  .nerve-catalogue__header {
-    flex-direction: column;
-  }
-
-  .nerve-catalogue__search {
-    width: 100%;
-  }
-
-  .roadmap-step {
-    grid-template-columns: 24px 1fr;
-    gap: var(--space-3);
-  }
-
-  .roadmap-step__index {
-    width: 24px;
-    height: 24px;
-    font-size: 11px;
-  }
-
-  .nv-search {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ── Legacy button classes used by the AI conversation ──────── */
-/* Maps the pre-shell .primary/.secondary classes onto the
-   current design system. Remove once the AI components use
-   the <Button> component. */
-
+/* ── Legacy button shim for AI conversation ─────────────────── */
 .nerve .primary,
 .nerve .secondary {
   display: inline-flex;
@@ -734,296 +805,28 @@
   cursor: not-allowed;
 }
 
-/* ── Framework drawer ───────────────────────────────────────── */
-.framework-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5);
-}
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .nerve-catalogue__header {
+    flex-direction: column;
+  }
 
-.framework-drawer__meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--border);
-}
+  .nerve-catalogue__search {
+    width: 100%;
+  }
 
-.framework-drawer__meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+  .roadmap-step {
+    grid-template-columns: 24px 1fr;
+    gap: var(--space-3);
+  }
 
-.framework-drawer__meta-value {
-  font-size: var(--text-body);
-  color: var(--text);
-}
+  .roadmap-step__index {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
 
-.framework-drawer__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.framework-drawer__section p {
-  font-size: var(--text-body);
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin: 0;
-}
-
-.framework-drawer__applicability {
-  padding: var(--space-3);
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  font-size: var(--text-small) !important;
-}
-
-.framework-drawer__link {
-  color: var(--accent);
-  text-decoration: none;
-  text-underline-offset: 3px;
-}
-
-.framework-drawer__link:hover {
-  text-decoration: underline;
-}
-
-.framework-drawer__notice {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius);
-  background: var(--warning-bg);
-  color: var(--warning);
-  font-size: var(--text-small);
-  line-height: 1.5;
-  margin: 0;
-}
-
-.framework-drawer__actions {
-  display: flex;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-}
-
-/* ── Framework detail inside the drawer ─────────────────────── */
-.framework-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.framework-detail__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.framework-detail__score {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.framework-detail__score-value {
-  font-size: 2.5rem;
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.02em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.framework-detail__score-label {
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-}
-
-.framework-detail__bar {
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--surface-3);
-  overflow: hidden;
-}
-
-.framework-detail__bar-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 9999px;
-  transition: width 400ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.framework-detail__description {
-  font-size: var(--text-body);
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin: 0;
-}
-
-.framework-detail__roadmap-head {
-  margin-bottom: var(--space-4);
-}
-
-.framework-detail__met {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-small);
-}
-
-.framework-detail__met summary {
-  cursor: pointer;
-  font-weight: var(--weight-medium);
-  padding: var(--space-2) 0;
-}
-
-.framework-detail__met ul {
-  margin: var(--space-3) 0 0;
-  padding-left: var(--space-5);
-  color: var(--text-secondary);
-}
-
-/* ── Roadmap step (unchanged, but resized for the drawer) ──── */
-.roadmap {
-  display: flex;
-  flex-direction: column;
-}
-
-.roadmap-step {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: var(--space-3);
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.roadmap-step:last-child {
-  border-bottom: 0;
-}
-
-.roadmap-step__index {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 9999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.roadmap-step__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.roadmap-step__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.roadmap-step__title {
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-  margin: 0;
-  line-height: 1.4;
-}
-
-.roadmap-step__description {
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin: 0;
-}
-
-.roadmap-step__source {
-  font-size: var(--text-small);
-  color: var(--text-tertiary);
-  margin: 0;
-}
-
-.roadmap-step__link {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.roadmap-step__link:hover {
-  text-decoration: underline;
-}
-
-.roadmap-step__status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.roadmap-step__score {
-  font-size: var(--text-small);
-  color: var(--text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
-.roadmap-step__action {
-  display: flex;
-  gap: var(--space-2);
-}
-
-/* ── Verify flow in the framework drawer ────────────────────── */
-.framework-drawer__error {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger-border);
-  border-radius: var(--radius);
-  background: var(--danger-bg);
-  color: var(--danger);
-  font-size: var(--text-small);
-  margin: 0;
-}
-
-.framework-drawer__confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-
-  padding: var(--space-4);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius);
-  background: var(--warning-bg);
-}
-
-.framework-drawer__confirm p {
-  margin: 0;
-  font-size: var(--text-small);
-  color: var(--text);
-  line-height: 1.5;
-}
-
-.framework-drawer__confirm-note {
-  color: var(--text-secondary) !important;
-}
-
-.framework-drawer__confirm ul {
-  margin: 0;
-  padding-left: var(--space-5);
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.framework-drawer__confirm ul li + li {
-  margin-top: var(--space-2);
-}
-
-.framework-drawer__confirm .framework-drawer__actions {
-  border-top: 1px solid rgb(0 0 0 / 0.08);
-  padding-top: var(--space-4);
-  margin-top: var(--space-2);
+  .nv-search {
+    grid-template-columns: 1fr;
+  }
 }
