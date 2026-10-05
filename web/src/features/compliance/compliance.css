@@ -1088,3 +1088,95 @@
   margin: 0;
   line-height: 1.5;
 }
+/* ── Framework list overflow handling ──────────────────────── */
+.compliance__list-item {
+  min-width: 0;
+}
+
+.compliance__list-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  display: block;
+}
+
+.compliance__list-item-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.compliance__list-item-meta .status {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.compliance__list-item-meta .status__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* ── Archived disclosure ───────────────────────────────────── */
+.compliance__list-archived {
+  border-top: 1px solid var(--border);
+}
+
+.compliance__list-archived-summary {
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  list-style: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.compliance__list-archived-summary::-webkit-details-marker {
+  display: none;
+}
+
+.compliance__list-archived-summary::after {
+  content: '▸';
+  font-size: 10px;
+  color: var(--text-tertiary);
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.compliance__list-archived[open] .compliance__list-archived-summary::after {
+  transform: rotate(90deg);
+}
+
+.compliance__list-archived-summary:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.compliance__list-archived-body {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+}
+
+.compliance__list-archived-body .compliance__list-item {
+  opacity: 0.75;
+  border-left-width: 0;
+}
+
+.compliance__list-archived-body .compliance__list-item:hover {
+  opacity: 1;
+}
+
+.compliance__list-notice {
+  padding: var(--space-4);
+  font-size: var(--text-small);
+  color: var(--text-tertiary);
+  text-align: center;
+  margin: 0;
+}

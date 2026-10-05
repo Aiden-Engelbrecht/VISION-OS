@@ -18,7 +18,6 @@ import { Input } from '../../components/ui/Input';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { StatusDot } from '../../components/ui/StatusDot';
-import { Badge } from '../../components/ui/Badge';
 
 import { FrameworkDetail } from './FrameworkDetail';
 import { RequirementDrawer } from './RequirementDrawer';
@@ -41,6 +40,7 @@ export function FrameworksPage({
   const [attempt, setAttempt] = useState(0);
   const [creating, setCreating] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [showArchived, setShowArchived] = useState(false);
 
   const {
     frameworkId: frameworkIdParam,
@@ -104,9 +104,23 @@ export function FrameworksPage({
     return () => controller.abort();
   }, [debounced, attempt]);
 
-  const list = useMemo(() => {
-    if (state.kind !== 'ready') return [];
-    return state.frameworks;
+  const { active, inactive } = useMemo(() => {
+    if (state.kind !== 'ready') {
+      return { active: [], inactive: [] };
+    }
+
+    const act: Framework[] = [];
+    const inact: Framework[] = [];
+
+    for (const framework of state.frameworks) {
+      if (framework.is_active) {
+        act.push(framework);
+      } else {
+        inact.push(framework);
+      }
+    }
+
+    return { active: act, inactive: inact };
   }, [state]);
 
   function openFramework(id: number) {
@@ -169,67 +183,85 @@ export function FrameworksPage({
             </div>
           )}
 
-          {state.kind === 'ready' && list.length === 0 && (
-            <EmptyState
-              title={
-                debounced
-                  ? 'No frameworks match'
-                  : 'No frameworks yet'
-              }
-              description={
-                debounced
-                  ? 'Try a different search term.'
-                  : 'Adopt a framework from THE NERVE, or create a custom one.'
-              }
-              action={
-                !debounced && canManage ? (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setCreating(true)}
-                  >
-                    Create custom framework
-                  </Button>
-                ) : undefined
-              }
-            />
-          )}
+          {state.kind === 'ready' &&
+            active.length === 0 &&
+            inactive.length === 0 && (
+              <EmptyState
+                title={
+                  debounced
+                    ? 'No frameworks match'
+                    : 'No frameworks yet'
+                }
+                description={
+                  debounced
+                    ? 'Try a different search term.'
+                    : 'Adopt a framework from THE NERVE, or create a custom one.'
+                }
+                action={
+                  !debounced && canManage ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setCreating(true)}
+                    >
+                      Create custom framework
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
 
           {state.kind === 'ready' &&
-            list.map((framework) => {
-              const active = framework.framework_id === selectedId;
+            active.length > 0 &&
+            active.map((framework) => (
+              <FrameworkListItem
+                key={framework.framework_id}
+                framework={framework}
+                selected={framework.framework_id === selectedId}
+                onSelect={() =>
+                  openFramework(framework.framework_id)
+                }
+              />
+            ))}
 
-              return (
-                <button
-                  key={framework.framework_id}
-                  type="button"
-                  className={
-                    active
-                      ? 'compliance__list-item is-active'
-                      : 'compliance__list-item'
-                  }
-                  onClick={() =>
-                    openFramework(framework.framework_id)
-                  }
-                >
-                  <div className="compliance__list-item-top">
-                    <span className="compliance__list-item-name">
-                      {framework.framework_name}
-                    </span>
+          {state.kind === 'ready' &&
+            active.length === 0 &&
+            inactive.length > 0 && (
+              <p className="compliance__list-notice">
+                No active frameworks. Show archived below.
+              </p>
+            )}
 
-                    {!framework.is_active && (
-                      <Badge tone="neutral">Inactive</Badge>
-                    )}
-                  </div>
+          {state.kind === 'ready' && inactive.length > 0 && (
+            <details
+              className="compliance__list-archived"
+              open={showArchived}
+              onToggle={(event) =>
+                setShowArchived(
+                  (event.target as HTMLDetailsElement).open,
+                )
+              }
+            >
+              <summary className="compliance__list-archived-summary">
+                Archived ({inactive.length})
+              </summary>
 
-                  <div className="compliance__list-item-meta">
-                    <StatusDot tone="neutral">
-                      {framework.authority ?? 'No authority'}
-                    </StatusDot>
-                  </div>
-                </button>
-              );
-            })}
+              <div className="compliance__list-archived-body">
+                {inactive.map((framework) => (
+                  <FrameworkListItem
+                    key={framework.framework_id}
+                    framework={framework}
+                    selected={
+                      framework.framework_id === selectedId
+                    }
+                    onSelect={() =>
+                      openFramework(framework.framework_id)
+                    }
+                  />
+                ))}
+              </div>
+            </details>
+          )}
         </aside>
 
         <section className="compliance__detail">
@@ -279,5 +311,40 @@ export function FrameworksPage({
           />
         )}
     </>
+  );
+}
+
+function FrameworkListItem({
+  framework,
+  selected,
+  onSelect,
+}: {
+  framework: Framework;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={
+        selected
+          ? 'compliance__list-item is-active'
+          : 'compliance__list-item'
+      }
+      onClick={onSelect}
+      title={framework.framework_name}
+    >
+      <div className="compliance__list-item-name truncate">
+        {framework.framework_name}
+      </div>
+
+      <div className="compliance__list-item-meta">
+        <StatusDot tone="neutral">
+          <span className="truncate">
+            {framework.authority ?? 'No authority'}
+          </span>
+        </StatusDot>
+      </div>
+    </button>
   );
 }
