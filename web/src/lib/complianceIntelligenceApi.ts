@@ -22,10 +22,20 @@ const templateSchema = z.object({
   source_citation: z.string(),
   requirements_count: z.number().int().nonnegative(),
   already_adopted: z.boolean(),
+  adopted_framework_id: z.number().int().positive().nullable(),
+  compliant_count: z.number().int().nonnegative(),
 });
 
 const catalogueSchema = z.object({
   templates: z.array(templateSchema),
+});
+
+const draftTemplateSchema = templateSchema.extend({
+  review_status: z.enum(['draft', 'verified', 'retired']),
+});
+
+const draftCatalogueSchema = z.object({
+  templates: z.array(draftTemplateSchema),
 });
 
 const previewSchema = z.object({
@@ -71,6 +81,44 @@ const previewSchema = z.object({
   }),
 });
 
+const requirementComplianceSchema = z.object({
+  requirement_id: z.number().int().positive(),
+  requirement_title: z.string(),
+  description: z.string(),
+  priority: z.enum(['low', 'medium', 'high', 'critical']),
+  frequency: z.string().nullable(),
+  next_due_date: z.string().nullable(),
+  source_citation: z.string(),
+  source_section: z.string().nullable(),
+  source_url: z.string().nullable(),
+  evaluation_type: z.enum([
+    'manual',
+    'evidence',
+    'manual_evidence',
+  ]),
+  latest_status: z
+    .enum(['compliant', 'partially_compliant', 'non_compliant'])
+    .nullable(),
+  latest_score: z.number().nullable(),
+  last_assessed_at: z.string().nullable(),
+});
+
+const frameworkComplianceSchema = z.object({
+  framework: z.object({
+    framework_id: z.number().int().positive(),
+    business_id: z.number().int().positive(),
+    framework_name: z.string(),
+    authority: z.string().nullable(),
+    description: z.string().nullable(),
+    is_active: z.boolean(),
+    template_version_id: z.number().int().positive().nullable(),
+  }),
+  compliance_score: z.number().min(0).max(100),
+  compliant_count: z.number().int().nonnegative(),
+  total_count: z.number().int().nonnegative(),
+  requirements: z.array(requirementComplianceSchema),
+});
+
 const adoptionSchema = z.object({
   framework: z.object({
     framework_id: z.number().int().positive(),
@@ -87,6 +135,10 @@ export type FrameworkTemplate = z.infer<
   typeof templateSchema
 >;
 
+export type DraftFrameworkTemplate = z.infer<
+  typeof draftTemplateSchema
+>;
+
 export type FrameworkPreview = z.infer<
   typeof previewSchema
 >['template'];
@@ -94,18 +146,38 @@ export type FrameworkPreview = z.infer<
 export type RequirementPreview =
   FrameworkPreview['requirements'][number];
 
+export type RequirementCompliance = z.infer<
+  typeof requirementComplianceSchema
+>;
+
+export type FrameworkCompliance = z.infer<
+  typeof frameworkComplianceSchema
+>;
+
 export type FrameworkAdoption = z.infer<
   typeof adoptionSchema
 >;
 
 export class ComplianceIntelligenceApiError extends Error {
+  readonly status: number;
+
   constructor(
-    readonly status: number,
+    status: number,
     message: string,
-    options?: ErrorOptions,
+    options?: { cause?: unknown },
   ) {
-    super(message, options);
+    super(message);
     this.name = 'ComplianceIntelligenceApiError';
+    this.status = status;
+
+    if (options?.cause !== undefined) {
+      Object.defineProperty(this, 'cause', {
+        value: options.cause,
+        writable: true,
+        configurable: true,
+        enumerable: false,
+      });
+    }
   }
 }
 
@@ -202,6 +274,23 @@ export async function getFrameworkCatalogue(
   return parsed.data;
 }
 
+export async function getDraftCatalogue(
+  signal?: AbortSignal,
+): Promise<{ templates: DraftFrameworkTemplate[] }> {
+  const result = await request('/catalogue/drafts', { signal });
+  const parsed = draftCatalogueSchema.safeParse(result);
+
+  if (!parsed.success) {
+    throw new ComplianceIntelligenceApiError(
+      502,
+      'The draft catalogue returned an unexpected response.',
+      { cause: parsed.error },
+    );
+  }
+
+  return parsed.data;
+}
+
 export async function getFrameworkPreview(
   versionId: number,
   signal?: AbortSignal,
@@ -229,6 +318,35 @@ export async function getFrameworkPreview(
   }
 
   return parsed.data.template;
+}
+
+export async function getFrameworkCompliance(
+  frameworkId: number,
+  signal?: AbortSignal,
+): Promise<FrameworkCompliance> {
+  if (!Number.isSafeInteger(frameworkId) || frameworkId < 1) {
+    throw new ComplianceIntelligenceApiError(
+      400,
+      'Invalid framework ID.',
+    );
+  }
+
+  const result = await request(
+    `/frameworks/${frameworkId}/compliance`,
+    { signal },
+  );
+
+  const parsed = frameworkComplianceSchema.safeParse(result);
+
+  if (!parsed.success) {
+    throw new ComplianceIntelligenceApiError(
+      502,
+      'The framework compliance response was unexpected.',
+      { cause: parsed.error },
+    );
+  }
+
+  return parsed.data;
 }
 
 export async function adoptFrameworkTemplate(

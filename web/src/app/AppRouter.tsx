@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Route, Routes, useNavigate } from 'react-router-dom';
 import type { BusinessContext } from '../lib/businessApi';
 
 import Dashboard from '../features/business/Dashboard';
@@ -18,13 +19,13 @@ import { FrameworksPage } from
   '../features/compliance/FrameworksPage';
 import { RemindersPage } from
   '../features/compliance/RemindersPage';
-  import NotificationsPage from
+
+import NotificationsPage from
   '../features/compliance-completion/NotificationsPage';
 
 import { ModuleAccessDenied } from '../features/business/ModuleAccessDenied';
 import { NotFound } from './NotFound';
 import { ActionsPage } from '../features/corrective-actions/ActionsPage';
-import { Route, Routes, useNavigate } from 'react-router-dom';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -101,34 +102,36 @@ export function AppRouter({
         />
       </Route>
 
-     <Route
-  path="/actions"
-  element={guard(
-    'corrective_actions.read',
-    'Corrective actions',
-    () => (
-      <ActionsPage
-        currentUserId={currentUserId}
-        permissions={permissions}
+      {/* ── Corrective actions ──────────────────────────────── */}
+      <Route
+        path="/actions"
+        element={guard(
+          'corrective_actions.read',
+          'Corrective actions',
+          () => (
+            <ActionsPage
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
-    ),
-  )}
-/>
 
-<Route
-  path="/actions/:actionId"
-  element={guard(
-    'corrective_actions.read',
-    'Corrective actions',
-    () => (
-      <ActionsPage
-        currentUserId={currentUserId}
-        permissions={permissions}
+      <Route
+        path="/actions/:actionId"
+        element={guard(
+          'corrective_actions.read',
+          'Corrective actions',
+          () => (
+            <ActionsPage
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
-    ),
-  )}
-/>
 
+      {/* ── Projects ────────────────────────────────────────── */}
       <Route
         path="/projects/*"
         element={guard('projects.read', 'Projects', () => (
@@ -141,8 +144,9 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── THE NERVE ───────────────────────────────────────── */}
       <Route
-        path="/nerve/*"
+        path="/nerve"
         element={guard('nerve.read', 'THE NERVE', () => (
           <NervePage
             key={`${businessId}:${currentUserId}`}
@@ -153,6 +157,19 @@ export function AppRouter({
         ))}
       />
 
+      <Route
+        path="/nerve/frameworks/:versionId"
+        element={guard('nerve.read', 'THE NERVE', () => (
+          <NervePage
+            key={`${businessId}:${currentUserId}`}
+            businessId={businessId}
+            currentUserId={currentUserId}
+            permissions={permissions}
+          />
+        ))}
+      />
+
+      {/* ── Reports ─────────────────────────────────────────── */}
       <Route
         path="/reports/*"
         element={guard('reports.read', 'Reports', () => (
@@ -165,6 +182,7 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── Finance ─────────────────────────────────────────── */}
       <Route
         path="/finance/*"
         element={guard('finance.read', 'Finance', () => (
@@ -176,6 +194,7 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── CRM ─────────────────────────────────────────────── */}
       <Route
         path="/crm/*"
         element={guard('crm.read', 'CRM', () => (
@@ -188,6 +207,7 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── Audit trail ─────────────────────────────────────── */}
       <Route
         path="/audit"
         element={guard('audit.read', 'Audit trail', () => (
@@ -199,6 +219,7 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── Settings ────────────────────────────────────────── */}
       <Route
         path="/settings"
         element={guard('users.read', 'Settings', () => (
@@ -210,6 +231,7 @@ export function AppRouter({
         ))}
       />
 
+      {/* ── Notifications ───────────────────────────────────── */}
       <Route
         path="/notifications"
         element={guard(
