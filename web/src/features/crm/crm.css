@@ -26,7 +26,7 @@
 .crm input:focus-visible,
 .crm select:focus-visible,
 .crm textarea:focus-visible {
-  outline: 3px solid #b69ae9;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -51,7 +51,7 @@
   min-width: 0;
   padding: 26px;
   margin: 20px 0;
-  border: 1px solid #e6ddef;
+  border: 1px solid #F0E8DA;
   border-radius: 18px;
   background: #fff;
 }
@@ -71,7 +71,7 @@
 .crm-tabs {
   padding: 18px 0;
   margin: 18px 0;
-  border-bottom: 1px solid #e5dced;
+  border-bottom: 1px solid #D9C8B4;
 }
 
 .crm-stats {
@@ -85,18 +85,18 @@
   flex-direction: column;
   gap: 12px;
   padding: 22px;
-  border: 1px solid #e6ddef;
+  border: 1px solid #F0E8DA;
   border-radius: 16px;
   background: #fff;
 }
 
 .crm-stat span {
-  color: #71677f;
+  color: #4A5040;
   font-size: 0.88rem;
 }
 
 .crm-stat strong {
-  color: #54218c;
+  color: #4A5040;
   font-size: 2rem;
 }
 
@@ -119,10 +119,10 @@
   width: 100%;
   margin: 8px 0 0;
   padding: 12px;
-  border: 1px solid #d9cde7;
+  border: 1px solid #D9C8B4;
   border-radius: 10px;
   background: #fff;
-  color: #251d35;
+  color: #2A2E22;
 }
 
 .crm textarea {
@@ -138,8 +138,8 @@
 }
 
 .crm-editor {
-  border-color: #b99ade;
-  background: #fdfaff;
+  border-color: #A8B08C;
+  background: #FDFAF4;
 }
 
 .crm-danger {
@@ -171,10 +171,10 @@
 .crm-notice {
   padding: 18px;
   margin: 18px 0;
-  border: 1px solid #e7dff0;
+  border: 1px solid #F0E8DA;
   border-radius: 12px;
-  background: #faf7fd;
-  color: #655771;
+  background: #FDFAF4;
+  color: #4A5040;
 }
 
 .crm-badge {
@@ -182,8 +182,8 @@
   padding: 5px 10px;
   margin: 0 6px 6px 0;
   border-radius: 999px;
-  background: #efe5fa;
-  color: #5b288f;
+  background: #F0E8DA;
+  color: #4A5040;
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -194,8 +194,8 @@
 }
 
 .crm-badge-muted {
-  background: #eeebf0;
-  color: #655d6d;
+  background: #F0E8DA;
+  color: #4A5040;
 }
 
 .crm-details {
@@ -206,7 +206,7 @@
 }
 
 .crm-details dt {
-  color: #71677f;
+  color: #4A5040;
   font-size: 0.85rem;
 }
 
@@ -223,7 +223,7 @@
 .crm-table-scroll {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #e6ddef;
+  border: 1px solid #F0E8DA;
   border-radius: 16px;
   background: #fff;
 }
@@ -238,13 +238,13 @@
 .crm-table td {
   padding: 16px;
   vertical-align: top;
-  border-bottom: 1px solid #eee7f3;
+  border-bottom: 1px solid #F0E8DA;
   overflow-wrap: anywhere;
 }
 
 .crm-table th {
-  background: #faf7fd;
-  color: #6a5c77;
+  background: #FDFAF4;
+  color: #4A5040;
   font-size: 0.82rem;
 }
 
@@ -259,7 +259,7 @@
 }
 
 .crm-table tbody tr:hover {
-  background: #fdfaff;
+  background: #FDFAF4;
 }
 
 .crm-pagination {

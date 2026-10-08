@@ -5,7 +5,7 @@
 .reports-workspace .rpt-card {
   margin: 20px 0;
   padding: 28px;
-  border: 1px solid #e5dcef;
+  border: 1px solid #D9C8B4;
   border-radius: 20px;
   background: white;
   min-width: 0;
@@ -50,9 +50,9 @@
   min-height: 46px;
   margin: 8px 0 16px;
   padding: 10px 12px;
-  border: 1px solid #d9d0e4;
+  border: 1px solid #D9C8B4;
   border-radius: 10px;
-  color: #251d35;
+  color: #2A2E22;
   background: #fdfcfe;
   font: inherit;
 }
@@ -63,7 +63,7 @@
 
 .reports-workspace select:focus-visible,
 .reports-workspace .rpt-table-scroll:focus-visible {
-  outline: 3px solid #b69ae9;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -87,10 +87,10 @@
 
 .reports-workspace .rpt-notice {
   padding: 14px 18px;
-  border: 1px solid #e2d3f3;
+  border: 1px solid #D9C8B4;
   border-radius: 12px;
-  background: #f8f2ff;
-  color: #54218c;
+  background: #FDFAF4;
+  color: #4A5040;
 }
 
 .reports-workspace .rpt-metrics {
@@ -103,9 +103,9 @@
 
 .reports-workspace .rpt-metrics > div {
   padding: 18px;
-  border: 1px solid #e9e0f2;
+  border: 1px solid #F0E8DA;
   border-radius: 14px;
-  background: #faf7fd;
+  background: #FDFAF4;
 }
 
 .reports-workspace .rpt-metrics span,
@@ -116,7 +116,7 @@
 
 .reports-workspace .rpt-metrics span {
   margin-bottom: 8px;
-  color: #71677f;
+  color: #4A5040;
   font-size: 0.85rem;
 }
 
@@ -164,13 +164,13 @@
   height: 14px;
   overflow: hidden;
   border-radius: 8px;
-  background: #eee6f7;
+  background: #F0E8DA;
 }
 
 .reports-workspace .rpt-track > div {
   height: 100%;
   border-radius: 8px;
-  background: #6b32b2;
+  background: #4A5040;
 }
 
 .reports-workspace .rpt-out > div {
@@ -192,14 +192,14 @@
 .reports-workspace .rpt-table th,
 .reports-workspace .rpt-table td {
   padding: 14px;
-  border-bottom: 1px solid #eee7f5;
+  border-bottom: 1px solid #F0E8DA;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 
 .reports-workspace .rpt-table th {
-  background: #faf7fd;
-  color: #675577;
+  background: #FDFAF4;
+  color: #4A5040;
   font-size: 0.82rem;
   text-transform: capitalize;
 }
@@ -219,7 +219,7 @@
 }
 
 .reports-workspace .rpt-save {
-  border-top: 1px solid #e5dcef;
+  border-top: 1px solid #D9C8B4;
   padding-top: 20px;
   margin-top: 24px;
 }
@@ -279,7 +279,7 @@
 .reports-workspace .rpt-card {
   margin: 20px 0;
   padding: 28px;
-  border: 1px solid #e5dcef;
+  border: 1px solid #D9C8B4;
   border-radius: 20px;
   background: white;
   min-width: 0;
@@ -324,9 +324,9 @@
   min-height: 46px;
   margin: 8px 0 16px;
   padding: 10px 12px;
-  border: 1px solid #d9d0e4;
+  border: 1px solid #D9C8B4;
   border-radius: 10px;
-  color: #251d35;
+  color: #2A2E22;
   background: #fdfcfe;
   font: inherit;
 }
@@ -337,7 +337,7 @@
 
 .reports-workspace select:focus-visible,
 .reports-workspace .rpt-table-scroll:focus-visible {
-  outline: 3px solid #b69ae9;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -361,10 +361,10 @@
 
 .reports-workspace .rpt-notice {
   padding: 14px 18px;
-  border: 1px solid #e2d3f3;
+  border: 1px solid #D9C8B4;
   border-radius: 12px;
-  background: #f8f2ff;
-  color: #54218c;
+  background: #FDFAF4;
+  color: #4A5040;
 }
 
 .reports-workspace .rpt-metrics {
@@ -377,9 +377,9 @@
 
 .reports-workspace .rpt-metrics > div {
   padding: 18px;
-  border: 1px solid #e9e0f2;
+  border: 1px solid #F0E8DA;
   border-radius: 14px;
-  background: #faf7fd;
+  background: #FDFAF4;
 }
 
 .reports-workspace .rpt-metrics span,
@@ -390,7 +390,7 @@
 
 .reports-workspace .rpt-metrics span {
   margin-bottom: 8px;
-  color: #71677f;
+  color: #4A5040;
   font-size: 0.85rem;
 }
 
@@ -438,13 +438,13 @@
   height: 14px;
   overflow: hidden;
   border-radius: 8px;
-  background: #eee6f7;
+  background: #F0E8DA;
 }
 
 .reports-workspace .rpt-track > div {
   height: 100%;
   border-radius: 8px;
-  background: #6b32b2;
+  background: #4A5040;
 }
 
 .reports-workspace .rpt-out > div {
@@ -466,14 +466,14 @@
 .reports-workspace .rpt-table th,
 .reports-workspace .rpt-table td {
   padding: 14px;
-  border-bottom: 1px solid #eee7f5;
+  border-bottom: 1px solid #F0E8DA;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 
 .reports-workspace .rpt-table th {
-  background: #faf7fd;
-  color: #675577;
+  background: #FDFAF4;
+  color: #4A5040;
   font-size: 0.82rem;
   text-transform: capitalize;
 }
@@ -493,7 +493,7 @@
 }
 
 .reports-workspace .rpt-save {
-  border-top: 1px solid #e5dcef;
+  border-top: 1px solid #D9C8B4;
   padding-top: 20px;
   margin-top: 24px;
 }

@@ -4,7 +4,7 @@
   gap: var(--space-8);
   padding: var(--space-6) var(--space-8);
   border-radius: var(--radius-xl);
-  background: linear-gradient(115deg, #2B0E52 0%, #4C1D95 55%, #6D28D9 100%);
+  background: linear-gradient(115deg, #2A2E22 0%, #4A5040 55%, #636952 100%);
   color: #FFFFFF;
   align-items: center;
 }
@@ -17,7 +17,7 @@
 }
 
 .status-banner__mark {
-  color: #EDE9FE;
+  color: #F0EAD8;
   opacity: 0.75;
   margin-bottom: var(--space-2);
 }
@@ -28,7 +28,7 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #DDD6FE;
+  color: #D9C8B4;
 }
 
 .status-banner__greeting {
@@ -43,7 +43,7 @@
 .status-banner__subtitle {
   margin: 0;
   font-size: var(--text-small);
-  color: #EDE9FE;
+  color: #F0EAD8;
 }
 
 .status-banner__aside {
@@ -72,7 +72,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #DDD6FE;
+  color: #D9C8B4;
 }
 
 .status-banner__cell-value {

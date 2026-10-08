@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-drawer) - 1);
-  background: rgb(24 24 27 / 0.28);
+  background: rgb(42 46 34 / 0.28);
   animation: drawer-backdrop-in var(--duration-slow) var(--ease);
 }
 
@@ -30,7 +30,7 @@
 
   border-left: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: -12px 0 32px -8px rgb(24 24 27 / 0.12);
+  box-shadow: -12px 0 32px -8px rgb(42 46 34 / 0.12);
 
   transform: translateX(100%);
   transition: transform var(--duration-slow) var(--ease);

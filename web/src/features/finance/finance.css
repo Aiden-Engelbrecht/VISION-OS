@@ -15,7 +15,7 @@
   min-width: 0;
   margin: 20px 0;
   padding: 28px;
-  border: 1px solid #e5dcef;
+  border: 1px solid #D9C8B4;
   border-radius: 20px;
   background: #fff;
 }
@@ -65,10 +65,10 @@
   min-height: 46px;
   margin: 8px 0 20px;
   padding: 11px 13px;
-  border: 1px solid #d9d0e4;
+  border: 1px solid #D9C8B4;
   border-radius: 10px;
   background: #fdfcfe;
-  color: #251d35;
+  color: #2A2E22;
   font: inherit;
 }
 
@@ -79,7 +79,7 @@
 
 .finance-workspace select:focus-visible,
 .finance-workspace textarea:focus-visible {
-  outline: 3px solid #b69ae9;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -90,7 +90,7 @@
 .finance-workspace .fin-customer-picker {
   margin: 16px 0 24px;
   padding: 18px;
-  border: 1px solid #e5dcef;
+  border: 1px solid #D9C8B4;
   border-radius: 14px;
 }
 
@@ -112,9 +112,9 @@
 }
 
 .finance-workspace button[aria-pressed="true"] {
-  border-color: #6029aa;
-  background: #efe7fa;
-  color: #54218c;
+  border-color: #4A5040;
+  background: #F0E8DA;
+  color: #4A5040;
 }
 
 .finance-workspace .fin-line {
@@ -124,7 +124,7 @@
   gap: 12px;
   margin-bottom: 16px;
   padding: 16px;
-  border: 1px solid #e5dcef;
+  border: 1px solid #D9C8B4;
   border-radius: 14px;
 }
 
@@ -151,13 +151,13 @@
 .finance-workspace .fin-table th,
 .finance-workspace .fin-table td {
   padding: 14px;
-  border-bottom: 1px solid #eee7f5;
+  border-bottom: 1px solid #F0E8DA;
   vertical-align: top;
 }
 
 .finance-workspace .fin-table th {
-  background: #faf7fd;
-  color: #675577;
+  background: #FDFAF4;
+  color: #4A5040;
   font-size: 0.82rem;
 }
 
@@ -183,9 +183,9 @@
 
 .finance-workspace .fin-summary > div {
   padding: 18px;
-  border: 1px solid #e8dff1;
+  border: 1px solid #F0E8DA;
   border-radius: 14px;
-  background: #faf7fe;
+  background: #FDFAF4;
 }
 
 .finance-workspace .fin-summary span,
@@ -195,7 +195,7 @@
 
 .finance-workspace .fin-summary span {
   margin-bottom: 8px;
-  color: #71677f;
+  color: #4A5040;
   font-size: 0.86rem;
 }
 
@@ -206,7 +206,7 @@
 
 .finance-workspace .fin-facts dt {
   margin-bottom: 5px;
-  color: #71677f;
+  color: #4A5040;
   font-size: 0.85rem;
 }
 

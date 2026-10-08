@@ -17,8 +17,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #15121E;
-  border-right: 1px solid #1F1B29;
+  background: #2A2E22;
+  border-right: 1px solid #383D2E;
 }
 
 .shell__brand {
@@ -26,7 +26,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-bottom: 1px solid #221E2D;
+  border-bottom: 1px solid #3E4334;
   min-height: var(--topbar-height);
 }
 
@@ -55,13 +55,13 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: #EDE9FE;
+  color: #F0EAD8;
   white-space: nowrap;
 }
 
 .shell__brand-business {
   font-size: 11px;
-  color: #7A7089;
+  color: #B7B09E;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -87,14 +87,14 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #5A5168;
+  color: #9A9583;
 }
 
 .shell--collapsed .shell__group-label {
   padding: 0;
   height: 1px;
   margin: var(--space-2) var(--space-3);
-  background: #221E2D;
+  background: #3E4334;
   color: transparent;
   overflow: hidden;
 }
@@ -110,7 +110,7 @@
   padding: var(--space-2) var(--space-3);
   margin: 1px 0;
   border-radius: var(--radius);
-  color: #B8AECB;
+  color: #C5BBA6;
   font-size: var(--text-body);
   font-weight: 500;
   text-decoration: none;
@@ -122,13 +122,13 @@
 }
 
 .shell__item:hover {
-  background: #1F1B29;
-  color: #EDE9FE;
+  background: #383D2E;
+  color: #F0EAD8;
 }
 
 .shell__item.is-active {
-  background: #221833;
-  color: #EDE9FE;
+  background: #454A38;
+  color: #F0EAD8;
 }
 
 .shell__item.is-active::before {
@@ -160,7 +160,7 @@
 }
 
 .shell__footer {
-  border-top: 1px solid #221E2D;
+  border-top: 1px solid #3E4334;
   padding: var(--space-2);
 }
 
@@ -171,7 +171,7 @@
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
-  color: #B8AECB;
+  color: #C5BBA6;
   font-size: var(--text-body);
   font-weight: 500;
   text-align: left;
@@ -180,8 +180,8 @@
 }
 
 .shell__user:hover {
-  background: #1F1B29;
-  color: #EDE9FE;
+  background: #383D2E;
+  color: #F0EAD8;
 }
 
 .shell__user-avatar {
@@ -190,8 +190,8 @@
   width: 26px;
   height: 26px;
   border-radius: var(--radius-sm);
-  background: #2A2238;
-  color: #C4B5FD;
+  background: #3E4334;
+  color: #C8D6B5;
   font-size: 11px;
   font-weight: 600;
   flex-shrink: 0;
@@ -207,14 +207,14 @@
 .shell__user-name {
   font-size: 12px;
   font-weight: 500;
-  color: #EDE9FE;
+  color: #F0EAD8;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .shell__user-role {
   font-size: 10px;
-  color: #5A5168;
+  color: #9A9583;
   overflow: hidden;
   text-overflow: ellipsis;
 }

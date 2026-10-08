@@ -38,10 +38,10 @@ const CONNECT_LIFE_MAX = 3000;
 const PACKET_INTERVAL_MS = 900;
 const PACKET_SPEED = 0.016;
 
-const NODE_COLOR = 'rgba(139, 92, 246, 0.55)';
-const HUB_COLOR = 'rgba(139, 92, 246, 0.85)';
-const LINK_COLOR = 'rgba(139, 92, 246, 0.32)';
-const PACKET_COLOR = 'rgba(221, 214, 254, 1)';
+const NODE_COLOR = 'rgba(122, 128, 98, 0.55)';
+const HUB_COLOR = 'rgba(122, 128, 98, 0.85)';
+const LINK_COLOR = 'rgba(122, 128, 98, 0.32)';
+const PACKET_COLOR = 'rgba(217, 200, 180, 1)';
 
 const MODULE_ANCHORS: Array<{
   id: string;
