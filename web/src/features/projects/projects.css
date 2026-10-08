@@ -1,7 +1,7 @@
 .pm {
   width: 100%;
   min-width: 0;
-  color: #251d35;
+  color: #2A2E22;
 }
 
 .pm button {
@@ -46,7 +46,7 @@
 .pm-card {
   padding: 24px;
   margin-bottom: 22px;
-  border: 1px solid #e5ddf0;
+  border: 1px solid #F0E8DA;
   border-radius: 18px;
   background: #fff;
 }
@@ -76,11 +76,11 @@
   margin-bottom: 24px;
   border-radius: 20px;
   color: white;
-  background: linear-gradient(120deg, #301342, #6029aa 65%, #8550d4);
+  background: linear-gradient(120deg, #2A2E22, #4A5040 65%, #7A8062);
 }
 
 .pm-hero .eyebrow {
-  color: #e2d0fc;
+  color: #F0E8DA;
 }
 
 .pm-stats {
@@ -95,9 +95,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 18px;
-  border: 1px solid #e9e1f1;
+  border: 1px solid #F0E8DA;
   border-radius: 14px;
-  background: #faf8fd;
+  background: #FDFAF4;
 }
 
 .pm-stat strong,
@@ -116,9 +116,9 @@
 
 .pm-filters {
   padding: 20px;
-  border: 1px solid #e6dcf2;
+  border: 1px solid #F0E8DA;
   border-radius: 16px;
-  background: #fbf9fe;
+  background: #FDFAF4;
 }
 
 .pm-filters .pm-actions {
@@ -133,9 +133,9 @@
   min-height: 44px;
   padding: 10px 12px;
   margin: 8px 0 0;
-  border: 1px solid #d6c6e9;
+  border: 1px solid #D9C8B4;
   border-radius: 9px;
-  color: #251d35;
+  color: #2A2E22;
   background: #fff;
   font: inherit;
 }
@@ -148,7 +148,7 @@
 .pm select:focus-visible,
 .pm textarea:focus-visible,
 .pm button:focus-visible {
-  outline: 3px solid #bba0ed;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -165,13 +165,13 @@
   max-height: calc(100dvh - 40px);
   overflow: auto;
   padding: 26px;
-  border: 1px solid #ded0ed;
+  border: 1px solid #D9C8B4;
   border-radius: 20px;
-  box-shadow: 0 24px 90px #21103355;
+  box-shadow: 0 24px 90px #2A2E2255;
 }
 
 .pm-dialog::backdrop {
-  background: #1c102b99;
+  background: #2A2E2299;
 }
 
 .pm-dialog h2 {
@@ -182,9 +182,9 @@
 .pm-notice {
   padding: 16px;
   margin: 16px 0;
-  border: 1px solid #e6daf5;
+  border: 1px solid #F0E8DA;
   border-radius: 12px;
-  background: #f8f3ff;
+  background: #FDFAF4;
 }
 
 .pm-picker-list {
@@ -206,7 +206,7 @@
 
 .pm-row {
   padding: 14px 0;
-  border-bottom: 1px solid #eee7f4;
+  border-bottom: 1px solid #F0E8DA;
 }
 
 .pm-row > div,
@@ -223,7 +223,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #582294;
+  color: #4A5040;
   font: inherit;
   font-weight: 700;
   text-align: left;
@@ -256,7 +256,7 @@
 }
 
 .pm-details dt {
-  color: #75677f;
+  color: #4A5040;
   font-size: 0.82rem;
 }
 
@@ -268,12 +268,12 @@
 .pm progress {
   width: 100%;
   height: 14px;
-  accent-color: #6029aa;
+  accent-color: #4A5040;
 }
 
 .pm-table-scroll {
   overflow-x: auto;
-  border: 1px solid #e4dbea;
+  border: 1px solid #D9C8B4;
   border-radius: 14px;
   background: white;
 }
@@ -287,13 +287,13 @@
 .pm-table th,
 .pm-table td {
   padding: 16px;
-  border-bottom: 1px solid #eee7f4;
+  border-bottom: 1px solid #F0E8DA;
   vertical-align: top;
 }
 
 .pm-table th {
-  background: #f7f2fc;
-  color: #65516f;
+  background: #FDFAF4;
+  color: #4A5040;
   font-size: 0.82rem;
 }
 
@@ -315,23 +315,23 @@
   flex: 0 0 285px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid #e2d7ef;
+  border: 1px solid #D9C8B4;
   border-radius: 16px;
-  background: #f0eaf7;
+  background: #F0E8DA;
 }
 
 .pm-board-column > h3 {
   margin-top: 0;
-  color: #57268b;
+  color: #4A5040;
 }
 
 .pm-task-card {
   padding: 16px;
   margin: 12px 0;
-  border: 1px solid #e5dced;
+  border: 1px solid #D9C8B4;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 3px 12px #38244a08;
+  box-shadow: 0 3px 12px #2A2E2208;
 }
 
 .pm-task-card[draggable="true"] {
@@ -361,16 +361,16 @@
 
 .pm-calendar-heading {
   padding: 10px;
-  color: #694f7d;
+  color: #4A5040;
   font-size: 0.84rem;
 }
 
 .pm-calendar-day {
   min-height: 110px;
   padding: 8px;
-  border: 1px solid #e8dfef;
+  border: 1px solid #F0E8DA;
   border-radius: 8px;
-  background: #fdfbff;
+  background: #FDFAF4;
 }
 
 .pm-calendar-task {
@@ -380,8 +380,8 @@
   margin-top: 7px;
   border: 0;
   border-radius: 7px;
-  color: #4e1f80;
-  background: #eee1fb;
+  color: #4A5040;
+  background: #F0E8DA;
   text-align: left;
   font: inherit;
   font-size: 0.78rem;
@@ -394,8 +394,8 @@
 }
 
 .pm-running > .pm-card {
-  border: 2px solid #9463cb;
-  background: #faf5ff;
+  border: 2px solid #7A8062;
+  background: #FDFAF4;
 }
 
 .pm details summary {

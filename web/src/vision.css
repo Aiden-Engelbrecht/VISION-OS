@@ -1,7 +1,7 @@
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
-  color: #251d35;
-  background: #f6f4fa;
+  color: #2A2E22;
+  background: #FDFAF4;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -38,8 +38,8 @@ a {
 .vision-app {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 10% 15%, #eae0ff 0, transparent 45%),
-    #f6f4fa;
+    radial-gradient(ellipse at 10% 15%, #F0E8DA 0, transparent 45%),
+    #FDFAF4;
 }
 
 .topbar {
@@ -49,7 +49,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid #e5dfed;
+  border-bottom: 1px solid #F0E8DA;
   background: #ffffffeb;
 }
 
@@ -69,7 +69,7 @@ a {
   height: 38px;
   color: white;
   border-radius: 12px;
-  background: linear-gradient(135deg, #421878, #783de0);
+  background: linear-gradient(135deg, #2A2E22, #7A8062);
 }
 
 .page {
@@ -82,15 +82,15 @@ a {
   width: min(100%, 500px);
   margin: 20px auto;
   padding: 38px;
-  border: 1px solid #e7e0ef;
+  border: 1px solid #F0E8DA;
   border-radius: 22px;
   background: white;
-  box-shadow: 0 18px 55px #31104f0c;
+  box-shadow: 0 18px 55px #2A2E220c;
 }
 
 .eyebrow {
   margin: 0 0 12px;
-  color: #6a3da2;
+  color: #4A5040;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.13em;
@@ -115,7 +115,7 @@ p {
 }
 
 .muted {
-  color: #71677f;
+  color: #4A5040;
 }
 
 fieldset {
@@ -138,16 +138,16 @@ input {
   min-height: 46px;
   margin: 0 0 20px;
   padding: 11px 13px;
-  border: 1px solid #d9d0e4;
+  border: 1px solid #D9C8B4;
   border-radius: 10px;
   background: #fdfcfe;
-  color: #251d35;
+  color: #2A2E22;
 }
 
 input:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #b69ae9;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -162,18 +162,18 @@ a:focus-visible {
 .primary {
   width: 100%;
   border: 0;
-  background: #6029aa;
+  background: #4A5040;
   color: white;
 }
 
 .primary:hover:not(:disabled) {
-  background: #4f208e;
+  background: #4A5040;
 }
 
 .secondary {
-  border: 1px solid #d9d0e4;
+  border: 1px solid #D9C8B4;
   background: white;
-  color: #53238e;
+  color: #4A5040;
 }
 
 .text-button {
@@ -182,7 +182,7 @@ a:focus-visible {
   padding: 8px;
   border: 0;
   background: transparent;
-  color: #6029aa;
+  color: #4A5040;
   font-size: 0.88rem;
 }
 
@@ -211,22 +211,22 @@ a:focus-visible {
   padding: 40px;
   margin-bottom: 24px;
   border-radius: 22px;
-  background: linear-gradient(115deg, #35174d, #6225ae 65%, #824ed0);
+  background: linear-gradient(115deg, #2A2E22, #4A5040 65%, #7A8062);
   color: white;
 }
 
 .welcome-banner .eyebrow {
-  color: #d8c4f4;
+  color: #D9C8B4;
 }
 
 .welcome-banner p:last-child {
   margin-bottom: 0;
-  color: #eee3ff;
+  color: #F0E8DA;
 }
 
 .info-card {
   padding: 28px;
-  border: 1px solid #e7e0ef;
+  border: 1px solid #F0E8DA;
   border-radius: 18px;
   background: white;
 }
@@ -235,8 +235,8 @@ a:focus-visible {
   display: inline-block;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #efe7fa;
-  color: #5a278e;
+  background: #F0E8DA;
+  color: #4A5040;
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -268,7 +268,7 @@ a:focus-visible {
   gap: 8px;
   margin-bottom: 28px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e4dced;
+  border-bottom: 1px solid #D9C8B4;
 }
 
 .nav-button {
@@ -276,18 +276,18 @@ a:focus-visible {
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: #655771;
+  color: #4A5040;
   font-weight: 600;
 }
 
 .nav-button:hover {
-  background: #eee7f6;
+  background: #F0E8DA;
 }
 
 .nav-button.selected {
-  border-color: #ded0f0;
-  background: #eaddfa;
-  color: #54218c;
+  border-color: #D9C8B4;
+  background: #F0E8DA;
+  color: #4A5040;
 }
 
 .users-heading {
@@ -308,7 +308,7 @@ a:focus-visible {
 
 .users-card {
   overflow: hidden;
-  border: 1px solid #e7e0ef;
+  border: 1px solid #F0E8DA;
   border-radius: 18px;
   background: white;
 }
@@ -319,28 +319,28 @@ a:focus-visible {
   justify-content: flex-end;
   gap: 12px;
   padding: 18px 24px;
-  border-bottom: 1px solid #eee8f3;
+  border-bottom: 1px solid #F0E8DA;
 }
 
 .users-toolbar label {
   margin: 0;
-  color: #71677f;
+  color: #4A5040;
   font-weight: 400;
 }
 
 .users-toolbar select {
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid #d9d0e4;
+  border: 1px solid #D9C8B4;
   border-radius: 8px;
   background: white;
-  color: #251d35;
+  color: #2A2E22;
   font: inherit;
 }
 
 .users-toolbar select:focus-visible,
 .users-table-scroll:focus-visible {
-  outline: 3px solid #b69ae9;
+  outline: 3px solid #A8B08C;
   outline-offset: 3px;
 }
 
@@ -356,21 +356,21 @@ a:focus-visible {
 
 .users-table th {
   padding: 16px 24px;
-  background: #faf8fc;
-  color: #6e607c;
+  background: #FDFAF4;
+  color: #4A5040;
   font-size: 0.78rem;
   font-weight: 600;
 }
 
 .users-table td {
   padding: 20px 24px;
-  border-top: 1px solid #eee8f3;
+  border-top: 1px solid #F0E8DA;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
 
 .users-table tbody tr:hover {
-  background: #fcfaff;
+  background: #FDFAF4;
 }
 
 .member-status {
@@ -388,8 +388,8 @@ a:focus-visible {
 }
 
 .member-status.inactive {
-  background: #f0edf3;
-  color: #685b76;
+  background: #F0E8DA;
+  color: #4A5040;
 }
 
 .users-pagination {
@@ -398,7 +398,7 @@ a:focus-visible {
   align-items: center;
   gap: 16px;
   padding: 18px 24px;
-  border-top: 1px solid #eee8f3;
+  border-top: 1px solid #F0E8DA;
 }
 
 .users-pagination p {

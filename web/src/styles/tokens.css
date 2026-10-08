@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────────
    VISION-OS Design Tokens
-   Design language: "Cape Ledger"
+   Design language: "Cape Ledger — Olive Garden"
    Modern accounting-grade UI for South African professional firms.
    ───────────────────────────────────────────────────────────────── */
 
@@ -24,30 +24,30 @@
   --text-small:     0.8125rem; /* 13px  helper text              */
   --text-label:     0.6875rem; /* 11px  uppercase field labels   */
 
-  --leading-display:  1.15;
-  --leading-hero:     1.1;
-  --leading-title:    1.3;
-  --leading-body:     1.5;
+  --leading-display: 1.15;
+  --leading-hero:    1.1;
+  --leading-title:   1.3;
+  --leading-body:    1.5;
 
   --tracking-display: -0.02em;
   --tracking-hero:    -0.02em;
   --tracking-title:   -0.01em;
   --tracking-label:    0.06em;
 
-  --weight-regular:   400;
-  --weight-medium:    500;
-  --weight-semibold:  600;
+  --weight-regular:  400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
 
   /* ── Spacing (4px grid) ─────────────────────────────────────── */
-  --space-1:   0.25rem;
-  --space-2:   0.5rem;
-  --space-3:   0.75rem;
-  --space-4:   1rem;
-  --space-5:   1.25rem;
-  --space-6:   1.5rem;
-  --space-8:   2rem;
-  --space-10:  2.5rem;
-  --space-12:  3rem;
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
 
   /* ── Radius ─────────────────────────────────────────────────── */
   --radius-sm:   4px;
@@ -57,80 +57,85 @@
   --radius-full: 9999px;
 
   /* ── Layout ─────────────────────────────────────────────────── */
-  --sidebar-width:           248px;
-  --sidebar-width-collapsed:  60px;
-  --topbar-height:            56px;
-  --content-max:            1400px;
+  --sidebar-width:            248px;
+  --sidebar-width-collapsed:   60px;
+  --topbar-height:             56px;
+  --content-max:             1400px;
 
   --auth-left-width:  55%;
   --auth-right-width: 45%;
 
   /* ── Neutrals ───────────────────────────────────────────────── */
-  --bg:              #F7F7F8;
-  --surface:         #FFFFFF;
-  --surface-2:       #FAFAFB;
-  --surface-3:       #F1F1F3;
-  --surface-inverse: #18181B;
+  --bg:              #F5EFE4;
+  --surface:         #FDFAF4;
+  --surface-2:       #F0E8DA;
+  --surface-3:       #E4D9C5;
+  --surface-inverse: #0F2E22;
 
-  --border:        #E4E4E7;
-  --border-strong: #D4D4D8;
+  --border:        #D9C8B4;
+  --border-strong: #B8A88E;
 
-  --text:            #18181B;
-  --text-secondary:  #52525B;
-  --text-tertiary:   #A1A1AA;
-  --text-disabled:   #D4D4D8;
-  --text-inverse:    #FAFAFA;
+  --text:           #0F2E22;
+  --text-secondary: #4A5040;
+  --text-tertiary:  #706B59;
+  --text-disabled:  #C5BBA6;
+  --text-inverse:   #F5EFE4;
 
-  /* ── Accent (deep plum) ─────────────────────────────────────── */
-  --accent:          #6D28D9;
-  --accent-hover:    #5B21B6;
-  --accent-active:   #4C1D95;
-  --accent-subtle:   #F5F3FF;
-  --accent-border:   #DDD6FE;
-  --accent-fg:       #FFFFFF;
+  /* ── Accent (olive) ─────────────────────────────────────────── */
+  --accent:        #636952;
+  --accent-hover:  #4A5040;
+  --accent-active: #2A2E22;
+  --accent-subtle: #E8EDD8;
+  --accent-border: #A8B08C;
+  --accent-fg:     #FFFFFF;
 
   /* ── Semantic ───────────────────────────────────────────────── */
-  --success:         #15803D;
-  --success-bg:      #F0FDF4;
-  --success-border:  #BBF7D0;
+  --success:        #4F7A3F;
+  --success-bg:     #EAF0E2;
+  --success-border: #C8D6B5;
 
-  --warning:         #B45309;
-  --warning-bg:      #FFFBEB;
-  --warning-border:  #FDE68A;
+  --warning:        #855A23;
+  --warning-bg:     #F7EEDC;
+  --warning-border: #E0C58F;
 
-  --danger:          #B91C1C;
-  --danger-bg:       #FEF2F2;
-  --danger-border:   #FECACA;
+  --danger:        #A6453A;
+  --danger-bg:     #F7E6E1;
+  --danger-border: #DFB6AA;
 
-  --info:            #0369A1;
-  --info-bg:         #F0F9FF;
-  --info-border:     #BAE6FD;
+  --info:        #4E6F7A;
+  --info-bg:     #E7EEF0;
+  --info-border: #B7C9CD;
 
   /* ── Data visualisation ─────────────────────────────────────── */
-  --viz-1: #6D28D9;
-  --viz-2: #0EA5E9;
-  --viz-3: #10B981;
-  --viz-4: #F59E0B;
-  --viz-5: #EF4444;
+  --viz-1: #7A8062;
+  --viz-2: #4E7A8C;
+  --viz-3: #6B8A3E;
+  --viz-4: #B58A3F;
+  --viz-5: #A6453A;
 
   /* ── Elevation ──────────────────────────────────────────────── */
   --shadow-sm:
-    0 1px 2px 0 rgb(24 24 27 / 0.05);
+    0 1px 2px 0 rgb(42 46 34 / 0.05);
+
   --shadow:
-    0 1px 3px 0 rgb(24 24 27 / 0.08),
-    0 1px 2px -1px rgb(24 24 27 / 0.06);
+    0 1px 3px 0 rgb(42 46 34 / 0.08),
+    0 1px 2px -1px rgb(42 46 34 / 0.06);
+
   --shadow-md:
-    0 4px 6px -1px rgb(24 24 27 / 0.08),
-    0 2px 4px -2px rgb(24 24 27 / 0.06);
+    0 4px 6px -1px rgb(42 46 34 / 0.08),
+    0 2px 4px -2px rgb(42 46 34 / 0.06);
+
   --shadow-lg:
-    0 10px 15px -3px rgb(24 24 27 / 0.08),
-    0 4px 6px -4px rgb(24 24 27 / 0.05);
+    0 10px 15px -3px rgb(42 46 34 / 0.08),
+    0 4px 6px -4px rgb(42 46 34 / 0.05);
+
   --shadow-overlay:
-    0 20px 25px -5px rgb(24 24 27 / 0.12),
-    0 8px 10px -6px rgb(24 24 27 / 0.08);
+    0 20px 25px -5px rgb(42 46 34 / 0.12),
+    0 8px 10px -6px rgb(42 46 34 / 0.08);
 
   /* ── Motion ─────────────────────────────────────────────────── */
-  --ease:          cubic-bezier(0.2, 0, 0, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
   --duration-fast: 120ms;
   --duration:      180ms;
   --duration-slow: 240ms;
@@ -141,10 +146,10 @@
     0 0 0 4px var(--accent-border);
 
   /* ── Z-index ────────────────────────────────────────────────── */
-  --z-sidebar:   30;
-  --z-topbar:    40;
-  --z-dropdown:  50;
-  --z-drawer:    60;
-  --z-modal:     70;
-  --z-toast:     80;
+  --z-sidebar:  30;
+  --z-topbar:   40;
+  --z-dropdown: 50;
+  --z-drawer:   60;
+  --z-modal:    70;
+  --z-toast:    80;
 }
