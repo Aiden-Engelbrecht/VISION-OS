@@ -4,7 +4,13 @@
   gap: var(--space-8);
   padding: var(--space-6) var(--space-8);
   border-radius: var(--radius-xl);
-  background: linear-gradient(115deg, #2A2E22 0%, #4A5040 55%, #636952 100%);
+  background:
+    linear-gradient(
+      115deg,
+      #0F2E22 0%,
+      #4A5040 55%,
+      #636952 100%
+    );
   color: #FFFFFF;
   align-items: center;
 }

@@ -92,7 +92,7 @@ export function NerveDiagram({
       >
         <g
           className="nerve-diagram__guides"
-          stroke="#D9C8B4"
+          stroke="#A8C4B4"
           strokeWidth="0.6"
           fill="none"
           opacity="0.35"
@@ -102,7 +102,7 @@ export function NerveDiagram({
           <circle cx={C} cy={C} r="30" />
         </g>
 
-        <g stroke="#7A8062" strokeWidth="0.8" fill="none">
+        <g stroke="#2F6B4F" strokeWidth="0.8" fill="none">
           {nodes.map((node, index) => {
             const point = polar(C, C, node.radius, node.angle);
             const isActive = active === node.id;
@@ -138,7 +138,7 @@ export function NerveDiagram({
               <circle
                 key={`packet-${node.id}`}
                 r="2"
-                fill="#F0EAD8"
+                fill="#E5F0E8"
                 className="nerve-diagram__packet"
                 style={{
                   offsetPath: `path("M ${C} ${C} L ${point.x} ${point.y}")`,
@@ -172,7 +172,7 @@ export function NerveDiagram({
                   cx={point.x}
                   cy={point.y}
                   r={isActive ? 12 : isHovered ? 9 : 0}
-                  fill="#7A8062"
+                  fill="#2F6B4F"
                   className="nerve-diagram__halo nerve-diagram__node-halo"
                   style={{
                     animationDelay: ignite
@@ -186,8 +186,8 @@ export function NerveDiagram({
                   cx={point.x}
                   cy={point.y}
                   r={radius}
-                  fill={node.accent ? '#7A8062' : '#C8D6B5'}
-                  stroke="#E8EDD8"
+                  fill={node.accent ? '#2F6B4F' : '#A8C4B4'}
+                  stroke="#E4EFEA"
                   className={
                     'nerve-diagram__node' +
                     (isActive ? ' is-active' : '')
@@ -223,7 +223,7 @@ export function NerveDiagram({
             cy={C}
             r="1"
             fill="none"
-            stroke="#D9C8B4"
+            stroke="#A8C4B4"
             strokeWidth="0.8"
             className="nerve-diagram__ignition"
           />

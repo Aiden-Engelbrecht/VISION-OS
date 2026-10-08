@@ -145,10 +145,10 @@ export default function SplashScreen({
   };
 
   const fillFor = (kind: Anchor['kind']) => {
-    if (kind === 'pupil')  return '#D9C8B4';
-    if (kind === 'corner') return '#C8D6B5';
-    if (kind === 'iris')   return '#A8B08C';
-    return '#C8D6B5';
+    if (kind === 'pupil')  return '#E5F0E8';
+    if (kind === 'corner') return '#A8C4B4';
+    if (kind === 'iris')   return '#A8CDBC';
+    return '#A8C4B4';
   };
 
   const showEye =
@@ -198,16 +198,16 @@ export default function SplashScreen({
           </filter>
 
           <radialGradient id="iris-wash">
-            <stop offset="0%"   stopColor="#7A8062" stopOpacity="0.14" />
-            <stop offset="65%"  stopColor="#636952" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#636952" stopOpacity="0" />
+            <stop offset="0%"   stopColor="#2F6B4F" stopOpacity="0.14" />
+            <stop offset="65%"  stopColor="#0F2E22" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="#0F2E22" stopOpacity="0" />
           </radialGradient>
         </defs>
 
         {/* ── Corner brackets (HUD frame) ──────────────────────── */}
         <g
           className="splash__frame"
-          stroke="#636952"
+          stroke="#0F2E22"
           strokeWidth="0.22"
           strokeLinecap="square"
           fill="none"
@@ -235,7 +235,7 @@ export default function SplashScreen({
             cy="50"
             r="9"
             fill="none"
-            stroke="#A8B08C"
+            stroke="#A8CDBC"
             strokeWidth="0.22"
             strokeDasharray="0.8 0.9"
             className="splash__iris-ring splash__iris-ring--outer"
@@ -247,7 +247,7 @@ export default function SplashScreen({
             cy="50"
             r="6"
             fill="none"
-            stroke="#A8B08C"
+            stroke="#A8CDBC"
             strokeWidth="0.2"
             className="splash__iris-ring splash__iris-ring--mid"
           />
@@ -258,7 +258,7 @@ export default function SplashScreen({
             cy="50"
             r="3.8"
             fill="none"
-            stroke="#C8D6B5"
+            stroke="#A8C4B4"
             strokeWidth="0.16"
             className="splash__iris-ring splash__iris-ring--inner"
           />
@@ -272,7 +272,7 @@ export default function SplashScreen({
                   y1={f.y1}
                   x2={f.x2}
                   y2={f.y2}
-                  stroke="#7A8062"
+                  stroke="#2F6B4F"
                   strokeWidth="0.11"
                   strokeLinecap="round"
                   pathLength={1}
@@ -284,7 +284,7 @@ export default function SplashScreen({
                   cx={f.dx}
                   cy={f.dy}
                   r="0.32"
-                  fill="#7A8062"
+                  fill="#2F6B4F"
                   className="splash__fibre-dot"
                   style={{ animationDelay: `${f.id * 28 + 220}ms` }}
                 />
@@ -292,13 +292,13 @@ export default function SplashScreen({
             ))}
           </g>
 
-          {/* Pupil — deep near-black core with soft violet rim */}
+          {/* Pupil — deep green core with a soft forest rim */}
           <circle
             cx="50"
             cy="50"
             r="2.4"
             fill="none"
-            stroke="#7A8062"
+            stroke="#2F6B4F"
             strokeWidth="0.4"
             opacity="0.55"
             filter="url(#pupil-rim)"
@@ -308,7 +308,7 @@ export default function SplashScreen({
             cx="50"
             cy="50"
             r="1.9"
-            fill="#20241B"
+            fill="#071C14"
             className="splash__pupil"
           />
 
@@ -317,7 +317,7 @@ export default function SplashScreen({
             cx="49.35"
             cy="49.35"
             r="0.42"
-            fill="#F0EAD8"
+            fill="#E5F0E8"
             opacity="0.9"
             className="splash__catch-light"
           />
@@ -326,7 +326,7 @@ export default function SplashScreen({
         {/* ── Perimeter outline ────────────────────────────────── */}
         <g
           className="splash__outline"
-          stroke="#C8D6B5"
+          stroke="#A8C4B4"
           strokeWidth="0.26"
           strokeLinecap="round"
           fill="none"
@@ -349,7 +349,7 @@ export default function SplashScreen({
         {/* ── Pupil spokes ─────────────────────────────────────── */}
         <g
           className="splash__spokes"
-          stroke="#7A8062"
+          stroke="#2F6B4F"
           strokeWidth="0.13"
           strokeLinecap="round"
           fill="none"
@@ -395,7 +395,7 @@ export default function SplashScreen({
             y="0"
             width="100"
             height="0.35"
-            fill="#A8B08C"
+            fill="#A8CDBC"
             opacity="0.35"
             className="splash__scan"
           />

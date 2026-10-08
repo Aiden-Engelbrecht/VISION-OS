@@ -17,16 +17,18 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #2A2E22;
-  border-right: 1px solid #383D2E;
+  background: var(--surface-inverse);
+  border-right: 1px solid #163A2B;
 }
+
+/* ── Brand ───────────────────────────────────────────────────── */
 
 .shell__brand {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-bottom: 1px solid #3E4334;
+  border-bottom: 1px solid #1A4030;
   min-height: var(--topbar-height);
 }
 
@@ -36,12 +38,17 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius);
-  background: var(--accent);
-  color: #FFFFFF;
+  background: #2F6B4F;
+  color: #E5F0E8;
   font-family: var(--font-serif);
   font-size: 16px;
   font-weight: 500;
   flex-shrink: 0;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.shell__brand-mark:hover {
+  background: #35794F;
 }
 
 .shell__brand-text {
@@ -55,13 +62,13 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: #F0EAD8;
+  color: #F5EFE4;
   white-space: nowrap;
 }
 
 .shell__brand-business {
   font-size: 11px;
-  color: #B7B09E;
+  color: #7A9E8E;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -71,11 +78,34 @@
   display: none;
 }
 
+/* ── Navigation container ────────────────────────────────────── */
+
 .shell__nav {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-3) var(--space-2);
+  scrollbar-width: thin;
+  scrollbar-color: #1A4030 transparent;
 }
+
+.shell__nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.shell__nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shell__nav::-webkit-scrollbar-thumb {
+  background-color: #1A4030;
+  border-radius: 2px;
+}
+
+.shell__nav::-webkit-scrollbar-thumb:hover {
+  background-color: #214A38;
+}
+
+/* ── Navigation groups ───────────────────────────────────────── */
 
 .shell__group {
   margin-bottom: var(--space-3);
@@ -84,20 +114,22 @@
 .shell__group-label {
   padding: var(--space-2) var(--space-3);
   font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #9A9583;
+  color: #A8B08C;
 }
 
 .shell--collapsed .shell__group-label {
   padding: 0;
   height: 1px;
   margin: var(--space-2) var(--space-3);
-  background: #3E4334;
+  background: #1A4030;
   color: transparent;
   overflow: hidden;
 }
+
+/* ── Navigation items ────────────────────────────────────────── */
 
 .shell__item-wrap {
   position: relative;
@@ -110,7 +142,7 @@
   padding: var(--space-2) var(--space-3);
   margin: 1px 0;
   border-radius: var(--radius);
-  color: #C5BBA6;
+  color: #E5F0E8;
   font-size: var(--text-body);
   font-weight: 500;
   text-decoration: none;
@@ -122,13 +154,14 @@
 }
 
 .shell__item:hover {
-  background: #383D2E;
-  color: #F0EAD8;
+  background: #1A4030;
+  color: #FFFFFF;
 }
 
 .shell__item.is-active {
-  background: #454A38;
-  color: #F0EAD8;
+  background: #214A38;
+  color: #FFFFFF;
+  font-weight: 600;
 }
 
 .shell__item.is-active::before {
@@ -137,10 +170,10 @@
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 2px;
-  height: 20px;
-  background: var(--accent);
-  border-radius: 0 2px 2px 0;
+  width: 3px;
+  height: 22px;
+  background: #A8B08C;
+  border-radius: 0 3px 3px 0;
 }
 
 .shell__item-label {
@@ -159,9 +192,14 @@
   display: none;
 }
 
+/* ── Footer and user card ────────────────────────────────────── */
+
 .shell__footer {
-  border-top: 1px solid #3E4334;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: var(--space-2);
+  border-top: 1px solid #1A4030;
 }
 
 .shell__user {
@@ -169,9 +207,10 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius);
-  color: #C5BBA6;
+  background: #163A2B;
+  color: #E5F0E8;
   font-size: var(--text-body);
   font-weight: 500;
   text-align: left;
@@ -180,20 +219,20 @@
 }
 
 .shell__user:hover {
-  background: #383D2E;
-  color: #F0EAD8;
+  background: #1F4A36;
 }
 
 .shell__user-avatar {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-sm);
-  background: #3E4334;
-  color: #C8D6B5;
+  background: #2F6B4F;
+  color: #E5F0E8;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   flex-shrink: 0;
 }
 
@@ -206,15 +245,15 @@
 
 .shell__user-name {
   font-size: 12px;
-  font-weight: 500;
-  color: #F0EAD8;
+  font-weight: 600;
+  color: #F5EFE4;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .shell__user-role {
   font-size: 10px;
-  color: #9A9583;
+  color: #A8C4B4;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -227,6 +266,8 @@
 .shell--collapsed .shell__user-text {
   display: none;
 }
+
+/* ── Main column ─────────────────────────────────────────────── */
 
 .shell__main {
   display: flex;
@@ -265,7 +306,9 @@
   border-radius: var(--radius);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
   flex-shrink: 0;
 }
 
@@ -285,14 +328,16 @@
   margin: 0 auto;
 }
 
+/* ── Breadcrumbs ─────────────────────────────────────────────── */
+
 .breadcrumbs {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: var(--text-small);
-  color: var(--text-secondary);
   min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .breadcrumbs__item {
@@ -319,12 +364,14 @@
 }
 
 .breadcrumbs__current {
+  overflow: hidden;
   color: var(--text);
   font-weight: var(--weight-medium);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ── Responsive layout ───────────────────────────────────────── */
 
 @media (max-width: 900px) {
   .shell {
@@ -354,6 +401,8 @@
     padding: 0 var(--space-3);
   }
 }
+
+/* ── User menu ───────────────────────────────────────────────── */
 
 .user-menu {
   position: relative;
