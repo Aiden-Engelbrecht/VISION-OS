@@ -3,6 +3,7 @@ import {
   useState,
   type SubmitEventHandler,
 } from 'react';
+
 import {
   auditEntities,
   auditEntityLabels,
@@ -15,18 +16,47 @@ import {
   type AuditOperation,
   type AuditResponse,
 } from '../../lib/auditApi';
-import './compliance.css';
 
-const operationLabels: Record<AuditOperation, string> = {
+import './audit.css';
+
+const operationLabels: Record<
+  AuditOperation,
+  string
+> = {
   CREATE: 'Created',
   UPDATE: 'Updated',
   DELETE: 'Deleted',
 };
 
 type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'error'; message: string }
-  | { kind: 'ready'; data: AuditResponse };
+  | {
+      kind: 'loading';
+    }
+  | {
+      kind: 'error';
+      message: string;
+    }
+  | {
+      kind: 'ready';
+      data: AuditResponse;
+    };
+
+function formatAuditTime(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat('en-ZA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).format(date);
+}
 
 function AuditResults({
   businessId,
@@ -39,17 +69,25 @@ function AuditResults({
   onRetry: () => void;
   onPage: (offset: number) => void;
 }) {
-  const [state, setState] = useState<LoadState>({
-    kind: 'loading',
-  });
+  const [state, setState] =
+    useState<LoadState>({
+      kind: 'loading',
+    });
 
   useEffect(() => {
     const controller = new AbortController();
 
-    getAuditEvents(query, businessId, controller.signal)
+    getAuditEvents(
+      query,
+      businessId,
+      controller.signal,
+    )
       .then((data) => {
         if (!controller.signal.aborted) {
-          setState({ kind: 'ready', data });
+          setState({
+            kind: 'ready',
+            data,
+          });
         }
       })
       .catch((error: unknown) => {
@@ -64,12 +102,17 @@ function AuditResults({
         }
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [businessId, query]);
 
   if (state.kind === 'loading') {
     return (
-      <section className="co-panel" role="status">
+      <section
+        className="co-panel audit-loading"
+        role="status"
+      >
         Loading audit events…
       </section>
     );
@@ -78,24 +121,41 @@ function AuditResults({
   if (state.kind === 'error') {
     return (
       <section className="co-panel">
-        <p className="co-error" role="alert">
+        <p
+          className="co-error"
+          role="alert"
+        >
           {state.message}
         </p>
-        <button type="button" onClick={onRetry}>
-          Try again
-        </button>
+
+        <div className="co-actions co-actions--spaced">
+          <button
+            type="button"
+            onClick={onRetry}
+          >
+            Try again
+          </button>
+        </div>
       </section>
     );
   }
 
-  const { events, pagination } = state.data;
-  const { limit, offset, total } = pagination;
+  const { events, pagination } =
+    state.data;
+
+  const { limit, offset, total } =
+    pagination;
 
   return (
     <section className="co-panel">
       <div className="co-toolbar">
-        <h2>Events ({total})</h2>
-        <span className="co-assessment-help">Newest first</span>
+        <h2>Events</h2>
+
+        <div className="audit-results-summary">
+          <span>{total} recorded</span>
+          <span aria-hidden="true">·</span>
+          <span>Newest first</span>
+        </div>
       </div>
 
       {events.length === 0 ? (
@@ -105,6 +165,7 @@ function AuditResults({
               ? 'No events on this page'
               : 'No matching audit events'}
           </h3>
+
           <p>
             {offset > 0
               ? 'Return to an earlier page or refresh the results.'
@@ -120,7 +181,8 @@ function AuditResults({
         >
           <table className="audit-table">
             <caption className="co-sr-only">
-              Business audit events, newest first
+              Business audit events, newest
+              first
             </caption>
 
             <thead>
@@ -134,33 +196,50 @@ function AuditResults({
             </thead>
 
             <tbody>
-              {events.map((event) => (
-                <tr key={event.audit_log_id}>
+              {events.map((auditEvent) => (
+                <tr
+                  key={auditEvent.audit_log_id}
+                >
                   <td>
-                    <time dateTime={event.action_date}>
-                      {new Date(event.action_date).toLocaleString()}
+                    <time
+                      className="audit-time"
+                      dateTime={
+                        auditEvent.action_date
+                      }
+                    >
+                      {formatAuditTime(
+                        auditEvent.action_date,
+                      )}
                     </time>
+
                     <small className="audit-secondary">
-                      Event #{event.audit_log_id}
+                      Event #
+                      {auditEvent.audit_log_id}
                     </small>
                   </td>
 
                   <td>
-                    {event.user_id === null ? (
+                    {auditEvent.user_id ===
+                    null ? (
                       <>
-                        <strong>No application identity</strong>
+                        <span className="audit-actor audit-actor--system">
+                          No application identity
+                        </span>
+
                         <small className="audit-secondary">
-                          The application cannot identify the person
-                          behind this database operation.
+                          Database operation
                         </small>
                       </>
                     ) : (
                       <>
-                        <strong>
-                          {event.actor_name || `User #${event.user_id}`}
+                        <strong className="audit-actor">
+                          {auditEvent.actor_name ||
+                            `User #${auditEvent.user_id}`}
                         </strong>
+
                         <small className="audit-secondary">
-                          User #{event.user_id}
+                          User #
+                          {auditEvent.user_id}
                         </small>
                       </>
                     )}
@@ -168,22 +247,37 @@ function AuditResults({
 
                   <td>
                     <span
-                      className={`co-badge audit-operation-${event.action.toLowerCase()}`}
+                      className={[
+                        'co-badge',
+                        `audit-operation-${auditEvent.action.toLowerCase()}`,
+                      ].join(' ')}
                     >
-                      {operationLabels[event.action]}
+                      {
+                        operationLabels[
+                          auditEvent.action
+                        ]
+                      }
                     </span>
                   </td>
 
                   <td>
-                    {auditEntityLabels[event.entity_name]}
+                    <span className="audit-record">
+                      {
+                        auditEntityLabels[
+                          auditEvent.entity_name
+                        ]
+                      }
+                    </span>
+
                     <small className="audit-secondary">
-                      Record #{event.entity_id}
+                      Record #
+                      {auditEvent.entity_id}
                     </small>
                   </td>
 
                   <td>
                     <p className="co-full-description">
-                      {event.description}
+                      {auditEvent.description}
                     </p>
                   </td>
                 </tr>
@@ -195,15 +289,26 @@ function AuditResults({
 
       <div className="co-pagination">
         <span>
-          {total === 0 || offset >= total ? 0 : offset + 1}
-          –{Math.min(offset + limit, total)} of {total}
+          {total === 0 || offset >= total
+            ? 0
+            : offset + 1}
+          –
+          {Math.min(offset + limit, total)} of{' '}
+          {total}
         </span>
 
         <div className="co-actions">
           <button
             type="button"
             disabled={offset === 0}
-            onClick={() => onPage(Math.max(0, offset - limit))}
+            onClick={() => {
+              onPage(
+                Math.max(
+                  0,
+                  offset - limit,
+                ),
+              );
+            }}
           >
             Previous
           </button>
@@ -214,7 +319,9 @@ function AuditResults({
               offset + limit >= total ||
               offset + limit > 1000000
             }
-            onClick={() => onPage(offset + limit)}
+            onClick={() => {
+              onPage(offset + limit);
+            }}
           >
             Next
           </button>
@@ -231,22 +338,40 @@ export default function AuditTrailPage({
   businessId: number;
   permissions: string[];
 }) {
-  const [draft, setDraft] = useState<AuditFilters>(emptyAuditFilters);
-  const [applied, setApplied] = useState<AuditFilters>(emptyAuditFilters);
-  const [offset, setOffset] = useState(0);
-  const [revision, setRevision] = useState(0);
-  const [filterError, setFilterError] = useState('');
+  const [draft, setDraft] =
+    useState<AuditFilters>(
+      emptyAuditFilters,
+    );
 
-  const canRead = permissions.includes('audit.read');
+  const [applied, setApplied] =
+    useState<AuditFilters>(
+      emptyAuditFilters,
+    );
 
-  const applyFilters: SubmitEventHandler<HTMLFormElement> = (event) => {
+  const [offset, setOffset] =
+    useState(0);
+
+  const [revision, setRevision] =
+    useState(0);
+
+  const [filterError, setFilterError] =
+    useState('');
+
+  const canRead =
+    permissions.includes('audit.read');
+
+  const applyFilters: SubmitEventHandler<
+    HTMLFormElement
+  > = (event) => {
     event.preventDefault();
 
     const rawId = draft.entityId.trim();
 
     if (rawId) {
       if (!draft.entityName) {
-        setFilterError('Select a record type before entering a record ID.');
+        setFilterError(
+          'Select a record type before entering a record ID.',
+        );
         return;
       }
 
@@ -258,18 +383,27 @@ export default function AuditTrailPage({
         id < 1 ||
         id > 2147483647
       ) {
-        setFilterError('Record ID must be a whole number between 1 and 2147483647.');
+        setFilterError(
+          'Record ID must be a whole number between 1 and 2147483647.',
+        );
         return;
       }
     }
 
     setFilterError('');
+
     setApplied({
       ...draft,
-      entityId: rawId ? String(Number(rawId)) : '',
+      entityId: rawId
+        ? String(Number(rawId))
+        : '',
     });
+
     setOffset(0);
-    setRevision((value) => value + 1);
+
+    setRevision(
+      (current) => current + 1,
+    );
   };
 
   function clearFilters() {
@@ -277,132 +411,181 @@ export default function AuditTrailPage({
     setApplied(emptyAuditFilters);
     setFilterError('');
     setOffset(0);
-    setRevision((value) => value + 1);
+
+    setRevision(
+      (current) => current + 1,
+    );
   }
 
   function refresh() {
     setOffset(0);
-    setRevision((value) => value + 1);
+
+    setRevision(
+      (current) => current + 1,
+    );
   }
 
-  const query = auditQuery(applied, offset);
+  const query = auditQuery(
+    applied,
+    offset,
+  );
 
   if (!canRead) {
     return (
       <section className="co-page">
-        <p className="co-error" role="alert">
-          You do not have permission to view the audit trail.
+        <p
+          className="co-error"
+          role="alert"
+        >
+          You do not have permission to view the
+          audit trail.
         </p>
       </section>
     );
   }
 
   return (
-    <section className="co-page" aria-label="Audit trail">
+    <section
+      className="co-page"
+      aria-label="Audit trail"
+    >
       <header className="co-header">
         <div>
-          <span className="co-eyebrow">THE NERVE / GOVERNANCE</span>
+          <span className="co-eyebrow">
+            The Nerve / Governance
+          </span>
+
           <h1>Audit trail</h1>
+
           <p>
-            Review recorded changes to frameworks, requirements,
-            assessments, and corrective actions.
+            Review recorded changes to
+            frameworks, requirements,
+            assessments, and corrective
+            actions.
           </p>
         </div>
 
-        <button type="button" onClick={refresh}>
+        <button
+          type="button"
+          onClick={refresh}
+        >
           Refresh events
         </button>
       </header>
 
       <section className="co-panel">
-        <h2>Filter events</h2>
+        <div className="co-toolbar">
+          <div>
+            <h2>Filter events</h2>
+
+            <p className="audit-filter-description">
+              Narrow the trail by record or
+              operation.
+            </p>
+          </div>
+        </div>
 
         <form onSubmit={applyFilters}>
-          <div className="co-fields audit-filters">
-            <label>
-              Record type
-              <select
-                value={draft.entityName}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    entityName: event.target.value as AuditEntity | '',
-                    entityId: '',
-                  }))
-                }
-              >
-                <option value="">All record types</option>
-                {auditEntities.map((entity) => (
-                  <option key={entity} value={entity}>
-                    {auditEntityLabels[entity]}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="audit-filters">
+            <select
+              value={draft.entityName}
+              aria-label="Record type"
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  entityName: event.target.value as AuditEntity | '',
+                  entityId: '',
+                }))
+              }
+            >
+              <option value="">Record type</option>
+              {auditEntities.map((entity) => (
+                <option key={entity} value={entity}>
+                  {auditEntityLabels[entity]}
+                </option>
+              ))}
+            </select>
 
-            <label>
-              Record ID
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={10}
-                disabled={!draft.entityName}
-                value={draft.entityId}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    entityId: event.target.value,
-                  }))
-                }
-                placeholder={
-                  draft.entityName ? 'Optional record ID' : 'Select a type first'
-                }
-              />
-            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={10}
+              disabled={!draft.entityName}
+              value={draft.entityId}
+              aria-label="Record ID"
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  entityId: event.target.value,
+                }))
+              }
+              placeholder={
+                draft.entityName ? 'Record ID' : 'Select type first'
+              }
+            />
 
-            <label>
-              Operation
-              <select
-                value={draft.action}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    action: event.target.value as AuditOperation | '',
-                  }))
-                }
-              >
-                <option value="">All operations</option>
-                {auditOperations.map((operation) => (
-                  <option key={operation} value={operation}>
-                    {operationLabels[operation]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+            <select
+              value={draft.action}
+              aria-label="Operation"
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  action: event.target.value as AuditOperation | '',
+                }))
+              }
+            >
+              <option value="">Operation</option>
+              {auditOperations.map((operation) => (
+                <option key={operation} value={operation}>
+                  {operationLabels[operation]}
+                </option>
+              ))}
+            </select>
 
-          <div className="co-actions audit-filter-buttons">
-            <button type="submit" className="co-primary">
-              Apply filters
+            <button
+              type="submit"
+              className="audit-filters__apply"
+            >
+              Apply
             </button>
-            <button type="button" onClick={clearFilters}>
-              Clear filters
+
+            <button
+              type="button"
+              className="audit-filters__clear"
+              onClick={clearFilters}
+            >
+              Clear
             </button>
           </div>
 
           {filterError && (
-            <p className="co-error" role="alert">{filterError}</p>
+            <p
+              className="co-error audit-filter-error"
+              role="alert"
+            >
+              {filterError}
+            </p>
           )}
         </form>
 
         <p className="co-assessment-help">
-          Applied: {applied.entityName
-            ? auditEntityLabels[applied.entityName]
+          Applied:{' '}
+          {applied.entityName
+            ? auditEntityLabels[
+                applied.entityName
+              ]
             : 'All record types'}
-          {applied.entityId ? ` #${applied.entityId}` : ''}
+
+          {applied.entityId
+            ? ` #${applied.entityId}`
+            : ''}
+
           {' · '}
+
           {applied.action
-            ? operationLabels[applied.action]
+            ? operationLabels[
+                applied.action
+              ]
             : 'All operations'}
         </p>
       </section>
@@ -415,10 +598,12 @@ export default function AuditTrailPage({
         onPage={setOffset}
       />
 
-      <p className="co-assessment-help">
-        Times use your browser’s local time zone. Actor names reflect
-        current user profiles. Events are read-only and cover changes
-        recorded since audit logging was enabled.
+      <p className="co-assessment-help audit-footnote">
+        Times use your browser’s local time
+        zone. Actor names reflect current user
+        profiles. Events are read-only and cover
+        changes recorded since audit logging was
+        enabled.
       </p>
     </section>
   );
