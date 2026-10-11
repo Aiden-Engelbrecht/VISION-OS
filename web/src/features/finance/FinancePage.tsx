@@ -398,10 +398,15 @@ function CustomerPicker({
     optionsSchema,
   );
 
+  function runSearch() {
+    setQuery(search.trim());
+    setOffset(0);
+  }
+
   return (
     <fieldset className="finance__picker">
       <legend>
-        Customer
+        Client
         <span
           className="finance__required"
           aria-hidden="true"
@@ -411,92 +416,99 @@ function CustomerPicker({
         <span className="sr-only"> required</span>
       </legend>
 
-      {value && (
+      {value ? (
         <div className="finance__picker-selected">
-          <span>
-            Selected: <strong>{value.name}</strong>
-          </span>
+          <div>
+            <span className="finance__picker-selected-label">
+              Selected client
+            </span>
+
+            <strong>{value.name}</strong>
+          </div>
 
           <Button
+            type="button"
             variant="secondary"
             size="sm"
-            onClick={() => onChange(null)}
+            onClick={() => {
+              onChange(null);
+              setSearch('');
+              setQuery('');
+              setOffset(0);
+            }}
           >
-            Clear
+            Change
           </Button>
         </div>
-      )}
-
-      <Field label="Search active customers">
-        <Input
-          value={search}
-          maxLength={200}
-          placeholder="Customer name or email"
-          onChange={(event) =>
-            setSearch(event.target.value)
-          }
-        />
-      </Field>
-
-      <Actions>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            setQuery(search.trim());
-            setOffset(0);
-          }}
-        >
-          Search
-        </Button>
-      </Actions>
-
-      <QueryNotice
-        state={result.state}
-        retry={result.reload}
-      />
-
-      {result.state.kind === 'ready' && (
+      ) : (
         <>
-          {result.state.data.customers.length === 0 ? (
-            <p className="finance__muted">
-              No active customers found.
-            </p>
-          ) : (
-            <div className="finance__picker-list">
-              {result.state.data.customers.map(
-                (customer) => (
-                  <Button
-                    key={customer.customer_id}
-                    variant={
-                      value?.id === customer.customer_id
-                        ? 'primary'
-                        : 'secondary'
-                    }
-                    size="sm"
-                    onClick={() =>
-                      onChange({
-                        id: customer.customer_id,
-                        name: customer.customer_name,
-                      })
-                    }
-                  >
-                    {customer.customer_name}
-                    {customer.email
-                      ? ` — ${customer.email}`
-                      : ''}
-                  </Button>
-                ),
-              )}
-            </div>
-          )}
+          <p className="finance__picker-description">
+            Search for and select the client receiving this invoice.
+          </p>
 
-          <Pagination
-            pagination={
-              result.state.data.pagination
-            }
-            onChange={setOffset}
-          />
+          <div className="finance__picker-search">
+            <Field label="Search active clients">
+              <Input
+                value={search}
+                maxLength={200}
+                placeholder="Client name or email"
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    runSearch();
+                  }
+                }}
+              />
+            </Field>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={runSearch}
+            >
+              Search
+            </Button>
+          </div>
+
+          <QueryNotice state={result.state} retry={result.reload} />
+
+          {result.state.kind === 'ready' && (
+            <>
+              {result.state.data.customers.length === 0 ? (
+                <p className="finance__muted">No active clients found.</p>
+              ) : (
+                <div className="finance__picker-list">
+                  {result.state.data.customers.map((customer) => (
+                    <button
+                      type="button"
+                      className="finance__picker-option"
+                      key={customer.customer_id}
+                      onClick={() =>
+                        onChange({
+                          id: customer.customer_id,
+                          name: customer.customer_name,
+                        })
+                      }
+                    >
+                      <span>{customer.customer_name}</span>
+
+                      {customer.email && <small>{customer.email}</small>}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {result.state.data.pagination.total >
+                result.state.data.pagination.limit && (
+                <Pagination
+                  pagination={result.state.data.pagination}
+                  onChange={setOffset}
+                />
+              )}
+            </>
+          )}
         </>
       )}
     </fieldset>
@@ -538,6 +550,7 @@ function InvoiceDrawer({
           ? invoice.reference_number
           : 'Create and save a new draft invoice'
       }
+      size="wide"
       onClose={onClose}
     >
       {open && (
@@ -579,7 +592,7 @@ function InvoiceForm({
           id: invoice.customer_id,
           name:
             invoice.customer_name ??
-            'Selected customer',
+            'Selected client',
         }
       : null,
   );
@@ -620,7 +633,7 @@ function InvoiceForm({
 
   function validateInvoice() {
     if (!customer) {
-      return 'Select a customer before saving the invoice.';
+      return 'Select a client before saving the invoice.';
     }
 
     const incompleteLine = lines.findIndex(
@@ -1199,11 +1212,11 @@ function CashForm({
 
                   <section className="finance__drawer-section">
                     <h3 className="finance__section-title">
-                      Customer
+                      Client
                     </h3>
 
                     <p className="finance__section-description">
-                      Linking a customer is optional for
+                      Linking a client is optional for
                       other income and expense records.
                     </p>
 
@@ -1370,7 +1383,7 @@ function TransactionActionForm({
 
       <p className="finance__drawer-intro">
         {action === 'issue'
-          ? 'Issuing freezes the invoice contents. Check the customer, dates and line items before confirming.'
+          ? 'Issuing freezes the invoice contents. Check the client, dates and line items before confirming.'
           : 'Voiding corrects an erroneous record while keeping its history. It does not send a refund. An invoice with posted payments cannot be voided.'}
       </p>
 
@@ -1531,7 +1544,7 @@ function TransactionTable({
           },
           {
             key: 'customer',
-            label: 'Customer',
+            label: 'Client',
           },
           {
             key: 'status',
@@ -1728,7 +1741,7 @@ function TransactionDetailReady({
       >
         <dl className="finance__facts">
           <div>
-            <dt>Customer</dt>
+            <dt>Client</dt>
             <dd>
               {transaction.customer_name ?? '—'}
             </dd>
@@ -2485,6 +2498,206 @@ function FinanceAudit({
   );
 }
 
+function TransactionFilters({
+  onApply,
+  onClear,
+}: {
+  onApply: (
+    filters: Record<string, string>,
+  ) => void;
+  onClear: () => void;
+}) {
+  const [expanded, setExpanded] =
+    useState(false);
+
+  return (
+    <form
+      className={
+        expanded
+          ? 'finance__transaction-filters is-expanded'
+          : 'finance__transaction-filters'
+      }
+      aria-label="Transaction filters"
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        const data = new FormData(
+          event.currentTarget,
+        );
+
+        const nextFilters: Record<
+          string,
+          string
+        > = {};
+
+        for (const name of [
+          'q',
+          'kind',
+          'status',
+          'payment_status',
+          'overdue',
+          'from_date',
+          'to_date',
+        ]) {
+          const value = financeText(data, name);
+
+          if (value) {
+            nextFilters[name] = value;
+          }
+        }
+
+        onApply(nextFilters);
+      }}
+    >
+      <div className="finance__filter-primary">
+        <label className="finance__filter-control finance__filter-control--search">
+          <span className="sr-only">
+            Search transactions
+          </span>
+
+          <Input
+            name="q"
+            maxLength={200}
+            placeholder="Search transactions"
+          />
+        </label>
+
+        <label className="finance__filter-control">
+          <span className="sr-only">
+            Transaction type
+          </span>
+
+          <Select name="kind" defaultValue="">
+            <option value="">All types</option>
+            <option value="invoice">
+              Invoices
+            </option>
+            <option value="payment">
+              Payments
+            </option>
+            <option value="income">
+              Other income
+            </option>
+            <option value="expense">
+              Expenses
+            </option>
+          </Select>
+        </label>
+
+        <label className="finance__filter-control">
+          <span className="sr-only">
+            Transaction state
+          </span>
+
+          <Select name="status" defaultValue="">
+            <option value="">All states</option>
+            <option value="draft">Draft</option>
+            <option value="issued">Issued</option>
+            <option value="posted">Posted</option>
+            <option value="void">Void</option>
+          </Select>
+        </label>
+
+        <div className="finance__filter-actions">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-expanded={expanded}
+            aria-controls="finance-secondary-filters"
+            onClick={() =>
+              setExpanded((value) => !value)
+            }
+          >
+            {expanded
+              ? 'Fewer filters'
+              : 'More filters'}
+          </Button>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+          >
+            Apply
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={(event) => {
+              event.currentTarget.form?.reset();
+              setExpanded(false);
+              onClear();
+            }}
+          >
+            Clear
+          </Button>
+        </div>
+      </div>
+
+      {expanded ? (
+        <div
+          id="finance-secondary-filters"
+          className="finance__filter-secondary"
+        >
+          <Field label="Payment state">
+            <Select
+              name="payment_status"
+              defaultValue=""
+            >
+              <option value="">
+                All payment states
+              </option>
+              <option value="unpaid">
+                Unpaid
+              </option>
+              <option value="part_paid">
+                Part paid
+              </option>
+              <option value="paid">
+                Paid
+              </option>
+            </Select>
+          </Field>
+
+          <Field label="Due state">
+            <Select
+              name="overdue"
+              defaultValue=""
+            >
+              <option value="">
+                All due states
+              </option>
+              <option value="true">
+                Overdue only
+              </option>
+              <option value="false">
+                Not overdue
+              </option>
+            </Select>
+          </Field>
+
+          <Field label="From">
+            <Input
+              name="from_date"
+              type="date"
+            />
+          </Field>
+
+          <Field label="To">
+            <Input
+              name="to_date"
+              type="date"
+            />
+          </Field>
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
 function TransactionListReady({
   data,
   onOpen,
@@ -2672,184 +2885,28 @@ function FinanceWorkspace({
 
             <Panel
               title="Transactions"
-              subtitle="All invoices, payments, income and expenses."
+              subtitle="Invoices, payments, income and expenses."
+              actions={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={changed}
+                >
+                  Refresh
+                </Button>
+              }
             >
-              <form
-                className="finance__filters finance__panel-gap"
-                onSubmit={(event) => {
-                  event.preventDefault();
-
-                  const data = new FormData(
-                    event.currentTarget,
-                  );
-
-                  const nextFilters: Record<
-                    string,
-                    string
-                  > = {};
-
-                  for (const name of [
-                    'q',
-                    'kind',
-                    'status',
-                    'payment_status',
-                    'overdue',
-                    'from_date',
-                    'to_date',
-                  ]) {
-                    const value =
-                      financeText(
-                        data,
-                        name,
-                      );
-
-                    if (value) {
-                      nextFilters[name] =
-                        value;
-                    }
-                  }
-
+              <TransactionFilters
+                onApply={(nextFilters) => {
                   setFilters(nextFilters);
                   setOffset(0);
                 }}
-              >
-                <Field label="Search">
-                  <Input
-                    name="q"
-                    maxLength={200}
-                    placeholder="Reference, customer or description"
-                  />
-                </Field>
-
-                <Field label="Type">
-                  <Select
-                    name="kind"
-                    defaultValue=""
-                  >
-                    <option value="">
-                      All types
-                    </option>
-                    <option value="invoice">
-                      Invoices
-                    </option>
-                    <option value="payment">
-                      Payments
-                    </option>
-                    <option value="income">
-                      Other income
-                    </option>
-                    <option value="expense">
-                      Expenses
-                    </option>
-                  </Select>
-                </Field>
-
-                <Field label="State">
-                  <Select
-                    name="status"
-                    defaultValue=""
-                  >
-                    <option value="">
-                      All states
-                    </option>
-                    <option value="draft">
-                      Draft
-                    </option>
-                    <option value="issued">
-                      Issued
-                    </option>
-                    <option value="posted">
-                      Posted
-                    </option>
-                    <option value="void">
-                      Void
-                    </option>
-                  </Select>
-                </Field>
-
-                <Field label="Payment state">
-                  <Select
-                    name="payment_status"
-                    defaultValue=""
-                  >
-                    <option value="">
-                      All
-                    </option>
-                    <option value="unpaid">
-                      Unpaid
-                    </option>
-                    <option value="part_paid">
-                      Part paid
-                    </option>
-                    <option value="paid">
-                      Paid
-                    </option>
-                  </Select>
-                </Field>
-
-                <Field label="Overdue">
-                  <Select
-                    name="overdue"
-                    defaultValue=""
-                  >
-                    <option value="">
-                      All
-                    </option>
-                    <option value="true">
-                      Overdue only
-                    </option>
-                    <option value="false">
-                      Not overdue
-                    </option>
-                  </Select>
-                </Field>
-
-                <Field label="From">
-                  <Input
-                    name="from_date"
-                    type="date"
-                  />
-                </Field>
-
-                <Field label="To">
-                  <Input
-                    name="to_date"
-                    type="date"
-                  />
-                </Field>
-
-                <div className="finance__filters-actions">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                  >
-                    Apply filters
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={(event) => {
-                      event.currentTarget.form?.reset();
-                      setFilters({});
-                      setOffset(0);
-                    }}
-                  >
-                    Clear
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={changed}
-                  >
-                    Refresh
-                  </Button>
-                </div>
-              </form>
+                onClear={() => {
+                  setFilters({});
+                  setOffset(0);
+                }}
+              />
 
               <QueryNotice
                 state={list.state}
