@@ -169,48 +169,27 @@ function CrmWorkspace({
     customersResultSchema,
   );
 
-  useEffect(() => {
-    if (
-      view !== 'clients' ||
-      creating ||
-      selectedId !== null ||
-      !activeClients.data ||
-      activeClients.data.customers.length === 0
-    ) {
-      return;
-    }
+  const firstActiveClientId =
+    activeClients.data?.customers[0]?.customer_id ??
+    null;
 
-    setSelectedId(
-      activeClients.data.customers[0].customer_id,
-    );
-  }, [
-    activeClients.data,
-    creating,
-    selectedId,
-    view,
-  ]);
+  const effectiveSelectedId =
+    creating
+      ? null
+      : selectedId ?? firstActiveClientId;
 
-  useEffect(() => {
-    if (
-      selectedId === null ||
-      !archivedClients.data
-    ) {
-      return;
-    }
-
-    const selectedClientIsArchived =
-      archivedClients.data.customers.some(
+  const selectedClientIsArchived =
+    effectiveSelectedId !== null &&
+    Boolean(
+      archivedClients.data?.customers.some(
         (client) =>
-          client.customer_id === selectedId,
-      );
+          client.customer_id ===
+          effectiveSelectedId,
+      ),
+    );
 
-    if (selectedClientIsArchived) {
-      setShowArchived(true);
-    }
-  }, [
-    archivedClients.data,
-    selectedId,
-  ]);
+  const archivedSectionOpen =
+    showArchived || selectedClientIsArchived;
 
   function refreshWorkspace() {
     activeClients.reload();
@@ -378,7 +357,7 @@ function CrmWorkspace({
                           client={client}
                           selected={
                             !creating &&
-                            selectedId ===
+                            effectiveSelectedId ===
                               client.customer_id
                           }
                           onSelect={() => {
@@ -427,7 +406,7 @@ function CrmWorkspace({
               {shouldShowArchivedSection ? (
                 <details
                   className="crm-list__archived"
-                  open={showArchived}
+                  open={archivedSectionOpen}
                   onToggle={(event) => {
                     setShowArchived(
                       event.currentTarget.open,
@@ -463,7 +442,7 @@ function CrmWorkspace({
                                   client={client}
                                   selected={
                                     !creating &&
-                                    selectedId ===
+                                    effectiveSelectedId ===
                                       client.customer_id
                                   }
                                   onSelect={() => {
@@ -485,9 +464,14 @@ function CrmWorkspace({
                                   archivedClients.data
                                     .pagination
                                 }
-                                onOffset={
-                                  setArchivedOffset
-                                }
+                                onOffset={(
+                                  nextOffset,
+                                ) => {
+                                  setArchivedOffset(
+                                    nextOffset,
+                                  );
+                                  setSelectedId(null);
+                                }}
                                 onLimit={(
                                   nextLimit,
                                 ) => {
@@ -495,6 +479,7 @@ function CrmWorkspace({
                                     nextLimit,
                                   );
                                   setArchivedOffset(0);
+                                  setSelectedId(null);
                                 }}
                               />
                             </div>
@@ -530,26 +515,15 @@ function CrmWorkspace({
                   }}
                   onCancel={() => {
                     setCreating(false);
-
-                    if (
-                      activeClients.data &&
-                      activeClients.data.customers
-                        .length > 0
-                    ) {
-                      setSelectedId(
-                        activeClients.data
-                          .customers[0]
-                          .customer_id,
-                      );
-                    }
+                    setSelectedId(null);
                   }}
                 />
               </div>
-            ) : selectedId !== null ? (
+            ) : effectiveSelectedId !== null ? (
               <CustomerDetail
-                key={selectedId}
+                key={effectiveSelectedId}
                 businessId={businessId}
-                customerId={selectedId}
+                customerId={effectiveSelectedId}
                 canManage={canManage}
                 onChanged={refreshWorkspace}
               />

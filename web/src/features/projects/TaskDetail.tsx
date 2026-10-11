@@ -16,10 +16,16 @@ import {
   taskStatuses,
 } from '../../lib/projectsApi';
 
-import type { Task } from '../../lib/projectsApi';
+import type {
+  Task,
+} from '../../lib/projectsApi';
 
 import { TaskEditor } from './ProjectEditors';
-import { TimeEditor, TimePanel } from './ProjectTime';
+
+import {
+  TimeEditor,
+  TimePanel,
+} from './ProjectTime';
 
 import {
   Filters,
@@ -32,6 +38,70 @@ import {
 
 import { useProjectWrite } from './useProjectWrite';
 
+import './projects.css';
+
+type TaskDetailProps = {
+  taskId: number;
+  revision: number;
+  permissions: string[];
+  currentUserId: number;
+  onChanged: () => void;
+  onBack?: () => void;
+  embedded?: boolean;
+};
+
+type TaskEditorState =
+  | 'details'
+  | 'status'
+  | 'timer'
+  | 'manual'
+  | null;
+
+function formatDate(
+  value: string | null,
+): string {
+  if (!value) {
+    return 'Not set';
+  }
+
+  const date =
+    new Date(`${value}T00:00:00`);
+
+  if (!Number.isFinite(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(
+    'en-ZA',
+    {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    },
+  ).format(date);
+}
+
+function formatMinutes(
+  value: number | null,
+): string {
+  if (value === null) {
+    return 'Not set';
+  }
+
+  if (value < 60) {
+    return `${value} min`;
+  }
+
+  const hours = Math.floor(value / 60);
+  const minutes = value % 60;
+
+  if (minutes === 0) {
+    return `${hours}h`;
+  }
+
+  return `${hours}h ${minutes}m`;
+}
+
 function Dependencies({
   task,
   onChanged,
@@ -39,9 +109,16 @@ function Dependencies({
   task: Task;
   onChanged: () => void;
 }) {
-  const [offset, setOffset] = useState(0);
-  const [candidateOffset, setCandidateOffset] = useState(0);
-  const [search, setSearch] = useState('');
+  const [offset, setOffset] =
+    useState(0);
+
+  const [
+    candidateOffset,
+    setCandidateOffset,
+  ] = useState(0);
+
+  const [search, setSearch] =
+    useState('');
 
   const write = useProjectWrite();
 
@@ -49,7 +126,9 @@ function Dependencies({
     projectClosed(task.project_status) ||
     task.status === 'cancelled';
 
-  async function add(prerequisiteId: number) {
+  async function add(
+    prerequisiteId: number,
+  ): Promise<void> {
     await pmRequest(
       `${PM_BASE}/dependencies`,
       DependencyResultSchema,
@@ -57,8 +136,10 @@ function Dependencies({
         method: 'POST',
         body: {
           task_id: task.task_id,
-          prerequisite_task_id: prerequisiteId,
-          expected_revision: task.revision,
+          prerequisite_task_id:
+            prerequisiteId,
+          expected_revision:
+            task.revision,
         },
       },
     );
@@ -66,7 +147,9 @@ function Dependencies({
     onChanged();
   }
 
-  async function remove(dependencyId: number) {
+  async function remove(
+    dependencyId: number,
+  ): Promise<void> {
     await pmRequest(
       `${PM_BASE}/dependencies/remove`,
       DependencyRemoveSchema,
@@ -75,7 +158,8 @@ function Dependencies({
         body: {
           task_id: task.task_id,
           dependency_id: dependencyId,
-          expected_revision: task.revision,
+          expected_revision:
+            task.revision,
         },
       },
     );
@@ -84,147 +168,228 @@ function Dependencies({
   }
 
   return (
-    <section className="pm-panel">
-      <h2>Prerequisites</h2>
+    <details className="pm-task-disclosure">
+      <summary>
+        <span>Prerequisites</span>
 
-      <p className="muted">
-        These tasks must be done before this task can
-        progress. Circular dependencies are rejected by
-        the backend.
-      </p>
+        <span className="pm-task-disclosure__hint">
+          View or edit
+        </span>
+      </summary>
 
-      <Remote
-        path={pmQuery(`${PM_BASE}/dependencies`, {
-          task_id: task.task_id,
-          limit: 10,
-          offset,
-        })}
-        schema={DependencyListSchema}
-      >
-        {(data) => (
-          <>
-            {data.dependencies.length === 0 && (
-              <p>No prerequisites.</p>
-            )}
+      <div className="pm-task-disclosure__body">
+        <p className="pm-task-help">
+          These tasks must be completed before this
+          task can progress. Circular dependencies
+          are rejected automatically.
+        </p>
 
-            {data.dependencies.map((dependency) => (
-              <div
-                className="pm-row"
-                key={dependency.dependency_id}
-              >
-                <div>
-                  <strong>{dependency.task_title}</strong>
-                  <p className="muted">
-                    {label(dependency.status)}
-                  </p>
-                </div>
-
-                {!closed && (
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={write.busy || write.blocked}
-                    onClick={() => {
-                      const confirmed = window.confirm(
-                        'Remove this prerequisite link?',
-                      );
-
-                      if (confirmed) {
-                        void write.run(() =>
-                          remove(dependency.dependency_id),
-                        );
-                      }
-                    }}
-                  >
-                    Remove link
-                  </button>
-                )}
-              </div>
-            ))}
-
-            <Pager
-              pagination={data.pagination}
-              onChange={setOffset}
-            />
-          </>
-        )}
-      </Remote>
-
-      {!closed && (
-        <>
-          <h3>Add a prerequisite</h3>
-
-          <Filters
-            fields={[
-              {
-                name: 'q',
-                label: 'Find a task in this project',
-              },
-            ]}
-            onApply={(values) => {
-              setSearch(values.q ?? '');
-              setCandidateOffset(0);
-            }}
-          />
-
-          <Remote
-            path={pmQuery(`${PM_BASE}/tasks`, {
-              project_id: task.project_id,
-              q: search,
+        <Remote
+          path={pmQuery(
+            `${PM_BASE}/dependencies`,
+            {
+              task_id: task.task_id,
               limit: 10,
-              offset: candidateOffset,
-            })}
-            schema={TaskListSchema}
-          >
-            {(data) => (
-              <>
-                {data.tasks
-                  .filter(
-                    (candidate) =>
-                      candidate.task_id !== task.task_id &&
-                      candidate.status !== 'cancelled',
-                  )
-                  .map((candidate) => (
-                    <div
-                      className="pm-row"
-                      key={candidate.task_id}
-                    >
-                      <span>
-                        {candidate.task_title}
-                        {' · '}
-                        {label(candidate.status)}
-                      </span>
-
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={write.busy || write.blocked}
-                        onClick={() => {
-                          void write.run(() =>
-                            add(candidate.task_id),
-                          );
-                        }}
+              offset,
+            },
+          )}
+          schema={DependencyListSchema}
+        >
+          {(data) => (
+            <>
+              {data.dependencies.length === 0 ? (
+                <p className="pm-task-empty-line">
+                  No prerequisites have been added.
+                </p>
+              ) : (
+                <div className="pm-dependency-list">
+                  {data.dependencies.map(
+                    (dependency) => (
+                      <div
+                        className="pm-dependency-item"
+                        key={
+                          dependency.dependency_id
+                        }
                       >
-                        Add prerequisite
-                      </button>
-                    </div>
-                  ))}
+                        <div className="pm-dependency-item__main">
+                          <strong>
+                            {
+                              dependency.task_title
+                            }
+                          </strong>
 
-                <Pager
-                  pagination={data.pagination}
-                  onChange={setCandidateOffset}
-                />
-              </>
-            )}
-          </Remote>
-        </>
-      )}
+                          <span>
+                            {label(
+                              dependency.status,
+                            )}
+                          </span>
+                        </div>
 
-      <WriteFeedback
-        write={write}
-        onReload={onChanged}
-      />
-    </section>
+                        {!closed ? (
+                          <button
+                            type="button"
+                            className="pm-link-button pm-link-button--danger"
+                            disabled={
+                              write.busy ||
+                              write.blocked
+                            }
+                            onClick={() => {
+                              const confirmed =
+                                window.confirm(
+                                  'Remove this prerequisite link?',
+                                );
+
+                              if (confirmed) {
+                                void write.run(
+                                  () =>
+                                    remove(
+                                      dependency.dependency_id,
+                                    ),
+                                );
+                              }
+                            }}
+                          >
+                            Remove
+                          </button>
+                        ) : null}
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+
+              <Pager
+                pagination={data.pagination}
+                onChange={setOffset}
+              />
+            </>
+          )}
+        </Remote>
+
+        {!closed ? (
+          <details className="pm-task-nested-disclosure">
+            <summary>
+              + Add prerequisite
+            </summary>
+
+            <div className="pm-task-nested-disclosure__body">
+              <Filters
+                fields={[
+                  {
+                    name: 'q',
+                    label: 'Search project tasks',
+                  },
+                ]}
+                onApply={(values) => {
+                  setSearch(
+                    values.q ?? '',
+                  );
+                  setCandidateOffset(0);
+                }}
+              />
+
+              <Remote
+                path={pmQuery(
+                  `${PM_BASE}/tasks`,
+                  {
+                    project_id:
+                      task.project_id,
+                    q: search,
+                    limit: 10,
+                    offset:
+                      candidateOffset,
+                  },
+                )}
+                schema={TaskListSchema}
+              >
+                {(data) => {
+                  const candidates =
+                    data.tasks.filter(
+                      (candidate) =>
+                        candidate.task_id !==
+                          task.task_id &&
+                        candidate.status !==
+                          'cancelled',
+                    );
+
+                  return (
+                    <>
+                      {candidates.length ===
+                      0 ? (
+                        <p className="pm-task-empty-line">
+                          No available tasks match
+                          this search.
+                        </p>
+                      ) : (
+                        <div className="pm-dependency-list">
+                          {candidates.map(
+                            (candidate) => (
+                              <div
+                                className="pm-dependency-item"
+                                key={
+                                  candidate.task_id
+                                }
+                              >
+                                <div className="pm-dependency-item__main">
+                                  <strong>
+                                    {
+                                      candidate.task_title
+                                    }
+                                  </strong>
+
+                                  <span>
+                                    {label(
+                                      candidate.status,
+                                    )}
+                                  </span>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  className="pm-link-button"
+                                  disabled={
+                                    write.busy ||
+                                    write.blocked
+                                  }
+                                  onClick={() => {
+                                    void write.run(
+                                      () =>
+                                        add(
+                                          candidate.task_id,
+                                        ),
+                                    );
+                                  }}
+                                >
+                                  Add
+                                </button>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      )}
+
+                      <Pager
+                        pagination={
+                          data.pagination
+                        }
+                        onChange={
+                          setCandidateOffset
+                        }
+                      />
+                    </>
+                  );
+                }}
+              </Remote>
+            </div>
+          </details>
+        ) : null}
+
+        <WriteFeedback
+          write={write}
+          onReload={onChanged}
+        />
+      </div>
+    </details>
   );
 }
 
@@ -241,16 +406,34 @@ function TaskContent({
   currentUserId: number;
   onChanged: () => void;
 }) {
-  const [editor, setEditor] = useState<
-    'details' | 'status' | 'timer' | 'manual' | null
-  >(null);
+  const [editor, setEditor] =
+    useState<TaskEditorState>(null);
 
-  const manager = permissions.includes('projects.manage');
-  const closed = projectClosed(task.project_status);
+  const manager =
+    permissions.includes(
+      'projects.manage',
+    );
+
+  const closed =
+    projectClosed(
+      task.project_status,
+    );
 
   const finished =
     task.status === 'done' ||
     task.status === 'cancelled';
+
+  const canEditTask =
+    manager &&
+    !closed &&
+    !finished;
+
+  const canChangeStatus =
+    canChangeTask(
+      task,
+      permissions,
+      currentUserId,
+    );
 
   const canRecord =
     permissions.includes('time.write') &&
@@ -258,158 +441,269 @@ function TaskContent({
     task.status !== 'cancelled' &&
     (
       manager ||
-      task.assigned_user_id === currentUserId
+      task.assigned_user_id ===
+        currentUserId
     );
 
-  function refresh() {
+  function refresh(): void {
     setEditor(null);
     onChanged();
   }
 
   return (
     <>
-      <article className="pm-panel">
-        <p className="eyebrow">{task.project_name}</p>
-        <h1>{task.task_title}</h1>
+      <article className="pm-task-detail">
+        <header className="pm-task-detail__header">
+          <div className="pm-task-detail__identity">
+            <p className="pm-eyebrow">
+              {task.project_name}
+            </p>
 
-        <div className="pm-actions">
-          <span className="badge">
-            {label(task.status)}
-          </span>
+            <h1 className="pm-task-detail__title">
+              {task.task_title}
+            </h1>
 
-          <span className="badge">
-            {label(task.priority)}
-          </span>
+            <div className="pm-task-detail__context">
+              <span
+                className={`pm-status pm-status--${task.status}`}
+              >
+                {label(task.status)}
+              </span>
 
-          {task.blocked && !finished && (
-            <span className="pm-warning">Blocked</span>
-          )}
+              <span
+                className={`pm-priority pm-priority--${task.priority}`}
+              >
+                {label(task.priority)}
+              </span>
 
-          {task.overdue && (
-            <span className="pm-warning">Overdue</span>
-          )}
-        </div>
+              {task.blocked &&
+              !finished ? (
+                <span className="pm-task-chip pm-task-chip--warning">
+                  Blocked
+                </span>
+              ) : null}
 
-        <p className="pm-description">
-          {task.description || 'No description.'}
-        </p>
-
-        <dl className="pm-details">
-          <div>
-            <dt>Assignee</dt>
-            <dd>{task.assignee_name || 'Unassigned'}</dd>
+              {task.overdue ? (
+                <span className="pm-task-chip pm-task-chip--danger">
+                  Overdue
+                </span>
+              ) : null}
+            </div>
           </div>
 
-          <div>
-            <dt>Start date</dt>
-            <dd>{task.start_date || 'Not set'}</dd>
-          </div>
+          <button
+            type="button"
+            className="pm-link-button"
+            onClick={onChanged}
+          >
+            Refresh
+          </button>
+        </header>
 
-          <div>
-            <dt>Due date</dt>
-            <dd>{task.due_date || 'Not set'}</dd>
-          </div>
-
-          <div>
-            <dt>Estimate</dt>
-            <dd>
-              {task.estimated_minutes === null
-                ? 'Not set'
-                : `${task.estimated_minutes} minutes`}
-            </dd>
-          </div>
-
-          <div>
-            <dt>Completed</dt>
-            <dd>
-              <Stamp value={task.completed_at} />
-            </dd>
-          </div>
-
-          <div>
-            <dt>Board order</dt>
-            <dd>{task.sort_order}</dd>
-          </div>
-        </dl>
-
-        {closed && (
-          <p className="pm-notice">
+        {closed ? (
+          <div className="pm-task-alert">
             This project is{' '}
-            {label(task.project_status).toLowerCase()}.
-            A manager must reopen it before tasks can change.
-          </p>
-        )}
+            {label(
+              task.project_status,
+            ).toLowerCase()}.
+            A manager must reopen it before this
+            task can change.
+          </div>
+        ) : null}
 
-        {task.blocked && !finished && (
-          <p className="pm-notice">
-            An unfinished prerequisite is blocking progress.
+        {task.blocked &&
+        !finished ? (
+          <div className="pm-task-alert pm-task-alert--warning">
+            An unfinished prerequisite is blocking
+            progress.
             {manager
-              ? ' Review the prerequisites below.'
-              : ' Contact your manager.'}
+              ? ' Open Prerequisites below to review it.'
+              : ' Contact your manager for assistance.'}
+          </div>
+        ) : null}
+
+        <section className="pm-task-detail__section">
+          <h2>Description</h2>
+
+          <p className="pm-task-detail__description">
+            {task.description ||
+              'No description has been added.'}
           </p>
-        )}
+        </section>
 
-        <div className="pm-actions">
-          {manager && !closed && !finished && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setEditor('details')}
-            >
-              Edit task
-            </button>
-          )}
+        <section className="pm-task-detail__section">
+          <h2>Task information</h2>
 
-          {canChangeTask(
-            task,
-            permissions,
-            currentUserId,
-          ) && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => setEditor('status')}
-            >
-              Change status / board order
-            </button>
-          )}
+          <dl className="pm-task-facts">
+            <div>
+              <dt>Assignee</dt>
 
-          {canRecord &&
-            task.status !== 'done' &&
-            !task.blocked && (
+              <dd>
+                {task.assignee_name ||
+                  'Unassigned'}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Start</dt>
+
+              <dd>
+                {formatDate(
+                  task.start_date,
+                )}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Due</dt>
+
+              <dd
+                className={
+                  task.overdue
+                    ? 'pm-text-danger'
+                    : undefined
+                }
+              >
+                {formatDate(
+                  task.due_date,
+                )}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Estimate</dt>
+
+              <dd>
+                {formatMinutes(
+                  task.estimated_minutes,
+                )}
+              </dd>
+            </div>
+
+            {task.completed_at ? (
+              <div>
+                <dt>Completed</dt>
+
+                <dd>
+                  <Stamp
+                    value={
+                      task.completed_at
+                    }
+                  />
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+
+        {canRecord ? (
+          <section className="pm-task-detail__section">
+            <h2>Track time</h2>
+
+            <div className="pm-task-action-row">
               <button
                 type="button"
-                className="secondary"
-                onClick={() => setEditor('timer')}
+                className="primary"
+                onClick={() => {
+                  setEditor('manual');
+                }}
               >
-                Start timer
+                + Log time
               </button>
-            )}
 
-          {canRecord && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setEditor('manual')}
-            >
-              Record manual time
-            </button>
-          )}
-        </div>
+              {task.status !== 'done' &&
+              !task.blocked ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setEditor('timer');
+                  }}
+                >
+                  Start timer
+                </button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {canEditTask ||
+        canChangeStatus ? (
+          <section className="pm-task-detail__section">
+            <h2>Task actions</h2>
+
+            <div className="pm-task-action-row">
+              {canEditTask ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setEditor('details');
+                  }}
+                >
+                  Edit task
+                </button>
+              ) : null}
+
+              {canChangeStatus ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setEditor('status');
+                  }}
+                >
+                  Change status
+                </button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {manager ? (
+          <Dependencies
+            task={task}
+            onChanged={refresh}
+          />
+        ) : null}
+
+        <details className="pm-task-disclosure">
+          <summary>
+            <span>Time history</span>
+
+            <span className="pm-task-disclosure__hint">
+              View entries
+            </span>
+          </summary>
+
+          <div className="pm-task-disclosure__body">
+            <TimePanel
+              taskId={task.task_id}
+              revision={revision}
+              permissions={permissions}
+              currentUserId={
+                currentUserId
+              }
+              onChanged={refresh}
+            />
+          </div>
+        </details>
       </article>
 
-      {editor === 'details' && (
+      {editor === 'details' ? (
         <TaskEditor
           task={task}
           projectId={task.project_id}
           permissions={permissions}
           onSaved={refresh}
-          onClose={() => setEditor(null)}
+          onClose={() => {
+            setEditor(null);
+          }}
           onReload={refresh}
         />
-      )}
+      ) : null}
 
-      {editor === 'status' && (
+      {editor === 'status' ? (
         <WriteForm
           title="Change task status"
           path={`${PM_BASE}/tasks/${task.task_id}/status`}
@@ -417,10 +711,12 @@ function TaskContent({
           schema={TaskResultSchema}
           initial={{
             status: task.status,
-            sort_order: task.sort_order,
+            sort_order:
+              task.sort_order,
           }}
           fixed={{
-            expected_revision: task.revision,
+            expected_revision:
+              task.revision,
           }}
           fields={[
             {
@@ -431,7 +727,9 @@ function TaskContent({
               options: manager
                 ? taskStatuses
                 : taskStatuses.filter(
-                    (status) => status !== 'cancelled',
+                    (status) =>
+                      status !==
+                      'cancelled',
                   ),
             },
             {
@@ -445,40 +743,33 @@ function TaskContent({
           ]}
           extra={
             <p className="muted">
-              Stop running timers before closing a task.
-              Unfinished prerequisites can prevent a status change.
+              Board order controls the task’s
+              position in the board view. Stop
+              running timers before closing a
+              task. Unfinished prerequisites can
+              prevent a status change.
             </p>
           }
           onSaved={refresh}
-          onClose={() => setEditor(null)}
+          onClose={() => {
+            setEditor(null);
+          }}
           onReload={refresh}
         />
-      )}
+      ) : null}
 
-      {(editor === 'timer' || editor === 'manual') && (
+      {editor === 'timer' ||
+      editor === 'manual' ? (
         <TimeEditor
           taskId={task.task_id}
           mode={editor}
           onSaved={refresh}
-          onClose={() => setEditor(null)}
+          onClose={() => {
+            setEditor(null);
+          }}
           onReload={refresh}
         />
-      )}
-
-      {manager && (
-        <Dependencies
-          task={task}
-          onChanged={refresh}
-        />
-      )}
-
-      <TimePanel
-        taskId={task.task_id}
-        revision={revision}
-        permissions={permissions}
-        currentUserId={currentUserId}
-        onChanged={refresh}
-      />
+      ) : null}
     </>
   );
 }
@@ -490,33 +781,35 @@ export default function TaskDetail({
   currentUserId,
   onBack,
   onChanged,
-}: {
-  taskId: number;
-  revision: number;
-  permissions: string[];
-  currentUserId: number;
-  onBack: () => void;
-  onChanged: () => void;
-}) {
+  embedded = false,
+}: TaskDetailProps) {
   return (
-    <>
-      <div className="pm-heading">
-        <button
-          type="button"
-          className="secondary"
-          onClick={onBack}
-        >
-          Back to tasks
-        </button>
+    <section
+      className={
+        embedded
+          ? 'pm-task-detail-shell pm-task-detail-shell--embedded'
+          : 'pm-task-detail-shell'
+      }
+    >
+      {!embedded ? (
+        <div className="pm-detail-toolbar">
+          <button
+            type="button"
+            className="pm-link-button"
+            onClick={onBack}
+          >
+            ← Back to tasks
+          </button>
 
-        <button
-          type="button"
-          className="secondary"
-          onClick={onChanged}
-        >
-          Refresh
-        </button>
-      </div>
+          <button
+            type="button"
+            className="secondary"
+            onClick={onChanged}
+          >
+            Refresh
+          </button>
+        </div>
+      ) : null}
 
       <Remote
         key={`${taskId}:${revision}`}
@@ -533,6 +826,6 @@ export default function TaskDetail({
           />
         )}
       </Remote>
-    </>
+    </section>
   );
 }
