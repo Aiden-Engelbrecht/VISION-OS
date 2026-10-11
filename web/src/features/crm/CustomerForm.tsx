@@ -7,10 +7,10 @@ import {
 
 import type { Customer } from '../../lib/crmApi';
 
-import { useCrmMutation } from './useCrm';
 import { CrmMutationNotice } from './CrmShared';
+import { useCrmMutation } from './useCrm';
 
-type Props = {
+type CustomerFormProps = {
   businessId: number;
   customer?: Customer;
   onSaved: (customer: Customer) => void;
@@ -22,18 +22,30 @@ export default function CustomerForm({
   customer,
   onSaved,
   onCancel,
-}: Props) {
+}: CustomerFormProps) {
   const mutation = useCrmMutation();
+  const editing = customer !== undefined;
 
   return (
-    <section className="crm-card">
-      <h2>
-        {customer ? 'Edit customer' : 'Create customer'}
-      </h2>
+    <section
+      className="crm-card"
+      aria-labelledby="crm-client-form-heading"
+    >
+      <div className="crm-card__heading">
+        <div>
+          <h2
+            id="crm-client-form-heading"
+            className="crm-card__title"
+          >
+            {editing ? 'Edit client' : 'Create client'}
+          </h2>
 
-      <p className="muted">
-        Record the customer’s business and contact details.
-      </p>
+          <p className="crm-card__subtitle">
+            Add the client’s organisation and primary
+            contact details.
+          </p>
+        </div>
+      </div>
 
       <form
         onSubmit={(event) => {
@@ -42,18 +54,30 @@ export default function CustomerForm({
           const form = new FormData(event.currentTarget);
 
           const body = {
-            customer_name: formText(form, 'customer_name'),
+            customer_name: formText(
+              form,
+              'customer_name',
+            ),
+
             contact_person:
               formText(form, 'contact_person') || null,
-            email: formText(form, 'email') || null,
-            phone: formText(form, 'phone') || null,
+
+            email:
+              formText(form, 'email') || null,
+
+            phone:
+              formText(form, 'phone') || null,
+
             contract_status: formText(
               form,
               'contract_status',
             ),
 
             ...(customer
-              ? { expected_revision: customer.revision }
+              ? {
+                  expected_revision:
+                    customer.revision,
+                }
               : {}),
           };
 
@@ -61,103 +85,190 @@ export default function CustomerForm({
             () =>
               crmRequest(
                 businessId,
+
                 customer
                   ? `/customers/${customer.customer_id}`
                   : '/customers',
+
                 customerResultSchema,
+
                 {
-                  method: customer ? 'PATCH' : 'POST',
+                  method: customer
+                    ? 'PATCH'
+                    : 'POST',
+
                   body,
                 },
               ),
 
-            (result) => onSaved(result.customer),
+            (result) => {
+              onSaved(result.customer);
+            },
           );
         }}
       >
         <fieldset
-          disabled={mutation.busy || mutation.blocked}
+          disabled={
+            mutation.busy || mutation.blocked
+          }
         >
           <div className="crm-form-grid">
             <label>
-              Customer name *
+              <span>
+                Client name{' '}
+                <span
+                  className="crm-required"
+                  aria-hidden="true"
+                >
+                  *
+                </span>
+              </span>
+
               <input
                 name="customer_name"
                 required
                 maxLength={200}
-                defaultValue={customer?.customer_name ?? ''}
+                autoComplete="organization"
+                placeholder="Enter the client or organisation name"
+                defaultValue={
+                  customer?.customer_name ?? ''
+                }
               />
             </label>
 
             <label>
-              Contact person
+              <span>
+                Contact person{' '}
+                <span className="crm-optional">
+                  (optional)
+                </span>
+              </span>
+
               <input
                 name="contact_person"
                 maxLength={200}
-                defaultValue={customer?.contact_person ?? ''}
+                autoComplete="name"
+                placeholder="Primary contact name"
+                defaultValue={
+                  customer?.contact_person ?? ''
+                }
               />
             </label>
 
             <label>
-              Email
+              <span>
+                Email{' '}
+                <span className="crm-optional">
+                  (optional)
+                </span>
+              </span>
+
               <input
                 name="email"
                 type="email"
                 maxLength={254}
-                defaultValue={customer?.email ?? ''}
+                autoComplete="email"
+                placeholder="client@example.com"
+                defaultValue={
+                  customer?.email ?? ''
+                }
               />
             </label>
 
             <label>
-              Phone
+              <span>
+                Phone{' '}
+                <span className="crm-optional">
+                  (optional)
+                </span>
+              </span>
+
               <input
                 name="phone"
                 type="tel"
                 maxLength={40}
-                defaultValue={customer?.phone ?? ''}
+                autoComplete="tel"
+                placeholder="Contact number"
+                defaultValue={
+                  customer?.phone ?? ''
+                }
               />
             </label>
 
             <label>
-              Contract status
+              <span>Contract status</span>
+
               <select
                 name="contract_status"
                 defaultValue={
-                  customer?.contract_status ?? 'none'
+                  customer?.contract_status ??
+                  'none'
                 }
               >
                 {contractOptions.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
+                  <option
+                    key={status}
+                    value={status}
+                  >
+                    {formatContractStatus(status)}
                   </option>
                 ))}
               </select>
             </label>
           </div>
 
-          <button className="primary" type="submit">
-            {mutation.busy
-              ? 'Saving…'
-              : customer
-                ? 'Save customer'
-                : 'Create customer'}
-          </button>
+          <p className="crm-form-help">
+            Fields marked with an asterisk (*) are
+            required.
+          </p>
+
+          <div className="crm-actions">
+            <button
+              className="primary"
+              type="submit"
+            >
+              {mutation.busy
+                ? 'Saving…'
+                : editing
+                  ? 'Save client'
+                  : 'Create client'}
+            </button>
+
+            <button
+              type="button"
+              className="secondary"
+              disabled={mutation.busy}
+              onClick={onCancel}
+            >
+              {mutation.blocked
+                ? 'Close and reload'
+                : 'Cancel'}
+            </button>
+          </div>
         </fieldset>
 
         <CrmMutationNotice
           error={mutation.error}
           blocked={mutation.blocked}
         />
-
-        <button
-          type="button"
-          className="secondary"
-          disabled={mutation.busy}
-          onClick={onCancel}
-        >
-          {mutation.blocked ? 'Close and reload' : 'Cancel'}
-        </button>
       </form>
     </section>
   );
+}
+
+function formatContractStatus(
+  status: (typeof contractOptions)[number],
+) {
+  const labels: Record<
+    (typeof contractOptions)[number],
+    string
+  > = {
+    none: 'No contract',
+    pending: 'Pending',
+    active: 'Active',
+    expired: 'Expired',
+    terminated: 'Terminated',
+  };
+
+  return labels[status];
 }

@@ -29,24 +29,14 @@ import {
 
 type Editor =
   | { kind: 'create' }
-  | { kind: 'edit'; interaction: Interaction }
-  | { kind: 'void'; interaction: Interaction };
-
-type Filters = {
-  q: string;
-  interaction_type: string;
-  state: string;
-  from_date: string;
-  to_date: string;
-};
-
-const initialFilters: Filters = {
-  q: '',
-  interaction_type: '',
-  state: 'valid',
-  from_date: '',
-  to_date: '',
-};
+  | {
+      kind: 'edit';
+      interaction: Interaction;
+    }
+  | {
+      kind: 'void';
+      interaction: Interaction;
+    };
 
 function InteractionEditor({
   businessId,
@@ -62,7 +52,8 @@ function InteractionEditor({
   onCancel: () => void;
 }) {
   const mutation = useCrmMutation();
-  const [validation, setValidation] = useState('');
+  const [validation, setValidation] =
+    useState('');
 
   const interaction =
     editor.kind === 'create'
@@ -76,28 +67,31 @@ function InteractionEditor({
   const isVoid = editor.kind === 'void';
 
   return (
-    <section className="crm-card crm-editor">
-      <h3>
-        {isVoid
-          ? 'Void interaction'
-          : interaction
-            ? 'Edit interaction'
-            : 'Record interaction'}
-      </h3>
+    <section className="crm-editor">
+      <header className="crm-editor__header">
+        <h4 className="crm-editor__title">
+          {isVoid
+            ? 'Void interaction'
+            : interaction
+              ? 'Edit interaction'
+              : 'Record interaction'}
+        </h4>
 
-      {isVoid && (
-        <p>
-          This marks the interaction as invalid and keeps
-          it in history. It cannot be restored through CRM.
+        <p className="crm-editor__subtitle">
+          {isVoid
+            ? 'The interaction will remain in the audit history.'
+            : 'Record a conversation, meeting, email or note.'}
         </p>
-      )}
+      </header>
 
       <form
         onSubmit={(event) => {
           event.preventDefault();
           setValidation('');
 
-          const form = new FormData(event.currentTarget);
+          const form = new FormData(
+            event.currentTarget,
+          );
 
           let path: string;
           let method: 'POST' | 'PATCH';
@@ -112,7 +106,10 @@ function InteractionEditor({
             body = {
               expected_revision:
                 editor.interaction.revision,
-              void_reason: formText(form, 'void_reason'),
+              void_reason: formText(
+                form,
+                'void_reason',
+              ),
             };
           } else {
             const dateValue = formText(
@@ -130,19 +127,29 @@ function InteractionEditor({
 
             if (
               dateValue &&
-              (
-                editor.kind === 'create' ||
-                dateValue !== initialDate
-              )
+              (editor.kind === 'create' ||
+                dateValue !== initialDate)
             ) {
               const date = new Date(dateValue);
 
-              if (!Number.isFinite(date.getTime())) {
-                setValidation('Enter a valid interaction time.');
+              if (
+                !Number.isFinite(date.getTime())
+              ) {
+                setValidation(
+                  'Enter a valid interaction time.',
+                );
                 return;
               }
 
-              body.interaction_date = date.toISOString();
+              if (date.getTime() > Date.now()) {
+                setValidation(
+                  'Interaction time cannot be in the future.',
+                );
+                return;
+              }
+
+              body.interaction_date =
+                date.toISOString();
             }
 
             if (editor.kind === 'edit') {
@@ -167,106 +174,179 @@ function InteractionEditor({
                 businessId,
                 path,
                 interactionResultSchema,
-                { method, body },
+                {
+                  method,
+                  body,
+                },
               ),
-
-            () => onSaved(),
+            onSaved,
           );
         }}
       >
         <fieldset
-          disabled={mutation.busy || mutation.blocked}
+          disabled={
+            mutation.busy || mutation.blocked
+          }
         >
           {isVoid ? (
             <label>
-              Reason *
+              Reason{' '}
+              <span
+                className="crm-required"
+                aria-hidden="true"
+              >
+                *
+              </span>
+              <span className="crm-sr-only">
+                {' '}
+                required
+              </span>
+
               <textarea
                 name="void_reason"
                 required
                 maxLength={500}
                 rows={3}
+                placeholder="Explain why this interaction should be voided"
               />
             </label>
           ) : (
             <>
               <div className="crm-form-grid">
                 <label>
-                  Interaction type *
+                  Type{' '}
+                  <span
+                    className="crm-required"
+                    aria-hidden="true"
+                  >
+                    *
+                  </span>
+                  <span className="crm-sr-only">
+                    {' '}
+                    required
+                  </span>
+
                   <select
                     name="interaction_type"
+                    required
                     defaultValue={
-                      interaction?.interaction_type ?? 'call'
+                      interaction?.interaction_type ??
+                      'call'
                     }
                   >
-                    {interactionOptions.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
+                    {interactionOptions.map(
+                      (type) => (
+                        <option
+                          key={type}
+                          value={type}
+                        >
+                          {formatInteractionType(
+                            type,
+                          )}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </label>
 
                 <label>
-                  Interaction time — your local time
+                  When{' '}
+                  <span className="crm-optional">
+                    (optional)
+                  </span>
+
                   <input
                     name="interaction_date"
                     type="datetime-local"
                     defaultValue={initialDate}
-                    required={editor.kind === 'edit'}
+                    required={
+                      editor.kind === 'edit'
+                    }
                   />
                 </label>
               </div>
 
-              <p className="muted">
-                For a new interaction, leave the time blank
-                to use the current time. Future times are
-                not allowed.
+              <p className="crm-form-help">
+                Leave the date and time empty when
+                recording a new interaction to use the
+                current time.
               </p>
 
               <label>
-                Notes *
+                Notes{' '}
+                <span
+                  className="crm-required"
+                  aria-hidden="true"
+                >
+                  *
+                </span>
+                <span className="crm-sr-only">
+                  {' '}
+                  required
+                </span>
+
                 <textarea
                   name="notes"
                   required
                   maxLength={10000}
-                  rows={5}
-                  defaultValue={interaction?.notes ?? ''}
+                  rows={4}
+                  placeholder="What was discussed?"
+                  defaultValue={
+                    interaction?.notes ?? ''
+                  }
                 />
               </label>
             </>
           )}
 
-          <button
-            type="submit"
-            className={isVoid ? 'crm-danger' : 'primary'}
-          >
-            {mutation.busy
-              ? 'Saving…'
-              : isVoid
-                ? 'Confirm void'
-                : 'Save interaction'}
-          </button>
+          {validation && (
+            <p
+              className="crm-error crm-error--inline"
+              role="alert"
+            >
+              {validation}
+            </p>
+          )}
+
+          <CrmMutationNotice
+            error={mutation.error}
+            blocked={mutation.blocked}
+          />
+
+          <div className="crm-editor__actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={mutation.busy}
+              onClick={onCancel}
+            >
+              {mutation.blocked
+                ? 'Close and reload'
+                : 'Cancel'}
+            </button>
+
+            <button
+              type="submit"
+              className={
+                isVoid
+                  ? 'crm-danger'
+                  : 'primary'
+              }
+              disabled={
+                mutation.busy ||
+                mutation.blocked
+              }
+            >
+              {mutation.busy
+                ? 'Saving…'
+                : isVoid
+                  ? 'Confirm void'
+                  : interaction
+                    ? 'Save changes'
+                    : 'Save interaction'}
+            </button>
+          </div>
         </fieldset>
-
-        {validation && (
-          <p className="crm-error" role="alert">
-            {validation}
-          </p>
-        )}
-
-        <CrmMutationNotice
-          error={mutation.error}
-          blocked={mutation.blocked}
-        />
-
-        <button
-          type="button"
-          className="secondary"
-          disabled={mutation.busy}
-          onClick={onCancel}
-        >
-          {mutation.blocked ? 'Close and reload' : 'Cancel'}
-        </button>
       </form>
     </section>
   );
@@ -283,65 +363,70 @@ export default function InteractionPanel({
   canManage: boolean;
   onChanged: () => void;
 }) {
-  const [filters, setFilters] =
-    useState<Filters>(initialFilters);
-
   const [offset, setOffset] = useState(0);
   const [limit, setLimit] = useState(20);
-  const [editor, setEditor] = useState<Editor | null>(null);
-  const [filterError, setFilterError] = useState('');
-  const [filterVersion, setFilterVersion] = useState(0);
+
+  const [editor, setEditor] =
+    useState<Editor | null>(null);
 
   const query = useCrmQuery(
     businessId,
-
     crmPath(
       `/customers/${customer.customer_id}/interactions`,
       {
-        ...filters,
+        state: 'valid',
         limit,
         offset,
       },
     ),
-
     interactionsResultSchema,
   );
 
-  function closeEditor() {
+  function savedEditor() {
     setEditor(null);
+    setOffset(0);
     query.reload();
     onChanged();
   }
 
+  function cancelEditor() {
+    setEditor(null);
+  }
+
   return (
-    <section className="crm-section">
-      <div className="crm-heading">
+    <section className="crm-card">
+      <header className="crm-card__heading">
         <div>
-          <h2>Interaction history</h2>
-          <p className="muted">
-            Record conversations and keep a history of
-            customer contact.
+          <h3 className="crm-card__title">
+            Interactions
+          </h3>
+
+          <p className="crm-card__subtitle">
+            Conversations, meetings, emails and notes.
           </p>
         </div>
 
-        {canManage && customer.is_active && !editor && (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              setEditor({ kind: 'create' });
-            }}
-          >
-            Record interaction
-          </button>
-        )}
-      </div>
+        {canManage &&
+          customer.is_active &&
+          editor === null && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() =>
+                setEditor({
+                  kind: 'create',
+                })
+              }
+            >
+              + Record
+            </button>
+          )}
+      </header>
 
       {!customer.is_active && (
-        <p className="crm-notice">
-          This customer is archived. Reactivate the customer
-          to record or edit interactions. Existing records
-          can still be viewed or voided.
+        <p className="crm-note">
+          This customer is archived. Reactivate the
+          customer to record or edit interactions.
         </p>
       )}
 
@@ -355,197 +440,88 @@ export default function InteractionPanel({
           businessId={businessId}
           customerId={customer.customer_id}
           editor={editor}
-          onSaved={closeEditor}
-          onCancel={closeEditor}
+          onSaved={savedEditor}
+          onCancel={cancelEditor}
         />
       )}
-
-      <form
-        key={filterVersion}
-        className="crm-card crm-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-
-          const form = new FormData(event.currentTarget);
-
-          const next = {
-            q: formText(form, 'q'),
-            interaction_type: formText(
-              form,
-              'interaction_type',
-            ),
-            state: formText(form, 'state'),
-            from_date: formText(form, 'from_date'),
-            to_date: formText(form, 'to_date'),
-          };
-
-          if (
-            next.from_date &&
-            next.to_date &&
-            next.from_date > next.to_date
-          ) {
-            setFilterError(
-              'From date must not be after to date.',
-            );
-
-            return;
-          }
-
-          setFilterError('');
-          setFilters(next);
-          setOffset(0);
-          query.reload();
-        }}
-      >
-        <div className="crm-form-grid">
-          <label>
-            Search notes
-            <input
-              name="q"
-              maxLength={200}
-              defaultValue={filters.q}
-            />
-          </label>
-
-          <label>
-            Type
-            <select
-              name="interaction_type"
-              defaultValue={filters.interaction_type}
-            >
-              <option value="">All types</option>
-
-              {interactionOptions.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Record state
-            <select
-              name="state"
-              defaultValue={filters.state}
-            >
-              <option value="valid">Valid</option>
-              <option value="voided">Voided</option>
-              <option value="all">All records</option>
-            </select>
-          </label>
-
-          <label>
-            From date
-            <input
-              type="date"
-              name="from_date"
-              defaultValue={filters.from_date}
-            />
-          </label>
-
-          <label>
-            To date
-            <input
-              type="date"
-              name="to_date"
-              defaultValue={filters.to_date}
-            />
-          </label>
-        </div>
-
-        <p className="muted">
-          Date filters and displayed history use South African
-          time.
-        </p>
-
-        {filterError && (
-          <p className="crm-error" role="alert">
-            {filterError}
-          </p>
-        )}
-
-        <div className="crm-actions">
-          <button type="submit" className="primary">
-            Apply
-          </button>
-
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setFilters({ ...initialFilters });
-              setOffset(0);
-              setFilterError('');
-              setFilterVersion((value) => value + 1);
-              query.reload();
-            }}
-          >
-            Clear
-          </button>
-
-          <button
-            type="button"
-            className="secondary"
-            onClick={query.reload}
-          >
-            Refresh history
-          </button>
-        </div>
-      </form>
 
       <CrmQueryNotice query={query} />
 
       {query.data && (
         <>
-          {query.data.interactions.length === 0 ? (
-            <p className="crm-notice">
-              No interactions match these filters.
-            </p>
+          {query.data.interactions.length ===
+          0 ? (
+            <div className="crm-interactions-empty">
+              <p>No interactions yet.</p>
+
+              {canManage &&
+                customer.is_active &&
+                editor === null && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() =>
+                      setEditor({
+                        kind: 'create',
+                      })
+                    }
+                  >
+                    Record the first interaction
+                  </button>
+                )}
+            </div>
           ) : (
-            <div className="crm-timeline">
-              {query.data.interactions.map((interaction) => (
-                <article
-                  className="crm-card"
-                  key={interaction.interaction_id}
-                >
-                  <div className="crm-heading">
-                    <div>
+            <ol className="crm-timeline">
+              {query.data.interactions.map(
+                (interaction) => (
+                  <li
+                    key={
+                      interaction.interaction_id
+                    }
+                    className="crm-timeline__item"
+                  >
+                    <div className="crm-timeline__head">
                       <span className="crm-badge">
-                        {interaction.interaction_type}
+                        {formatInteractionType(
+                          interaction.interaction_type,
+                        )}
                       </span>
 
-                      {interaction.voided_at && (
-                        <span className="crm-badge crm-badge-muted">
-                          Voided
-                        </span>
-                      )}
-
-                      <h3>
-                        {crmDate(interaction.interaction_date)}
-                      </h3>
-
-                      <p className="muted">
-                        Recorded by{' '}
-                        {interaction.recorded_by_name ??
-                          `User #${interaction.user_id}`}
-                      </p>
+                      <time
+                        className="crm-timeline__time"
+                        dateTime={
+                          interaction.interaction_date
+                        }
+                      >
+                        {crmDate(
+                          interaction.interaction_date,
+                        )}
+                      </time>
                     </div>
 
+                    <p className="crm-notes">
+                      {interaction.notes}
+                    </p>
+
+                    <p className="crm-timeline__meta">
+                      Recorded by{' '}
+                      {interaction.recorded_by_name ??
+                        `User #${interaction.user_id}`}
+                    </p>
+
                     {canManage &&
-                      !editor &&
-                      !interaction.voided_at && (
-                        <div className="crm-actions">
+                      editor === null && (
+                        <div className="crm-timeline__actions">
                           {customer.is_active && (
                             <button
                               type="button"
-                              className="secondary"
-                              onClick={() => {
+                              className="crm-timeline__action"
+                              onClick={() =>
                                 setEditor({
                                   kind: 'edit',
                                   interaction,
-                                });
-                              }}
+                                })
+                              }
                             >
                               Edit
                             </button>
@@ -553,50 +529,63 @@ export default function InteractionPanel({
 
                           <button
                             type="button"
-                            className="crm-danger"
-                            onClick={() => {
+                            className="crm-timeline__action crm-timeline__action--danger"
+                            onClick={() =>
                               setEditor({
                                 kind: 'void',
                                 interaction,
-                              });
-                            }}
+                              })
+                            }
                           >
                             Void
                           </button>
                         </div>
                       )}
-                  </div>
-
-                  <p className="crm-notes">
-                    {interaction.notes}
-                  </p>
-
-                  {interaction.voided_at && (
-                    <div className="crm-notice">
-                      <strong>Void reason:</strong>{' '}
-                      {interaction.void_reason}
-
-                      <p className="muted">
-                        Voided {crmDate(interaction.voided_at)}
-                        {' '}by user #{interaction.voided_by}.
-                      </p>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
+                  </li>
+                ),
+              )}
+            </ol>
           )}
 
           <CrmPagination
             pagination={query.data.pagination}
             onOffset={setOffset}
-            onLimit={(value) => {
-              setLimit(value);
+            onLimit={(nextLimit) => {
+              setLimit(nextLimit);
               setOffset(0);
             }}
           />
         </>
       )}
+
+      <p className="crm-history-note">
+        Voided interactions remain available in the
+        CRM audit log.
+      </p>
     </section>
   );
+}
+
+function formatInteractionType(
+  value: Interaction['interaction_type'],
+) {
+  switch (value) {
+    case 'call':
+      return 'Call';
+
+    case 'email':
+      return 'Email';
+
+    case 'meeting':
+      return 'Meeting';
+
+    case 'note':
+      return 'Note';
+
+    case 'other':
+      return 'Other';
+
+    default:
+      return value;
+  }
 }

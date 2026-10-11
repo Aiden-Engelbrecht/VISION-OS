@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
 
 import {
   auditResultSchema,
   crmDate,
   crmPath,
-  formText,
 } from '../../lib/crmApi';
 
 import {
@@ -14,36 +13,51 @@ import {
 
 import { useCrmQuery } from './useCrm';
 
-type Filters = {
+type CrmAuditProps = {
+  businessId: number;
+};
+
+type AuditFilters = {
   entity_name: string;
   entity_id: string;
   action: string;
 };
 
-const initialFilters: Filters = {
+const INITIAL_FILTERS: AuditFilters = {
   entity_name: '',
   entity_id: '',
   action: '',
 };
 
+const DEFAULT_LIMIT = 20;
+
 export default function CrmAudit({
   businessId,
-}: {
-  businessId: number;
-}) {
-  const [filters, setFilters] =
-    useState<Filters>(initialFilters);
+}: CrmAuditProps) {
+  const [draftFilters, setDraftFilters] =
+    useState<AuditFilters>(INITIAL_FILTERS);
+
+  const [appliedFilters, setAppliedFilters] =
+    useState<AuditFilters>(INITIAL_FILTERS);
 
   const [offset, setOffset] = useState(0);
-  const [limit, setLimit] = useState(20);
-  const [validation, setValidation] = useState('');
-  const [filterVersion, setFilterVersion] = useState(0);
+  const [limit, setLimit] = useState(DEFAULT_LIMIT);
+  const [validationError, setValidationError] =
+    useState('');
 
   const query = useCrmQuery(
     businessId,
 
     crmPath('/audit', {
-      ...filters,
+      entity_name:
+        appliedFilters.entity_name || undefined,
+
+      entity_id:
+        appliedFilters.entity_id || undefined,
+
+      action:
+        appliedFilters.action || undefined,
+
       limit,
       offset,
     }),
@@ -51,52 +65,124 @@ export default function CrmAudit({
     auditResultSchema,
   );
 
-  return (
-    <section className="crm-section">
-      <h2>CRM audit history</h2>
+  function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
 
-      <p className="muted">
-        Customer and interaction changes for this business.
-        Times are displayed in South African time.
-      </p>
+    const nextFilters: AuditFilters = {
+      entity_name: draftFilters.entity_name.trim(),
+      entity_id: draftFilters.entity_id.trim(),
+      action: draftFilters.action.trim(),
+    };
+
+    if (
+      nextFilters.entity_id &&
+      !nextFilters.entity_name
+    ) {
+      setValidationError(
+        'Choose an entity type before filtering by record ID.',
+      );
+
+      return;
+    }
+
+    if (
+      nextFilters.entity_id &&
+      !/^\d+$/.test(nextFilters.entity_id)
+    ) {
+      setValidationError(
+        'Record ID must be a whole number.',
+      );
+
+      return;
+    }
+
+    setValidationError('');
+    setAppliedFilters(nextFilters);
+    setOffset(0);
+    query.reload();
+  }
+
+  function handleClear() {
+    setDraftFilters({ ...INITIAL_FILTERS });
+    setAppliedFilters({ ...INITIAL_FILTERS });
+    setValidationError('');
+    setOffset(0);
+    query.reload();
+  }
+
+  function handleLimit(nextLimit: number) {
+    setLimit(nextLimit);
+    setOffset(0);
+  }
+
+  return (
+    <section
+      className="crm-audit"
+      aria-labelledby="crm-audit-heading"
+    >
+      <header className="crm-audit__header">
+        <div>
+          <h2
+            id="crm-audit-heading"
+            className="crm-audit__title"
+          >
+            Audit history
+          </h2>
+
+          <p className="crm-audit__subtitle">
+            Review customer and interaction changes for
+            this business. Times are shown in South
+            African time.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="secondary"
+          onClick={query.reload}
+          disabled={query.loading}
+        >
+          {query.loading
+            ? 'Refreshing…'
+            : 'Refresh audit'}
+        </button>
+      </header>
 
       <form
-        key={filterVersion}
-        className="crm-card crm-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-
-          const form = new FormData(event.currentTarget);
-
-          const next = {
-            entity_name: formText(form, 'entity_name'),
-            entity_id: formText(form, 'entity_id'),
-            action: formText(form, 'action'),
-          };
-
-          if (next.entity_id && !next.entity_name) {
-            setValidation(
-              'Choose an entity type when filtering by record ID.',
-            );
-
-            return;
-          }
-
-          setValidation('');
-          setFilters(next);
-          setOffset(0);
-          query.reload();
-        }}
+        className="crm-card crm-audit__filters"
+        onSubmit={handleSubmit}
+        noValidate
       >
         <div className="crm-form-grid">
           <label>
-            Entity
+            <span>Entity type</span>
+
             <select
               name="entity_name"
-              defaultValue={filters.entity_name}
+              value={draftFilters.entity_name}
+              onChange={(event) => {
+                const entityName = event.target.value;
+
+                setDraftFilters((current) => ({
+                  ...current,
+                  entity_name: entityName,
+                  entity_id:
+                    entityName === ''
+                      ? ''
+                      : current.entity_id,
+                }));
+              }}
             >
-              <option value="">All CRM entities</option>
-              <option value="customer">Customer</option>
+              <option value="">
+                All CRM entities
+              </option>
+
+              <option value="customer">
+                Customer
+              </option>
+
               <option value="customer_interaction">
                 Interaction
               </option>
@@ -104,84 +190,96 @@ export default function CrmAudit({
           </label>
 
           <label>
-            Record ID
+            <span>Record ID</span>
+
             <input
               name="entity_id"
               type="number"
+              inputMode="numeric"
               min={1}
               max={2147483647}
               step={1}
-              defaultValue={filters.entity_id}
+              placeholder="For example, 42"
+              value={draftFilters.entity_id}
+              disabled={!draftFilters.entity_name}
+              onChange={(event) => {
+                setDraftFilters((current) => ({
+                  ...current,
+                  entity_id: event.target.value,
+                }));
+              }}
             />
           </label>
 
           <label>
-            Action
+            <span>Action</span>
+
             <select
               name="action"
-              defaultValue={filters.action}
+              value={draftFilters.action}
+              onChange={(event) => {
+                setDraftFilters((current) => ({
+                  ...current,
+                  action: event.target.value,
+                }));
+              }}
             >
               <option value="">All actions</option>
-              <option value="CREATE">Create</option>
-              <option value="UPDATE">Update</option>
-              <option value="DELETE">Delete</option>
+              <option value="CREATE">Created</option>
+              <option value="UPDATE">Updated</option>
+              <option value="DELETE">Deleted</option>
             </select>
           </label>
         </div>
 
-        {validation && (
+        {validationError ? (
           <p className="crm-error" role="alert">
-            {validation}
+            {validationError}
           </p>
-        )}
+        ) : null}
 
         <div className="crm-actions">
-          <button type="submit" className="primary">
-            Apply
+          <button
+            type="submit"
+            className="primary"
+          >
+            Apply filters
           </button>
 
           <button
             type="button"
             className="secondary"
-            onClick={() => {
-              setFilters({ ...initialFilters });
-              setOffset(0);
-              setValidation('');
-              setFilterVersion((value) => value + 1);
-              query.reload();
-            }}
+            onClick={handleClear}
           >
             Clear
-          </button>
-
-          <button
-            type="button"
-            className="secondary"
-            onClick={query.reload}
-          >
-            Refresh audit
           </button>
         </div>
       </form>
 
       <CrmQueryNotice query={query} />
 
-      {query.data && (
+      {query.data ? (
         <>
           {query.data.events.length === 0 ? (
-            <p className="crm-notice">
-              No audit events match these filters.
-            </p>
+            <div className="crm-card crm-audit__empty">
+              <h3>No audit entries found</h3>
+
+              <p>
+                No CRM activity matches the selected
+                filters.
+              </p>
+            </div>
           ) : (
-            <div className="crm-table-scroll">
-              <table className="crm-table">
-                <caption className="crm-sr-only">
-                  CRM audit events
+            <div className="crm-audit__table-scroll">
+              <table className="crm-audit__table">
+                <caption className="sr-only">
+                  CRM customer and interaction audit
+                  events
                 </caption>
 
                 <thead>
                   <tr>
-                    <th scope="col">Time</th>
+                    <th scope="col">When</th>
                     <th scope="col">Actor</th>
                     <th scope="col">Action</th>
                     <th scope="col">Record</th>
@@ -192,25 +290,48 @@ export default function CrmAudit({
                 <tbody>
                   {query.data.events.map((event) => (
                     <tr key={event.audit_log_id}>
-                      <td>{crmDate(event.action_date)}</td>
+                      <td>
+                        <time
+                          dateTime={event.action_date}
+                        >
+                          {crmDate(
+                            event.action_date,
+                          )}
+                        </time>
+                      </td>
 
                       <td>
                         {event.actor_name ??
-                          (
-                            event.user_id
-                              ? `User #${event.user_id}`
-                              : 'System / database'
-                          )}
+                          (event.user_id
+                            ? `User #${event.user_id}`
+                            : 'System / database')}
                       </td>
-
-                      <td>{event.action}</td>
 
                       <td>
-                        {event.entity_name}
-                        {' '}#{event.entity_id}
+                        <span className="crm-badge">
+                          {formatAction(
+                            event.action,
+                          )}
+                        </span>
                       </td>
 
-                      <td>{event.description ?? '—'}</td>
+                      <td>
+                        <div className="crm-audit__entity">
+                          <strong>
+                            {formatEntityName(
+                              event.entity_name,
+                            )}
+                          </strong>
+
+                          <span>
+                            #{event.entity_id}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="crm-audit__details">
+                        {event.description ?? '—'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -221,13 +342,34 @@ export default function CrmAudit({
           <CrmPagination
             pagination={query.data.pagination}
             onOffset={setOffset}
-            onLimit={(value) => {
-              setLimit(value);
-              setOffset(0);
-            }}
+            onLimit={handleLimit}
           />
         </>
-      )}
+      ) : null}
     </section>
   );
+}
+
+function formatAction(
+  action: 'CREATE' | 'UPDATE' | 'DELETE',
+) {
+  const labels = {
+    CREATE: 'Created',
+    UPDATE: 'Updated',
+    DELETE: 'Deleted',
+  } as const;
+
+  return labels[action];
+}
+
+function formatEntityName(
+  entityName:
+    | 'customer'
+    | 'customer_interaction',
+) {
+  if (entityName === 'customer_interaction') {
+    return 'Interaction';
+  }
+
+  return 'Customer';
 }
