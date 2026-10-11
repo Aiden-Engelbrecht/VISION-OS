@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 
 import type { z } from 'zod';
@@ -27,6 +28,21 @@ import type {
   FinanceTransaction,
 } from '../../lib/financeApi';
 
+import { Button } from '../../components/ui/Button';
+import { Drawer } from '../../components/ui/Drawer';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Input } from '../../components/ui/Input';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Panel } from '../../components/ui/Panel';
+import { Select } from '../../components/ui/Select';
+import { StatusDot } from '../../components/ui/StatusDot';
+import {
+  Table,
+  TableCell,
+  TableRow,
+} from '../../components/ui/Table';
+import { Textarea } from '../../components/ui/Textarea';
+
 import './finance.css';
 
 type Props = {
@@ -38,6 +54,101 @@ type QueryState<T> =
   | { kind: 'loading'; key: string }
   | { kind: 'error'; key: string; message: string }
   | { kind: 'ready'; key: string; data: T };
+
+type FinanceView = 'transactions' | 'audit';
+
+type DetailAction =
+  | 'edit'
+  | 'payment'
+  | 'issue'
+  | 'void'
+  | null;
+
+type CreationAction = 'invoice' | 'cash' | null;
+
+type DraftLine = {
+  key: string;
+  description: string;
+  quantity: string;
+  unit_price: string;
+};
+
+type StatusTone =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'neutral';
+
+function Field({
+  label,
+  required = false,
+  optional = false,
+  children,
+}: {
+  label: ReactNode;
+  required?: boolean;
+  optional?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label className="finance__field">
+      <span className="finance__field-label">
+        {label}
+
+        {required && (
+          <>
+            <span
+              className="finance__required"
+              aria-hidden="true"
+            >
+              *
+            </span>
+            <span className="sr-only"> required</span>
+          </>
+        )}
+
+        {optional && (
+          <span className="finance__optional">
+            {' '}
+            (optional)
+          </span>
+        )}
+      </span>
+
+      {children}
+    </label>
+  );
+}
+
+function Actions({
+  children,
+  spacing = 'none',
+}: {
+  children: ReactNode;
+  spacing?: 'none' | 'normal' | 'wide';
+}) {
+  const className = [
+    'finance__actions',
+    spacing === 'normal' &&
+      'finance__actions--spaced',
+    spacing === 'wide' && 'finance__actions--wide',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return <div className={className}>{children}</div>;
+}
+
+function RequiredNote() {
+  return (
+    <p className="finance__required-note">
+      Fields marked{' '}
+      <span className="finance__required">*</span> are
+      required.
+    </p>
+  );
+}
 
 function useFinanceQuery<T>(
   path: string,
@@ -60,7 +171,11 @@ function useFinanceQuery<T>(
     })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setState({ kind: 'ready', key, data });
+          setState({
+            kind: 'ready',
+            key,
+            data,
+          });
         }
       })
       .catch((error: unknown) => {
@@ -79,13 +194,16 @@ function useFinanceQuery<T>(
     return () => controller.abort();
   }, [path, schema, key]);
 
-  const current: QueryState<T> =
+  const currentState: QueryState<T> =
     state.key === key
       ? state
-      : { kind: 'loading', key };
+      : {
+          kind: 'loading',
+          key,
+        };
 
   return {
-    state: current,
+    state: currentState,
     reload: () => setAttempt((value) => value + 1),
   };
 }
@@ -115,8 +233,6 @@ function useFinanceMutation() {
           : 'The operation failed.',
       );
 
-      // Validation errors may be corrected in the same form.
-      // Other failures require reloading current records first.
       setBlocked(
         !(error instanceof FinanceError && error.status === 400),
       );
@@ -130,7 +246,12 @@ function useFinanceMutation() {
     onSuccess();
   }
 
-  return { busy, message, blocked, run };
+  return {
+    busy,
+    message,
+    blocked,
+    run,
+  };
 }
 
 function QueryNotice({
@@ -141,22 +262,27 @@ function QueryNotice({
   retry: () => void;
 }) {
   if (state.kind === 'loading') {
-    return <p role="status">Loading Finance…</p>;
+    return (
+      <p className="finance__muted" role="status">
+        Loading…
+      </p>
+    );
   }
 
   if (state.kind === 'error') {
     return (
-      <div>
-        <p className="error" role="alert">
-          {state.message}
-        </p>
-        <button
-          type="button"
-          className="secondary"
-          onClick={retry}
-        >
-          Try again
-        </button>
+      <div className="finance__error" role="alert">
+        <p>{state.message}</p>
+
+        <Actions spacing="normal">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={retry}
+          >
+            Try again
+          </Button>
+        </Actions>
       </div>
     );
   }
@@ -174,17 +300,33 @@ function MutationNotice({
   if (!message) return null;
 
   return (
-    <div className="error" role="alert">
+    <div className="finance__error" role="alert">
       <p>{message}</p>
 
       {blocked && (
         <p>
           Close this form and refresh the records before trying
           again. The previous request might have been saved.
-          Check the invoice, payment history or transaction list
-          first.
         </p>
       )}
+    </div>
+  );
+}
+
+function ValidationNotice({
+  message,
+}: {
+  message: string;
+}) {
+  if (!message) return null;
+
+  return (
+    <div
+      className="finance__error-summary"
+      role="alert"
+    >
+      <strong>Check the required information</strong>
+      {message}
     </div>
   );
 }
@@ -199,35 +341,37 @@ function Pagination({
   const { total, offset, limit } = pagination;
 
   return (
-    <div className="fin-pagination">
-      <p className="muted">
+    <div className="finance__pagination">
+      <span>
         {total === 0
           ? 'No records'
           : `${offset + 1}–${Math.min(
               offset + limit,
               total,
             )} of ${total}`}
-      </p>
+      </span>
 
-      <div className="fin-actions">
-        <button
-          type="button"
-          className="secondary"
+      <Actions>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={offset === 0}
-          onClick={() => onChange(Math.max(0, offset - limit))}
+          onClick={() =>
+            onChange(Math.max(0, offset - limit))
+          }
         >
           Previous
-        </button>
+        </Button>
 
-        <button
-          type="button"
-          className="secondary"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={offset + limit >= total}
           onClick={() => onChange(offset + limit)}
         >
           Next
-        </button>
-      </div>
+        </Button>
+      </Actions>
     </div>
   );
 }
@@ -255,41 +399,57 @@ function CustomerPicker({
   );
 
   return (
-    <fieldset className="fin-customer-picker">
-      <legend>Customer</legend>
+    <fieldset className="finance__picker">
+      <legend>
+        Customer
+        <span
+          className="finance__required"
+          aria-hidden="true"
+        >
+          *
+        </span>
+        <span className="sr-only"> required</span>
+      </legend>
 
       {value && (
-        <p>
-          Selected: <strong>{value.name}</strong>{' '}
-          <button
-            type="button"
-            className="secondary"
+        <div className="finance__picker-selected">
+          <span>
+            Selected: <strong>{value.name}</strong>
+          </span>
+
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => onChange(null)}
           >
-            Clear selection
-          </button>
-        </p>
+            Clear
+          </Button>
+        </div>
       )}
 
-      <label>
-        Search active customers
-        <input
+      <Field label="Search active customers">
+        <Input
           value={search}
           maxLength={200}
-          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Customer name or email"
+          onChange={(event) =>
+            setSearch(event.target.value)
+          }
         />
-      </label>
+      </Field>
 
-      <button
-        type="button"
-        className="secondary"
-        onClick={() => {
-          setQuery(search.trim());
-          setOffset(0);
-        }}
-      >
-        Search customers
-      </button>
+      <Actions>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setQuery(search.trim());
+            setOffset(0);
+          }}
+        >
+          Search
+        </Button>
+      </Actions>
 
       <QueryNotice
         state={result.state}
@@ -299,17 +459,21 @@ function CustomerPicker({
       {result.state.kind === 'ready' && (
         <>
           {result.state.data.customers.length === 0 ? (
-            <p className="muted">No active customers found.</p>
+            <p className="finance__muted">
+              No active customers found.
+            </p>
           ) : (
-            <ul className="fin-customer-list">
-              {result.state.data.customers.map((customer) => (
-                <li key={customer.customer_id}>
-                  <button
-                    type="button"
-                    className="secondary"
-                    aria-pressed={
+            <div className="finance__picker-list">
+              {result.state.data.customers.map(
+                (customer) => (
+                  <Button
+                    key={customer.customer_id}
+                    variant={
                       value?.id === customer.customer_id
+                        ? 'primary'
+                        : 'secondary'
                     }
+                    size="sm"
                     onClick={() =>
                       onChange({
                         id: customer.customer_id,
@@ -321,14 +485,16 @@ function CustomerPicker({
                     {customer.email
                       ? ` — ${customer.email}`
                       : ''}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                  </Button>
+                ),
+              )}
+            </div>
           )}
 
           <Pagination
-            pagination={result.state.data.pagination}
+            pagination={
+              result.state.data.pagination
+            }
             onChange={setOffset}
           />
         </>
@@ -337,20 +503,52 @@ function CustomerPicker({
   );
 }
 
-type DraftLine = {
-  key: string;
-  description: string;
-  quantity: string;
-  unit_price: string;
-};
-
-function newLine(): DraftLine {
+function createDraftLine(): DraftLine {
   return {
     key: crypto.randomUUID(),
     description: '',
     quantity: '1',
     unit_price: '',
   };
+}
+
+function InvoiceDrawer({
+  open,
+  initial,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  initial?: FinanceDetail;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const invoice = initial?.transaction;
+
+  return (
+    <Drawer
+      open={open}
+      title={
+        invoice
+          ? 'Edit invoice draft'
+          : 'Create invoice'
+      }
+      subtitle={
+        invoice
+          ? invoice.reference_number
+          : 'Create and save a new draft invoice'
+      }
+      onClose={onClose}
+    >
+      {open && (
+        <InvoiceForm
+          initial={initial}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      )}
+    </Drawer>
+  );
 }
 
 function InvoiceForm({
@@ -363,10 +561,14 @@ function InvoiceForm({
   onSaved: () => void;
 }) {
   const invoice = initial?.transaction;
-  const options = useFinanceQuery('/options', optionsSchema);
+  const options = useFinanceQuery(
+    '/options',
+    optionsSchema,
+  );
   const mutation = useFinanceMutation();
-
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [requestId] = useState(() =>
+    crypto.randomUUID(),
+  );
 
   const [customer, setCustomer] = useState<{
     id: number;
@@ -375,41 +577,77 @@ function InvoiceForm({
     invoice?.customer_id
       ? {
           id: invoice.customer_id,
-          name: invoice.customer_name ?? 'Selected customer',
+          name:
+            invoice.customer_name ??
+            'Selected customer',
         }
       : null,
   );
 
-  const [lines, setLines] = useState<DraftLine[]>(() =>
-    initial
-      ? initial.lines.map((line) => ({
-          key: crypto.randomUUID(),
-          description: line.description,
-          quantity: line.quantity,
-          unit_price: line.unit_price,
-        }))
-      : [newLine()],
+  const [lines, setLines] = useState<DraftLine[]>(
+    () =>
+      initial
+        ? initial.lines.map((line) => ({
+            key: crypto.randomUUID(),
+            description: line.description,
+            quantity: line.quantity,
+            unit_price: line.unit_price,
+          }))
+        : [createDraftLine()],
   );
 
   const [localError, setLocalError] = useState('');
 
   function updateLine(
     index: number,
-    field: 'description' | 'quantity' | 'unit_price',
+    field:
+      | 'description'
+      | 'quantity'
+      | 'unit_price',
     value: string,
   ) {
     setLines((previous) =>
       previous.map((line, position) =>
         position === index
-          ? { ...line, [field]: value }
+          ? {
+              ...line,
+              [field]: value,
+            }
           : line,
       ),
     );
   }
 
+  function validateInvoice() {
+    if (!customer) {
+      return 'Select a customer before saving the invoice.';
+    }
+
+    const incompleteLine = lines.findIndex(
+      (line) =>
+        !line.description.trim() ||
+        !line.quantity.trim() ||
+        !line.unit_price.trim(),
+    );
+
+    if (incompleteLine >= 0) {
+      return `Complete all required fields in line item ${
+        incompleteLine + 1
+      }.`;
+    }
+
+    return '';
+  }
+
   return (
-    <section className="fin-card">
-      <h2>{invoice ? 'Edit invoice draft' : 'Create invoice draft'}</h2>
+    <div className="finance__drawer">
+      <RequiredNote />
+
+      <p className="finance__drawer-intro">
+        Prices are final ZAR amounts. Line totals are
+        calculated when you save. The invoice remains a
+        draft until it is issued.
+      </p>
 
       <QueryNotice
         state={options.state}
@@ -418,32 +656,51 @@ function InvoiceForm({
 
       {options.state.kind === 'ready' && (
         <form
+          className="finance__drawer-form"
           onSubmit={(event) => {
             event.preventDefault();
             setLocalError('');
 
-            if (!customer) {
-              setLocalError('Select a customer.');
+            const validationMessage =
+              validateInvoice();
+
+            if (validationMessage) {
+              setLocalError(validationMessage);
               return;
             }
 
-            const data = new FormData(event.currentTarget);
+            const data = new FormData(
+              event.currentTarget,
+            );
 
             const body = {
-              customer_id: customer.id,
-              branch_id: Number(financeText(data, 'branch_id')),
-              issue_date: financeText(data, 'issue_date'),
+              customer_id: customer!.id,
+              branch_id: Number(
+                financeText(data, 'branch_id'),
+              ),
+              issue_date: financeText(
+                data,
+                'issue_date',
+              ),
               due_date: financeText(data, 'due_date'),
               description:
-                financeText(data, 'description') || null,
+                financeText(data, 'description') ||
+                null,
               lines: lines.map((line) => ({
-                description: line.description.trim(),
+                description:
+                  line.description.trim(),
                 quantity: line.quantity.trim(),
-                unit_price: line.unit_price.trim(),
+                unit_price:
+                  line.unit_price.trim(),
               })),
               ...(invoice
-                ? { expected_revision: invoice.revision }
-                : { request_id: requestId }),
+                ? {
+                    expected_revision:
+                      invoice.revision,
+                  }
+                : {
+                    request_id: requestId,
+                  }),
             };
 
             void mutation.run(
@@ -454,7 +711,9 @@ function InvoiceForm({
                     : '/invoices',
                   detailSchema,
                   {
-                    method: invoice ? 'PATCH' : 'POST',
+                    method: invoice
+                      ? 'PATCH'
+                      : 'POST',
                     body,
                   },
                 ),
@@ -462,208 +721,318 @@ function InvoiceForm({
             );
           }}
         >
-          <fieldset disabled={mutation.busy || mutation.blocked}>
-            <CustomerPicker
-              value={customer}
-              onChange={setCustomer}
-            />
+          <fieldset
+            className="finance__fieldset"
+            disabled={
+              mutation.busy || mutation.blocked
+            }
+          >
+            <div className="finance__drawer-form">
+              <section className="finance__drawer-section">
+                <CustomerPicker
+                  value={customer}
+                  onChange={(nextCustomer) => {
+                    setCustomer(nextCustomer);
 
-            <label>
-              Branch
-              <select
-                name="branch_id"
-                required
-                defaultValue={invoice?.branch_id ?? ''}
-              >
-                <option value="">Select a branch</option>
+                    if (nextCustomer) {
+                      setLocalError('');
+                    }
+                  }}
+                />
+              </section>
 
-                {invoice &&
-                  !options.state.data.branches.some(
-                    (branch) =>
-                      branch.branch_id === invoice.branch_id,
-                  ) && (
-                    <option value={invoice.branch_id}>
-                      {invoice.branch_name} — inactive
-                    </option>
-                  )}
+              <section className="finance__drawer-section">
+                <h3 className="finance__section-title">
+                  Invoice details
+                </h3>
 
-                {options.state.data.branches.map((branch) => (
-                  <option
-                    key={branch.branch_id}
-                    value={branch.branch_id}
+                <Field label="Branch" required>
+                  <Select
+                    name="branch_id"
+                    required
+                    defaultValue={
+                      invoice?.branch_id ?? ''
+                    }
                   >
-                    {branch.branch_name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                    <option value="">
+                      Select a branch
+                    </option>
 
-            <div className="fin-grid">
-              <label>
-                Invoice date
-                <input
-                  type="date"
-                  name="issue_date"
-                  required
-                  min="2000-01-01"
-                  defaultValue={
-                    invoice?.issue_date ??
-                    options.state.data.today
-                  }
-                />
-              </label>
+                    {invoice &&
+                      !options.state.data.branches.some(
+                        (branch) =>
+                          branch.branch_id ===
+                          invoice.branch_id,
+                      ) && (
+                        <option
+                          value={invoice.branch_id}
+                        >
+                          {invoice.branch_name} —
+                          inactive
+                        </option>
+                      )}
 
-              <label>
-                Due date
-                <input
-                  type="date"
-                  name="due_date"
-                  required
-                  min="2000-01-01"
-                  defaultValue={
-                    invoice?.due_date ??
-                    options.state.data.today
-                  }
-                />
-              </label>
-            </div>
-
-            <label>
-              Description
-              <textarea
-                name="description"
-                maxLength={2000}
-                defaultValue={invoice?.description ?? ''}
-              />
-            </label>
-
-            <h3>Invoice lines</h3>
-
-            {lines.map((line, index) => (
-              <div className="fin-line" key={line.key}>
-                <label>
-                  Description
-                  <input
-                    required
-                    maxLength={300}
-                    value={line.description}
-                    onChange={(event) =>
-                      updateLine(
-                        index,
-                        'description',
-                        event.target.value,
-                      )
-                    }
-                  />
-                </label>
-
-                <label>
-                  Quantity
-                  <input
-                    required
-                    inputMode="decimal"
-                    pattern="[0-9]+([.][0-9]{1,3})?"
-                    title="Positive quantity, up to three decimal places."
-                    value={line.quantity}
-                    onChange={(event) =>
-                      updateLine(
-                        index,
-                        'quantity',
-                        event.target.value,
-                      )
-                    }
-                  />
-                </label>
-
-                <label>
-                  Unit price (ZAR)
-                  <input
-                    required
-                    inputMode="decimal"
-                    pattern="[0-9]+([.][0-9]{1,2})?"
-                    title="Amount with up to two decimal places."
-                    value={line.unit_price}
-                    onChange={(event) =>
-                      updateLine(
-                        index,
-                        'unit_price',
-                        event.target.value,
-                      )
-                    }
-                  />
-                </label>
-
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={lines.length === 1}
-                  onClick={() =>
-                    setLines((previous) =>
-                      previous.filter(
-                        (_, position) => position !== index,
+                    {options.state.data.branches.map(
+                      (branch) => (
+                        <option
+                          key={branch.branch_id}
+                          value={branch.branch_id}
+                        >
+                          {branch.branch_name}
+                        </option>
                       ),
-                    )
+                    )}
+                  </Select>
+                </Field>
+
+                <div className="finance__grid">
+                  <Field
+                    label="Invoice date"
+                    required
+                  >
+                    <Input
+                      type="date"
+                      name="issue_date"
+                      required
+                      min="2000-01-01"
+                      defaultValue={
+                        invoice?.issue_date ??
+                        options.state.data.today
+                      }
+                    />
+                  </Field>
+
+                  <Field
+                    label="Due date"
+                    required
+                  >
+                    <Input
+                      type="date"
+                      name="due_date"
+                      required
+                      min="2000-01-01"
+                      defaultValue={
+                        invoice?.due_date ??
+                        options.state.data.today
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <Field
+                  label="Description"
+                  optional
+                >
+                  <Textarea
+                    name="description"
+                    maxLength={2000}
+                    defaultValue={
+                      invoice?.description ?? ''
+                    }
+                    placeholder="Add a note or description for this invoice"
+                  />
+                </Field>
+              </section>
+
+              <section className="finance__drawer-section">
+                <h3 className="finance__section-title">
+                  Line items
+                </h3>
+
+                <p className="finance__section-description">
+                  Add at least one complete line item.
+                  Description, quantity and unit price
+                  are required for every line.
+                </p>
+
+                <div className="finance__line-list">
+                  {lines.map((line, index) => (
+                    <div
+                      className="finance__line"
+                      key={line.key}
+                    >
+                      <p className="finance__line-number">
+                        Line item {index + 1}
+                      </p>
+
+                      <Field
+                        label="Description"
+                        required
+                      >
+                        <Input
+                          required
+                          maxLength={300}
+                          value={line.description}
+                          placeholder="Product or service"
+                          onChange={(event) =>
+                            updateLine(
+                              index,
+                              'description',
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </Field>
+
+                      <Field
+                        label="Quantity"
+                        required
+                      >
+                        <Input
+                          required
+                          inputMode="decimal"
+                          pattern="[0-9]+([.][0-9]{1,3})?"
+                          title="Enter a positive quantity with up to three decimal places."
+                          value={line.quantity}
+                          onChange={(event) =>
+                            updateLine(
+                              index,
+                              'quantity',
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </Field>
+
+                      <Field
+                        label="Unit price (ZAR)"
+                        required
+                      >
+                        <Input
+                          required
+                          inputMode="decimal"
+                          pattern="[0-9]+([.][0-9]{1,2})?"
+                          title="Enter an amount with up to two decimal places."
+                          value={line.unit_price}
+                          placeholder="0.00"
+                          onChange={(event) =>
+                            updateLine(
+                              index,
+                              'unit_price',
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </Field>
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={lines.length === 1}
+                        onClick={() =>
+                          setLines((previous) =>
+                            previous.filter(
+                              (_, position) =>
+                                position !== index,
+                            ),
+                          )
+                        }
+                      >
+                        Remove line
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={lines.length >= 100}
+                  onClick={() =>
+                    setLines((previous) => [
+                      ...previous,
+                      createDraftLine(),
+                    ])
                   }
                 >
-                  Remove line {index + 1}
-                </button>
+                  Add another line
+                </Button>
+              </section>
+
+              <ValidationNotice
+                message={localError}
+              />
+
+              <MutationNotice
+                message={mutation.message}
+                blocked={mutation.blocked}
+              />
+
+              <div className="finance__drawer-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={onClose}
+                  disabled={mutation.busy}
+                >
+                  Cancel
+                </Button>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={mutation.busy}
+                >
+                  {invoice
+                    ? 'Save changes'
+                    : 'Save draft invoice'}
+                </Button>
               </div>
-            ))}
-
-            <button
-              type="button"
-              className="secondary"
-              disabled={lines.length >= 100}
-              onClick={() =>
-                setLines((previous) => [...previous, newLine()])
-              }
-            >
-              Add line
-            </button>
-
-            <p className="muted">
-              All prices are final ZAR amounts. The server
-              calculates and rounds each line total. Saving
-              creates a draft; issuing is a separate action.
-            </p>
-
-            {localError && (
-              <p className="error" role="alert">
-                {localError}
-              </p>
-            )}
-
-            <button className="primary" type="submit">
-              {mutation.busy ? 'Saving…' : 'Save draft'}
-            </button>
+            </div>
           </fieldset>
-
-          <MutationNotice
-            message={mutation.message}
-            blocked={mutation.blocked}
-          />
-
-          <button
-            type="button"
-            className="secondary fin-cancel"
-            disabled={mutation.busy}
-            onClick={onClose}
-          >
-            Close form
-          </button>
         </form>
       )}
 
       {options.state.kind !== 'ready' && (
-        <button
-          type="button"
-          className="secondary"
-          onClick={onClose}
-        >
-          Close form
-        </button>
+        <div className="finance__drawer-actions">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+          >
+            Close
+          </Button>
+        </div>
       )}
-    </section>
+    </div>
+  );
+}
+
+function CashDrawer({
+  open,
+  invoice,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  invoice?: FinanceTransaction;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  return (
+    <Drawer
+      open={open}
+      title={
+        invoice
+          ? 'Record invoice payment'
+          : 'Record income or expense'
+      }
+      subtitle={
+        invoice
+          ? `${invoice.reference_number} · Outstanding ${financeMoney(
+              invoice.outstanding_amount,
+            )}`
+          : 'Record money already received or paid'
+      }
+      onClose={onClose}
+    >
+      {open && (
+        <CashForm
+          invoice={invoice}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      )}
+    </Drawer>
   );
 }
 
@@ -676,9 +1045,14 @@ function CashForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const options = useFinanceQuery('/options', optionsSchema);
+  const options = useFinanceQuery(
+    '/options',
+    optionsSchema,
+  );
   const mutation = useFinanceMutation();
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [requestId] = useState(() =>
+    crypto.randomUUID(),
+  );
 
   const [customer, setCustomer] = useState<{
     id: number;
@@ -686,171 +1060,298 @@ function CashForm({
   } | null>(null);
 
   return (
-    <section className="fin-card">
-      <h2>
-        {invoice ? 'Record invoice payment' : 'Record income or expense'}
-      </h2>
+    <div className="finance__drawer">
+      <RequiredNote />
 
-      {invoice && (
-        <p>
-          {invoice.reference_number} · Outstanding:{' '}
-          <strong>
-            {financeMoney(invoice.outstanding_amount)}
-          </strong>
-        </p>
-      )}
+      <p className="finance__drawer-intro">
+        This records an existing financial transaction.
+        It does not process a bank transfer or card
+        payment.
+      </p>
 
-      <QueryNotice state={options.state} retry={options.reload} />
+      <QueryNotice
+        state={options.state}
+        retry={options.reload}
+      />
 
       {options.state.kind === 'ready' && (
         <form
+          className="finance__drawer-form"
           onSubmit={(event) => {
             event.preventDefault();
 
-            const data = new FormData(event.currentTarget);
+            const data = new FormData(
+              event.currentTarget,
+            );
 
             const common = {
               request_id: requestId,
               amount: financeText(data, 'amount'),
-              occurred_on: financeText(data, 'occurred_on'),
+              occurred_on: financeText(
+                data,
+                'occurred_on',
+              ),
               description:
-                financeText(data, 'description') || null,
+                financeText(data, 'description') ||
+                null,
             };
 
             const body = invoice
               ? {
                   ...common,
-                  invoice_id: invoice.transaction_id,
+                  invoice_id:
+                    invoice.transaction_id,
                 }
               : {
                   ...common,
                   kind: financeText(data, 'kind'),
                   branch_id: Number(
-                    financeText(data, 'branch_id'),
+                    financeText(
+                      data,
+                      'branch_id',
+                    ),
                   ),
                   ...(customer
-                    ? { customer_id: customer.id }
+                    ? {
+                        customer_id: customer.id,
+                      }
                     : {}),
                 };
 
             void mutation.run(
               () =>
                 financeRequest(
-                  invoice ? '/payments' : '/cash',
+                  invoice
+                    ? '/payments'
+                    : '/cash',
                   detailSchema,
-                  { method: 'POST', body },
+                  {
+                    method: 'POST',
+                    body,
+                  },
                 ),
               onSaved,
             );
           }}
         >
-          <fieldset disabled={mutation.busy || mutation.blocked}>
-            {!invoice && (
-              <>
-                <label>
-                  Type
-                  <select name="kind" defaultValue="income">
-                    <option value="income">Other income</option>
-                    <option value="expense">Expense</option>
-                  </select>
-                </label>
-
-                <label>
-                  Branch
-                  <select name="branch_id" required defaultValue="">
-                    <option value="">Select a branch</option>
-                    {options.state.data.branches.map((branch) => (
-                      <option
-                        key={branch.branch_id}
-                        value={branch.branch_id}
-                      >
-                        {branch.branch_name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <p className="muted">
-                  Customer selection is optional for other income
-                  and expenses.
-                </p>
-
-                <CustomerPicker
-                  value={customer}
-                  onChange={setCustomer}
-                />
-              </>
-            )}
-
-            <label>
-              Amount (ZAR)
-              <input
-                name="amount"
-                required
-                inputMode="decimal"
-                pattern="[0-9]+([.][0-9]{1,2})?"
-                title="Positive amount with up to two decimal places."
-                defaultValue={invoice?.outstanding_amount ?? ''}
-              />
-            </label>
-
-            <label>
-              Transaction date
-              <input
-                type="date"
-                name="occurred_on"
-                required
-                min={invoice?.issue_date ?? '2000-01-01'}
-                max={options.state.data.today}
-                defaultValue={options.state.data.today}
-              />
-            </label>
-
-            <label>
-              Description
-              <textarea name="description" maxLength={2000} />
-            </label>
-
-            <p className="muted">
-              This records money already received or paid. It does
-              not process a bank or card transaction.
-            </p>
-
-            <button type="submit" className="primary">
-              {mutation.busy ? 'Saving…' : 'Save record'}
-            </button>
-          </fieldset>
-
-          <MutationNotice
-            message={mutation.message}
-            blocked={mutation.blocked}
-          />
-
-          <button
-            type="button"
-            className="secondary fin-cancel"
-            disabled={mutation.busy}
-            onClick={onClose}
+          <fieldset
+            className="finance__fieldset"
+            disabled={
+              mutation.busy || mutation.blocked
+            }
           >
-            Close form
-          </button>
+            <div className="finance__drawer-form">
+              {!invoice && (
+                <>
+                  <section className="finance__drawer-section">
+                    <div className="finance__grid">
+                      <Field
+                        label="Type"
+                        required
+                      >
+                        <Select
+                          name="kind"
+                          required
+                          defaultValue="income"
+                        >
+                          <option value="income">
+                            Other income
+                          </option>
+                          <option value="expense">
+                            Expense
+                          </option>
+                        </Select>
+                      </Field>
+
+                      <Field
+                        label="Branch"
+                        required
+                      >
+                        <Select
+                          name="branch_id"
+                          required
+                          defaultValue=""
+                        >
+                          <option value="">
+                            Select a branch
+                          </option>
+
+                          {options.state.data.branches.map(
+                            (branch) => (
+                              <option
+                                key={
+                                  branch.branch_id
+                                }
+                                value={
+                                  branch.branch_id
+                                }
+                              >
+                                {
+                                  branch.branch_name
+                                }
+                              </option>
+                            ),
+                          )}
+                        </Select>
+                      </Field>
+                    </div>
+                  </section>
+
+                  <section className="finance__drawer-section">
+                    <h3 className="finance__section-title">
+                      Customer
+                    </h3>
+
+                    <p className="finance__section-description">
+                      Linking a customer is optional for
+                      other income and expense records.
+                    </p>
+
+                    <CustomerPicker
+                      value={customer}
+                      onChange={setCustomer}
+                    />
+                  </section>
+                </>
+              )}
+
+              <section className="finance__drawer-section">
+                <div className="finance__grid">
+                  <Field
+                    label="Amount (ZAR)"
+                    required
+                  >
+                    <Input
+                      name="amount"
+                      required
+                      inputMode="decimal"
+                      pattern="[0-9]+([.][0-9]{1,2})?"
+                      title="Enter a positive amount with up to two decimal places."
+                      placeholder="0.00"
+                      defaultValue={
+                        invoice?.outstanding_amount ??
+                        ''
+                      }
+                    />
+                  </Field>
+
+                  <Field
+                    label="Transaction date"
+                    required
+                  >
+                    <Input
+                      type="date"
+                      name="occurred_on"
+                      required
+                      min={
+                        invoice?.issue_date ??
+                        '2000-01-01'
+                      }
+                      max={
+                        options.state.data.today
+                      }
+                      defaultValue={
+                        options.state.data.today
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <Field
+                  label="Description"
+                  optional
+                >
+                  <Textarea
+                    name="description"
+                    maxLength={2000}
+                    placeholder="Add a note about this transaction"
+                  />
+                </Field>
+              </section>
+
+              <MutationNotice
+                message={mutation.message}
+                blocked={mutation.blocked}
+              />
+
+              <div className="finance__drawer-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={onClose}
+                  disabled={mutation.busy}
+                >
+                  Cancel
+                </Button>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={mutation.busy}
+                >
+                  {invoice
+                    ? 'Record payment'
+                    : 'Save transaction'}
+                </Button>
+              </div>
+            </div>
+          </fieldset>
         </form>
       )}
 
       {options.state.kind !== 'ready' && (
-        <button
-          type="button"
-          className="secondary"
-          onClick={onClose}
-        >
-          Close form
-        </button>
+        <div className="finance__drawer-actions">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+          >
+            Close
+          </Button>
+        </div>
       )}
-    </section>
+    </div>
   );
 }
 
-function TransactionAction({
+function TransactionActionDrawer({
+  open,
+  transaction,
+  action,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  transaction: FinanceTransaction;
+  action: 'issue' | 'void';
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  return (
+    <Drawer
+      open={open}
+      title={
+        action === 'issue'
+          ? 'Issue invoice'
+          : 'Void record'
+      }
+      subtitle={`${transaction.reference_number} · ${financeMoney(
+        transaction.amount,
+      )}`}
+      onClose={onClose}
+    >
+      {open && (
+        <TransactionActionForm
+          transaction={transaction}
+          action={action}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      )}
+    </Drawer>
+  );
+}
+
+function TransactionActionForm({
   transaction,
   action,
   onClose,
@@ -864,27 +1365,23 @@ function TransactionAction({
   const mutation = useFinanceMutation();
 
   return (
-    <section className="fin-card">
-      <h2>
-        {action === 'issue' ? 'Issue invoice' : 'Void record'}
-      </h2>
+    <div className="finance__drawer">
+      {action === 'void' && <RequiredNote />}
 
-      <p>
-        {transaction.reference_number} ·{' '}
-        {financeMoney(transaction.amount)}
-      </p>
-
-      <p>
+      <p className="finance__drawer-intro">
         {action === 'issue'
           ? 'Issuing freezes the invoice contents. Check the customer, dates and line items before confirming.'
-          : 'Voiding corrects an erroneous record and keeps its history. It does not send a refund. An invoice with posted payments cannot be voided.'}
+          : 'Voiding corrects an erroneous record while keeping its history. It does not send a refund. An invoice with posted payments cannot be voided.'}
       </p>
 
       <form
+        className="finance__drawer-form"
         onSubmit={(event) => {
           event.preventDefault();
 
-          const data = new FormData(event.currentTarget);
+          const data = new FormData(
+            event.currentTarget,
+          );
 
           void mutation.run(
             () =>
@@ -896,9 +1393,15 @@ function TransactionAction({
                 {
                   method: 'POST',
                   body: {
-                    expected_revision: transaction.revision,
+                    expected_revision:
+                      transaction.revision,
                     ...(action === 'void'
-                      ? { reason: financeText(data, 'reason') }
+                      ? {
+                          reason: financeText(
+                            data,
+                            'reason',
+                          ),
+                        }
                       : {}),
                   },
                 },
@@ -907,43 +1410,95 @@ function TransactionAction({
           );
         }}
       >
-        <fieldset disabled={mutation.busy || mutation.blocked}>
-          {action === 'void' && (
-            <label>
-              Reason
-              <textarea
-                name="reason"
-                required
-                maxLength={500}
-              />
-            </label>
-          )}
-
-          <button type="submit" className="primary">
-            {mutation.busy
-              ? 'Saving…'
-              : action === 'issue'
-                ? 'Confirm issue'
-                : 'Confirm void'}
-          </button>
-        </fieldset>
-
-        <MutationNotice
-          message={mutation.message}
-          blocked={mutation.blocked}
-        />
-
-        <button
-          type="button"
-          className="secondary fin-cancel"
-          disabled={mutation.busy}
-          onClick={onClose}
+        <fieldset
+          className="finance__fieldset"
+          disabled={
+            mutation.busy || mutation.blocked
+          }
         >
-          Close form
-        </button>
+          <div className="finance__drawer-form">
+            {action === 'void' && (
+              <Field label="Reason" required>
+                <Textarea
+                  name="reason"
+                  required
+                  maxLength={500}
+                  placeholder="Explain why this record must be voided"
+                />
+              </Field>
+            )}
+
+            <MutationNotice
+              message={mutation.message}
+              blocked={mutation.blocked}
+            />
+
+            <div className="finance__drawer-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={onClose}
+                disabled={mutation.busy}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="submit"
+                variant={
+                  action === 'void'
+                    ? 'danger'
+                    : 'primary'
+                }
+                loading={mutation.busy}
+              >
+                {action === 'issue'
+                  ? 'Confirm issue'
+                  : 'Confirm void'}
+              </Button>
+            </div>
+          </div>
+        </fieldset>
       </form>
-    </section>
+    </div>
   );
+}
+
+function statusTone(
+  status: string,
+  overdue: boolean,
+): StatusTone {
+  if (overdue) return 'danger';
+
+  switch (status) {
+    case 'paid':
+    case 'posted':
+      return 'success';
+
+    case 'part_paid':
+    case 'issued':
+      return 'info';
+
+    case 'unpaid':
+      return 'warning';
+
+    case 'draft':
+    case 'void':
+    default:
+      return 'neutral';
+  }
+}
+
+function statusLabel(status: string) {
+  return status.replaceAll('_', ' ');
+}
+
+function transactionDisplayStatus(
+  transaction: FinanceTransaction,
+) {
+  return transaction.kind === 'invoice'
+    ? transaction.payment_status
+    : transaction.status;
 }
 
 function TransactionTable({
@@ -954,71 +1509,105 @@ function TransactionTable({
   onOpen: (id: number) => void;
 }) {
   if (transactions.length === 0) {
-    return <p className="muted">No transactions found.</p>;
+    return (
+      <p className="finance__muted">
+        No transactions found.
+      </p>
+    );
   }
 
   return (
-    <div className="fin-table-scroll">
-      <table className="fin-table">
-        <thead>
-          <tr>
-            <th>Reference</th>
-            <th>Type / date</th>
-            <th>Customer</th>
-            <th>State</th>
-            <th>Amount</th>
-            <th>Outstanding</th>
-          </tr>
-        </thead>
+    <div className="finance__table-wrap">
+      <Table
+        caption="Finance transactions"
+        columns={[
+          {
+            key: 'reference',
+            label: 'Reference',
+          },
+          {
+            key: 'type',
+            label: 'Type',
+          },
+          {
+            key: 'customer',
+            label: 'Customer',
+          },
+          {
+            key: 'status',
+            label: 'Status',
+          },
+          {
+            key: 'amount',
+            label: 'Amount',
+            align: 'right',
+          },
+          {
+            key: 'outstanding',
+            label: 'Outstanding',
+            align: 'right',
+          },
+        ]}
+      >
+        {transactions.map((transaction) => {
+          const displayStatus =
+            transactionDisplayStatus(transaction);
 
-        <tbody>
-          {transactions.map((transaction) => (
-            <tr key={transaction.transaction_id}>
-              <td>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    onOpen(transaction.transaction_id)
-                  }
-                >
+          return (
+            <TableRow
+              key={transaction.transaction_id}
+              onClick={() =>
+                onOpen(
+                  transaction.transaction_id,
+                )
+              }
+            >
+              <TableCell>
+                <strong>
                   {transaction.reference_number}
-                </button>
-              </td>
+                </strong>
+              </TableCell>
 
-              <td>
+              <TableCell muted>
                 {transaction.kind}
-                <br />
-                <span className="muted">
+
+                <div className="finance__muted">
                   {transaction.occurred_on}
-                </span>
-              </td>
+                </div>
+              </TableCell>
 
-              <td>{transaction.customer_name ?? '—'}</td>
+              <TableCell muted>
+                {transaction.customer_name ?? '—'}
+              </TableCell>
 
-              <td>
-                <span className="badge">
-                  {transaction.kind === 'invoice'
-                    ? transaction.payment_status
-                    : transaction.status}
-                </span>
+              <TableCell>
+                <StatusDot
+                  tone={statusTone(
+                    displayStatus,
+                    transaction.overdue,
+                  )}
+                >
+                  {statusLabel(displayStatus)}
+                </StatusDot>
+              </TableCell>
 
-                {transaction.overdue && (
-                  <span className="fin-overdue">Overdue</span>
+              <TableCell align="right" numeric>
+                {financeMoney(
+                  transaction.amount,
                 )}
-              </td>
+              </TableCell>
 
-              <td>{financeMoney(transaction.amount)}</td>
-
-              <td>
+              <TableCell align="right" numeric>
                 {transaction.kind === 'invoice'
-                  ? financeMoney(transaction.outstanding_amount)
+                  ? financeMoney(
+                      transaction.outstanding_amount,
+                    )
                   : '—'}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </Table>
     </div>
   );
 }
@@ -1046,29 +1635,371 @@ function PaymentHistory({
   );
 
   return (
-    <section className="fin-card">
-      <h2>Payment history</h2>
-      <p className="muted">
-        Includes voided payments. Only posted payments reduce
-        the invoice balance.
-      </p>
-
-      <QueryNotice state={query.state} retry={query.reload} />
+    <Panel
+      title="Payment history"
+      subtitle="Includes voided payments. Only posted payments reduce the invoice balance."
+    >
+      <QueryNotice
+        state={query.state}
+        retry={query.reload}
+      />
 
       {query.state.kind === 'ready' && (
         <>
           <TransactionTable
-            transactions={query.state.data.transactions}
+            transactions={
+              query.state.data.transactions
+            }
             onOpen={onOpen}
           />
 
           <Pagination
-            pagination={query.state.data.pagination}
+            pagination={
+              query.state.data.pagination
+            }
             onChange={setOffset}
           />
         </>
       )}
-    </section>
+    </Panel>
+  );
+}
+
+function TransactionDetailReady({
+  detail,
+  id,
+  version,
+  action,
+  canManage,
+  onBack,
+  onOpen,
+  onRefresh,
+  onActionChange,
+}: {
+  detail: FinanceDetail;
+  id: number;
+  version: number;
+  action: DetailAction;
+  canManage: boolean;
+  onBack: () => void;
+  onOpen: (id: number) => void;
+  onRefresh: () => void;
+  onActionChange: (
+    action: DetailAction,
+  ) => void;
+}) {
+  const transaction = detail.transaction;
+  const displayStatus =
+    transactionDisplayStatus(transaction);
+
+  return (
+    <>
+      <Actions>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onBack}
+        >
+          Back to transactions
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onRefresh}
+        >
+          Refresh
+        </Button>
+      </Actions>
+
+      <Panel
+        title={transaction.reference_number}
+        subtitle={`${transaction.kind} · ${transaction.branch_name}`}
+        actions={
+          <StatusDot
+            tone={statusTone(
+              displayStatus,
+              transaction.overdue,
+            )}
+          >
+            {statusLabel(displayStatus)}
+          </StatusDot>
+        }
+      >
+        <dl className="finance__facts">
+          <div>
+            <dt>Customer</dt>
+            <dd>
+              {transaction.customer_name ?? '—'}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Amount</dt>
+            <dd>
+              {financeMoney(transaction.amount)}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Transaction date</dt>
+            <dd>{transaction.occurred_on}</dd>
+          </div>
+
+          {transaction.kind === 'invoice' && (
+            <>
+              <div>
+                <dt>Invoice date</dt>
+                <dd>{transaction.issue_date}</dd>
+              </div>
+
+              <div>
+                <dt>Due date</dt>
+                <dd>{transaction.due_date}</dd>
+              </div>
+
+              <div>
+                <dt>Paid</dt>
+                <dd>
+                  {financeMoney(
+                    transaction.paid_amount,
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Outstanding</dt>
+                <dd>
+                  {financeMoney(
+                    transaction.outstanding_amount,
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Payment state</dt>
+                <dd>
+                  {statusLabel(
+                    transaction.payment_status,
+                  )}
+
+                  {transaction.overdue
+                    ? ' — overdue'
+                    : ''}
+                </dd>
+              </div>
+            </>
+          )}
+
+          <div>
+            <dt>Recorded by</dt>
+            <dd>
+              {transaction.recorded_by_name ??
+                '—'}
+            </dd>
+          </div>
+        </dl>
+
+        {transaction.description && (
+          <div className="finance__description-block">
+            <span className="kicker">
+              Description
+            </span>
+
+            <p className="finance__description">
+              {transaction.description}
+            </p>
+          </div>
+        )}
+
+        {transaction.status === 'void' && (
+          <div className="finance__error finance__void-notice">
+            <p>
+              <strong>Voided:</strong>{' '}
+              {transaction.void_reason}
+            </p>
+
+            <p>
+              {financeDate(
+                transaction.voided_at,
+              )}
+            </p>
+          </div>
+        )}
+
+        {transaction.invoice_id && (
+          <Actions spacing="normal">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onOpen(transaction.invoice_id!)
+              }
+            >
+              Open linked invoice
+            </Button>
+          </Actions>
+        )}
+
+        {detail.lines.length > 0 && (
+          <div className="finance__table-wrap finance__actions--wide">
+            <Table
+              caption="Invoice line items"
+              columns={[
+                {
+                  key: 'description',
+                  label: 'Description',
+                },
+                {
+                  key: 'quantity',
+                  label: 'Quantity',
+                },
+                {
+                  key: 'unit-price',
+                  label: 'Unit price',
+                  align: 'right',
+                },
+                {
+                  key: 'total',
+                  label: 'Total',
+                  align: 'right',
+                },
+              ]}
+            >
+              {detail.lines.map((line) => (
+                <TableRow key={line.line_id}>
+                  <TableCell>
+                    {line.description}
+                  </TableCell>
+
+                  <TableCell numeric muted>
+                    {line.quantity}
+                  </TableCell>
+
+                  <TableCell
+                    align="right"
+                    numeric
+                  >
+                    {financeMoney(
+                      line.unit_price,
+                    )}
+                  </TableCell>
+
+                  <TableCell
+                    align="right"
+                    numeric
+                  >
+                    {financeMoney(
+                      line.line_total,
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </Table>
+          </div>
+        )}
+
+        {canManage && (
+          <Actions spacing="wide">
+            {transaction.kind === 'invoice' &&
+              transaction.status ===
+                'draft' && (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      onActionChange('edit')
+                    }
+                  >
+                    Edit draft
+                  </Button>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() =>
+                      onActionChange('issue')
+                    }
+                  >
+                    Issue invoice
+                  </Button>
+                </>
+              )}
+
+            {transaction.kind === 'invoice' &&
+              transaction.status ===
+                'issued' &&
+              Number(
+                transaction.outstanding_amount,
+              ) > 0 && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    onActionChange('payment')
+                  }
+                >
+                  Record payment
+                </Button>
+              )}
+
+            {transaction.status !== 'void' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  onActionChange('void')
+                }
+              >
+                Void record
+              </Button>
+            )}
+          </Actions>
+        )}
+      </Panel>
+
+      <InvoiceDrawer
+        open={canManage && action === 'edit'}
+        initial={detail}
+        onClose={() => onActionChange(null)}
+        onSaved={onRefresh}
+      />
+
+      <CashDrawer
+        open={
+          canManage && action === 'payment'
+        }
+        invoice={transaction}
+        onClose={() => onActionChange(null)}
+        onSaved={onRefresh}
+      />
+
+      <TransactionActionDrawer
+        open={canManage && action === 'issue'}
+        transaction={transaction}
+        action="issue"
+        onClose={() => onActionChange(null)}
+        onSaved={onRefresh}
+      />
+
+      <TransactionActionDrawer
+        open={canManage && action === 'void'}
+        transaction={transaction}
+        action="void"
+        onClose={() => onActionChange(null)}
+        onSaved={onRefresh}
+      />
+
+      {transaction.kind === 'invoice' && (
+        <PaymentHistory
+          key={id}
+          invoiceId={id}
+          version={version}
+          onOpen={onOpen}
+        />
+      )}
+    </>
   );
 }
 
@@ -1086,10 +2017,8 @@ function TransactionDetail({
   onChanged: () => void;
 }) {
   const [version, setVersion] = useState(0);
-
-  const [form, setForm] = useState<
-    'edit' | 'payment' | 'issue' | 'void' | null
-  >(null);
+  const [action, setAction] =
+    useState<DetailAction>(null);
 
   const query = useFinanceQuery(
     `/transactions/${id}`,
@@ -1098,266 +2027,188 @@ function TransactionDetail({
   );
 
   function refresh() {
-    setForm(null);
+    setAction(null);
     setVersion((value) => value + 1);
     onChanged();
   }
 
   return (
-    <>
-      <div className="fin-actions">
-        <button
-          type="button"
-          className="secondary"
-          onClick={onBack}
-        >
-          Back to transactions
-        </button>
-
-        {form === null && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={refresh}
-          >
-            Refresh record
-          </button>
-        )}
-      </div>
-
-      <QueryNotice state={query.state} retry={query.reload} />
-
-      {query.state.kind === 'ready' && (
+    <div className="finance__stack">
+      {query.state.kind !== 'ready' && (
         <>
-          <section className="fin-card">
-            <h2>{query.state.data.transaction.reference_number}</h2>
+          <Actions>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onBack}
+            >
+              Back to transactions
+            </Button>
+          </Actions>
 
-            <dl className="fin-facts">
-              <div>
-                <dt>Type</dt>
-                <dd>{query.state.data.transaction.kind}</dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>{query.state.data.transaction.status}</dd>
-              </div>
-              <div>
-                <dt>Customer</dt>
-                <dd>
-                  {query.state.data.transaction.customer_name ?? '—'}
-                </dd>
-              </div>
-              <div>
-                <dt>Branch</dt>
-                <dd>{query.state.data.transaction.branch_name}</dd>
-              </div>
-              <div>
-                <dt>Amount</dt>
-                <dd>
-                  {financeMoney(query.state.data.transaction.amount)}
-                </dd>
-              </div>
-              <div>
-                <dt>Transaction date</dt>
-                <dd>{query.state.data.transaction.occurred_on}</dd>
-              </div>
-
-              {query.state.data.transaction.kind === 'invoice' && (
-                <>
-                  <div>
-                    <dt>Invoice date</dt>
-                    <dd>{query.state.data.transaction.issue_date}</dd>
-                  </div>
-                  <div>
-                    <dt>Due date</dt>
-                    <dd>{query.state.data.transaction.due_date}</dd>
-                  </div>
-                  <div>
-                    <dt>Paid</dt>
-                    <dd>
-                      {financeMoney(
-                        query.state.data.transaction.paid_amount,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Outstanding</dt>
-                    <dd>
-                      {financeMoney(
-                        query.state.data.transaction.outstanding_amount,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Payment state</dt>
-                    <dd>
-                      {query.state.data.transaction.payment_status}
-                      {query.state.data.transaction.overdue
-                        ? ' — overdue'
-                        : ''}
-                    </dd>
-                  </div>
-                </>
-              )}
-
-              <div>
-                <dt>Recorded by</dt>
-                <dd>
-                  {query.state.data.transaction.recorded_by_name ?? '—'}
-                </dd>
-              </div>
-              <div>
-                <dt>Revision</dt>
-                <dd>{query.state.data.transaction.revision}</dd>
-              </div>
-            </dl>
-
-            {query.state.data.transaction.description && (
-              <p className="fin-preserve">
-                {query.state.data.transaction.description}
-              </p>
-            )}
-
-            {query.state.data.transaction.status === 'void' && (
-              <p className="error">
-                Voided: {query.state.data.transaction.void_reason}
-                <br />
-                {financeDate(
-                  query.state.data.transaction.voided_at,
-                )}
-              </p>
-            )}
-
-            {query.state.data.transaction.invoice_id && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() =>
-                  onOpen(
-                    query.state.kind === 'ready'
-                      ? query.state.data.transaction.invoice_id!
-                      : id,
-                  )
-                }
-              >
-                Open linked invoice
-              </button>
-            )}
-
-            {query.state.data.lines.length > 0 && (
-              <div className="fin-table-scroll">
-                <table className="fin-table">
-                  <thead>
-                    <tr>
-                      <th>Description</th>
-                      <th>Quantity</th>
-                      <th>Unit price</th>
-                      <th>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {query.state.data.lines.map((line) => (
-                      <tr key={line.line_id}>
-                        <td>{line.description}</td>
-                        <td>{line.quantity}</td>
-                        <td>{financeMoney(line.unit_price)}</td>
-                        <td>{financeMoney(line.line_total)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {canManage && form === null && (
-              <div className="fin-actions">
-                {query.state.data.transaction.kind === 'invoice' &&
-                  query.state.data.transaction.status === 'draft' && (
-                    <>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => setForm('edit')}
-                      >
-                        Edit draft
-                      </button>
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => setForm('issue')}
-                      >
-                        Issue invoice
-                      </button>
-                    </>
-                  )}
-
-                {query.state.data.transaction.kind === 'invoice' &&
-                  query.state.data.transaction.status === 'issued' &&
-                  Number(
-                    query.state.data.transaction.outstanding_amount,
-                  ) > 0 && (
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => setForm('payment')}
-                    >
-                      Record payment
-                    </button>
-                  )}
-
-                {query.state.data.transaction.status !== 'void' && (
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => setForm('void')}
-                  >
-                    Void record
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
-
-          {canManage && form === 'edit' && (
-            <InvoiceForm
-              initial={query.state.data}
-              onClose={refresh}
-              onSaved={refresh}
-            />
-          )}
-
-          {canManage && form === 'payment' && (
-            <CashForm
-              invoice={query.state.data.transaction}
-              onClose={refresh}
-              onSaved={refresh}
-            />
-          )}
-
-          {canManage && (form === 'issue' || form === 'void') && (
-            <TransactionAction
-              transaction={query.state.data.transaction}
-              action={form}
-              onClose={refresh}
-              onSaved={refresh}
-            />
-          )}
-
-          {query.state.data.transaction.kind === 'invoice' && (
-            <PaymentHistory
-              key={id}
-              invoiceId={id}
-              version={version}
-              onOpen={onOpen}
-            />
-          )}
+          <QueryNotice
+            state={query.state}
+            retry={query.reload}
+          />
         </>
       )}
+
+      {query.state.kind === 'ready' && (
+        <TransactionDetailReady
+          detail={query.state.data}
+          id={id}
+          version={version}
+          action={action}
+          canManage={canManage}
+          onBack={onBack}
+          onOpen={onOpen}
+          onRefresh={refresh}
+          onActionChange={setAction}
+        />
+      )}
+    </div>
+  );
+}
+
+function FinanceOverviewReady({
+  data,
+}: {
+  data: z.infer<typeof overviewSchema>;
+}) {
+  return (
+    <>
+      <div className="finance__kpis">
+        <div className="finance__kpi">
+          <span className="finance__kpi-label">
+            Cash in
+          </span>
+
+          <span className="finance__kpi-value">
+            {financeMoney(
+              data.cash.cash_in,
+            )}
+          </span>
+
+          <span className="finance__kpi-meta">
+            Recorded inflows in period
+          </span>
+        </div>
+
+        <div className="finance__kpi">
+          <span className="finance__kpi-label">
+            Cash out
+          </span>
+
+          <span className="finance__kpi-value">
+            {financeMoney(
+              data.cash.cash_out,
+            )}
+          </span>
+
+          <span className="finance__kpi-meta">
+            Recorded outflows in period
+          </span>
+        </div>
+
+        <div
+          className={[
+            'finance__kpi',
+            Number(
+              data.receivables_now.outstanding,
+            ) > 0
+              ? 'finance__kpi--warning'
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <span className="finance__kpi-label">
+            Outstanding
+          </span>
+
+          <span className="finance__kpi-value">
+            {financeMoney(
+              data.receivables_now.outstanding,
+            )}
+          </span>
+
+          <span className="finance__kpi-meta">
+            Current across all issued invoices
+          </span>
+        </div>
+
+        <div
+          className={[
+            'finance__kpi',
+            Number(
+              data.receivables_now.overdue,
+            ) > 0
+              ? 'finance__kpi--danger'
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <span className="finance__kpi-label">
+            Overdue
+          </span>
+
+          <span className="finance__kpi-value">
+            {financeMoney(
+              data.receivables_now.overdue,
+            )}
+          </span>
+
+          <span className="finance__kpi-meta">
+            Invoices past their due date
+          </span>
+        </div>
+      </div>
+
+      <div className="finance__kpi-secondary">
+        <div>
+          <span>Net cash movement</span>
+
+          <strong>
+            {financeMoney(
+              data.cash.net_cash_movement,
+            )}
+          </strong>
+        </div>
+
+        <div>
+          <span>Open invoices</span>
+
+          <strong>
+            {
+              data.receivables_now
+                .open_invoice_count
+            }
+          </strong>
+        </div>
+
+        <div>
+          <span>Updated</span>
+
+          <strong>
+            {financeDate(data.as_of)}
+          </strong>
+        </div>
+      </div>
+
+      <p className="finance__footnote">
+        Net cash movement is not a bank balance.
+        Draft and void records are excluded.
+      </p>
     </>
   );
 }
 
-function FinanceOverview({ version }: { version: number }) {
+function FinanceOverview({
+  version,
+}: {
+  version: number;
+}) {
   const today = financeToday();
 
   const [range, setRange] = useState({
@@ -1372,24 +2223,42 @@ function FinanceOverview({ version }: { version: number }) {
   );
 
   return (
-    <section className="fin-card">
-      <h2>Finance overview</h2>
-
+    <Panel
+      title="Overview"
+      subtitle={`Cash from ${range.from_date} to ${range.to_date}`}
+      actions={
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={query.reload}
+        >
+          Refresh
+        </Button>
+      }
+    >
       <form
-        className="fin-filter-form"
+        className="finance__filters finance__panel-gap"
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
+
+          const data = new FormData(
+            event.currentTarget,
+          );
 
           setRange({
-            from_date: financeText(data, 'from_date'),
-            to_date: financeText(data, 'to_date'),
+            from_date: financeText(
+              data,
+              'from_date',
+            ),
+            to_date: financeText(
+              data,
+              'to_date',
+            ),
           });
         }}
       >
-        <label>
-          Cash period from
-          <input
+        <Field label="From">
+          <Input
             name="from_date"
             type="date"
             required
@@ -1397,11 +2266,10 @@ function FinanceOverview({ version }: { version: number }) {
             max={today}
             defaultValue={range.from_date}
           />
-        </label>
+        </Field>
 
-        <label>
-          To
-          <input
+        <Field label="To">
+          <Input
             name="to_date"
             type="date"
             required
@@ -1409,90 +2277,139 @@ function FinanceOverview({ version }: { version: number }) {
             max={today}
             defaultValue={range.to_date}
           />
-        </label>
+        </Field>
 
-        <button className="secondary" type="submit">
-          Apply period
-        </button>
-
-        <button
-          className="secondary"
-          type="button"
-          onClick={query.reload}
-        >
-          Refresh summary
-        </button>
+        <div className="finance__filters-actions">
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+          >
+            Apply period
+          </Button>
+        </div>
       </form>
 
-      <QueryNotice state={query.state} retry={query.reload} />
+      <QueryNotice
+        state={query.state}
+        retry={query.reload}
+      />
 
       {query.state.kind === 'ready' && (
-        <>
-          <div className="fin-summary">
-            <div>
-              <span>Cash in</span>
-              <strong>
-                {financeMoney(query.state.data.cash.cash_in)}
-              </strong>
-            </div>
-            <div>
-              <span>Cash out</span>
-              <strong>
-                {financeMoney(query.state.data.cash.cash_out)}
-              </strong>
-            </div>
-            <div>
-              <span>Net cash movement</span>
-              <strong>
-                {financeMoney(
-                  query.state.data.cash.net_cash_movement,
-                )}
-              </strong>
-            </div>
-            <div>
-              <span>Outstanding now</span>
-              <strong>
-                {financeMoney(
-                  query.state.data.receivables_now.outstanding,
-                )}
-              </strong>
-            </div>
-            <div>
-              <span>Overdue now</span>
-              <strong>
-                {financeMoney(
-                  query.state.data.receivables_now.overdue,
-                )}
-              </strong>
-            </div>
-            <div>
-              <span>Open invoices</span>
-              <strong>
-                {query.state.data.receivables_now.open_invoice_count}
-              </strong>
-            </div>
-          </div>
-
-          <p className="muted">
-            Cash figures cover {query.state.data.from_date} to{' '}
-            {query.state.data.to_date}. Outstanding and overdue
-            figures are current snapshots across all issued
-            invoices. Draft and void invoices are excluded.
-          </p>
-
-          <p className="muted">
-            Net cash movement is not a bank balance or forecast.
-            Updated {financeDate(query.state.data.as_of)}.
-          </p>
-        </>
+        <FinanceOverviewReady
+          data={query.state.data}
+        />
       )}
-    </section>
+    </Panel>
   );
 }
 
-function FinanceAudit({ version }: { version: number }) {
+function FinanceAuditReady({
+  data,
+  onOffsetChange,
+}: {
+  data: z.infer<typeof auditSchema>;
+  onOffsetChange: (offset: number) => void;
+}) {
+  return (
+    <>
+      {data.events.length === 0 ? (
+        <EmptyState
+          title="No audit events"
+          description="Changes to finance records will appear here."
+        />
+      ) : (
+        <div className="finance__table-wrap">
+          <Table
+            caption="Finance audit events"
+            columns={[
+              {
+                key: 'time',
+                label: 'Time',
+              },
+              {
+                key: 'actor',
+                label: 'Actor',
+              },
+              {
+                key: 'action',
+                label: 'Action',
+              },
+              {
+                key: 'record',
+                label: 'Record',
+              },
+              {
+                key: 'description',
+                label: 'Description',
+              },
+            ]}
+          >
+            {data.events.map(
+              (auditEvent) => (
+                <TableRow
+                  key={
+                    auditEvent.audit_log_id
+                  }
+                >
+                  <TableCell muted>
+                    {financeDate(
+                      auditEvent.action_date,
+                    )}
+                  </TableCell>
+
+                  <TableCell>
+                    {auditEvent.actor_name ??
+                      '—'}
+                  </TableCell>
+
+                  <TableCell>
+                    <StatusDot
+                      tone={
+                        auditEvent.action ===
+                        'CREATE'
+                          ? 'success'
+                          : auditEvent.action ===
+                              'DELETE'
+                            ? 'danger'
+                            : 'info'
+                      }
+                    >
+                      {auditEvent.action}
+                    </StatusDot>
+                  </TableCell>
+
+                  <TableCell muted>
+                    #{auditEvent.entity_id}
+                  </TableCell>
+
+                  <TableCell muted>
+                    {auditEvent.description ??
+                      '—'}
+                  </TableCell>
+                </TableRow>
+              ),
+            )}
+          </Table>
+        </div>
+      )}
+
+      <Pagination
+        pagination={data.pagination}
+        onChange={onOffsetChange}
+      />
+    </>
+  );
+}
+
+function FinanceAudit({
+  version,
+}: {
+  version: number;
+}) {
   const [offset, setOffset] = useState(0);
-  const [transactionId, setTransactionId] = useState('');
+  const [transactionId, setTransactionId] =
+    useState('');
 
   const query = useFinanceQuery(
     financePath('/audit', {
@@ -1505,81 +2422,90 @@ function FinanceAudit({ version }: { version: number }) {
   );
 
   return (
-    <section className="fin-card">
-      <h2>Finance audit history</h2>
-
+    <Panel
+      title="Finance audit history"
+      subtitle="Every change to a finance record is logged here."
+      actions={
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={query.reload}
+        >
+          Refresh
+        </Button>
+      }
+    >
       <form
-        className="fin-filter-form"
+        className="finance__filters finance__panel-gap"
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          setTransactionId(financeText(data, 'id'));
+
+          const data = new FormData(
+            event.currentTarget,
+          );
+
+          setTransactionId(
+            financeText(data, 'id'),
+          );
           setOffset(0);
         }}
       >
-        <label>
-          Transaction ID, optional
-          <input
+        <Field label="Transaction ID (optional)">
+          <Input
             name="id"
             inputMode="numeric"
             pattern="[1-9][0-9]*"
-            placeholder="All Finance records"
+            placeholder="All records"
           />
-        </label>
+        </Field>
 
-        <button type="submit" className="secondary">
-          Apply
-        </button>
-
-        <button
-          type="button"
-          className="secondary"
-          onClick={query.reload}
-        >
-          Refresh audit
-        </button>
+        <div className="finance__filters-actions">
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+          >
+            Apply
+          </Button>
+        </div>
       </form>
 
-      <QueryNotice state={query.state} retry={query.reload} />
+      <QueryNotice
+        state={query.state}
+        retry={query.reload}
+      />
 
       {query.state.kind === 'ready' && (
-        <>
-          {query.state.data.events.length === 0 ? (
-            <p className="muted">No audit events found.</p>
-          ) : (
-            <div className="fin-table-scroll">
-              <table className="fin-table">
-                <thead>
-                  <tr>
-                    <th>Time</th>
-                    <th>Actor</th>
-                    <th>Action</th>
-                    <th>Transaction ID</th>
-                    <th>Description</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {query.state.data.events.map((event) => (
-                    <tr key={event.audit_log_id}>
-                      <td>{financeDate(event.action_date)}</td>
-                      <td>{event.actor_name ?? '—'}</td>
-                      <td>{event.action}</td>
-                      <td>{event.entity_id}</td>
-                      <td>{event.description ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <Pagination
-            pagination={query.state.data.pagination}
-            onChange={setOffset}
-          />
-        </>
+        <FinanceAuditReady
+          data={query.state.data}
+          onOffsetChange={setOffset}
+        />
       )}
-    </section>
+    </Panel>
+  );
+}
+
+function TransactionListReady({
+  data,
+  onOpen,
+  onOffsetChange,
+}: {
+  data: z.infer<typeof transactionsSchema>;
+  onOpen: (id: number) => void;
+  onOffsetChange: (offset: number) => void;
+}) {
+  return (
+    <>
+      <TransactionTable
+        transactions={data.transactions}
+        onOpen={onOpen}
+      />
+
+      <Pagination
+        pagination={data.pagination}
+        onChange={onOffsetChange}
+      />
+    </>
   );
 }
 
@@ -1588,18 +2514,26 @@ function FinanceWorkspace({
 }: {
   permissions: string[];
 }) {
-  const canManage = permissions.includes('finance.manage');
-  const canAudit = permissions.includes('audit.read');
+  const canManage =
+    permissions.includes('finance.manage');
+  const canAudit =
+    permissions.includes('audit.read');
 
-  const [view, setView] = useState<'transactions' | 'audit'>(
-    'transactions',
-  );
+  const [view, setView] =
+    useState<FinanceView>('transactions');
 
   const [version, setVersion] = useState(0);
   const [offset, setOffset] = useState(0);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [form, setForm] = useState<'invoice' | 'cash' | null>(null);
-  const [filters, setFilters] = useState<Record<string, string>>({});
+
+  const [selectedId, setSelectedId] =
+    useState<number | null>(null);
+
+  const [creationAction, setCreationAction] =
+    useState<CreationAction>(null);
+
+  const [filters, setFilters] = useState<
+    Record<string, string>
+  >({});
 
   const list = useFinanceQuery(
     financePath('/transactions', {
@@ -1615,236 +2549,350 @@ function FinanceWorkspace({
     setVersion((value) => value + 1);
   }
 
-  function closeCreation() {
-    setForm(null);
+  function savedCreation() {
+    setCreationAction(null);
     setOffset(0);
     changed();
   }
 
+  const tabs: Array<{
+    value: FinanceView;
+    label: string;
+  }> = [
+    {
+      value: 'transactions',
+      label: 'Transactions',
+    },
+    {
+      value: 'audit',
+      label: 'Finance audit',
+    },
+  ];
+
   return (
-    <div className="finance-workspace">
-      <div className="fin-heading">
-        <div>
-          <p className="eyebrow">VISION-OS</p>
-          <h1>Finance</h1>
-          <p className="muted">
-            Invoices, payments and cash records · ZAR
-          </p>
-        </div>
-
-        <div className="fin-actions">
-          <button
-            type="button"
-            className="secondary"
-            aria-pressed={view === 'transactions'}
-            onClick={() => setView('transactions')}
-          >
-            Transactions
-          </button>
-
-          {canAudit && (
-            <button
-              type="button"
-              className="secondary"
-              aria-pressed={view === 'audit'}
-              onClick={() => setView('audit')}
-            >
-              Finance audit
-            </button>
-          )}
-        </div>
-      </div>
-
-      {view === 'audit' ? (
-        canAudit ? (
-          <FinanceAudit version={version} />
-        ) : (
-          <p role="alert">Audit access unavailable.</p>
-        )
-      ) : selectedId !== null ? (
-        <TransactionDetail
-          key={selectedId}
-          id={selectedId}
-          canManage={canManage}
-          onBack={() => {
-            setSelectedId(null);
-            changed();
-          }}
-          onOpen={setSelectedId}
-          onChanged={changed}
-        />
-      ) : (
-        <>
-          <FinanceOverview version={version} />
-
-          {canManage && form === null && (
-            <div className="fin-actions">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => setForm('invoice')}
+    <section className="finance">
+      <PageHeader
+        title="Finance"
+        description="Invoices, payments and cash records · ZAR"
+        actions={
+          canManage &&
+          view === 'transactions' &&
+          selectedId === null ? (
+            <Actions>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  setCreationAction('invoice')
+                }
               >
                 Create invoice
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setForm('cash')}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  setCreationAction('cash')
+                }
               >
                 Record income / expense
-              </button>
-            </div>
-          )}
+              </Button>
+            </Actions>
+          ) : undefined
+        }
+      />
 
-          {canManage && form === 'invoice' && (
-            <InvoiceForm
-              onClose={closeCreation}
-              onSaved={closeCreation}
-            />
-          )}
-
-          {canManage && form === 'cash' && (
-            <CashForm
-              onClose={closeCreation}
-              onSaved={closeCreation}
-            />
-          )}
-
-          <section className="fin-card">
-            <h2>Transactions</h2>
-
-            <form
-              className="fin-filter-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const data = new FormData(event.currentTarget);
-
-                const next: Record<string, string> = {};
-
-                for (const name of [
-                  'q',
-                  'kind',
-                  'status',
-                  'payment_status',
-                  'overdue',
-                  'from_date',
-                  'to_date',
-                ]) {
-                  const value = financeText(data, name);
-                  if (value) next[name] = value;
-                }
-
-                setFilters(next);
-                setOffset(0);
+      <nav
+        className="finance__tabs"
+        aria-label="Finance sections"
+        role="tablist"
+      >
+        {tabs
+          .filter(
+            (tab) =>
+              tab.value !== 'audit' ||
+              canAudit,
+          )
+          .map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              className={
+                view === tab.value
+                  ? 'finance__tab is-active'
+                  : 'finance__tab'
+              }
+              aria-selected={
+                view === tab.value
+              }
+              onClick={() => {
+                setView(tab.value);
+                setSelectedId(null);
+                setCreationAction(null);
               }}
             >
-              <label>
-                Search
-                <input
-                  name="q"
-                  maxLength={200}
-                  placeholder="Reference, customer or description"
-                />
-              </label>
+              {tab.label}
+            </button>
+          ))}
+      </nav>
 
-              <label>
-                Type
-                <select name="kind" defaultValue="">
-                  <option value="">All types</option>
-                  <option value="invoice">Invoices</option>
-                  <option value="payment">Payments</option>
-                  <option value="income">Other income</option>
-                  <option value="expense">Expenses</option>
-                </select>
-              </label>
+      <div className="finance__content">
+        {view === 'audit' ? (
+          canAudit ? (
+            <FinanceAudit
+              version={version}
+            />
+          ) : (
+            <Panel>
+              <EmptyState
+                title="Audit access unavailable"
+                description="You do not have permission to view the finance audit trail."
+              />
+            </Panel>
+          )
+        ) : selectedId !== null ? (
+          <TransactionDetail
+            key={selectedId}
+            id={selectedId}
+            canManage={canManage}
+            onBack={() => {
+              setSelectedId(null);
+              changed();
+            }}
+            onOpen={setSelectedId}
+            onChanged={changed}
+          />
+        ) : (
+          <>
+            <FinanceOverview
+              version={version}
+            />
 
-              <label>
-                Record state
-                <select name="status" defaultValue="">
-                  <option value="">All states</option>
-                  <option value="draft">Draft</option>
-                  <option value="issued">Issued</option>
-                  <option value="posted">Posted</option>
-                  <option value="void">Void</option>
-                </select>
-              </label>
+            <Panel
+              title="Transactions"
+              subtitle="All invoices, payments, income and expenses."
+            >
+              <form
+                className="finance__filters finance__panel-gap"
+                onSubmit={(event) => {
+                  event.preventDefault();
 
-              <label>
-                Invoice payment state
-                <select name="payment_status" defaultValue="">
-                  <option value="">All</option>
-                  <option value="unpaid">Unpaid</option>
-                  <option value="part_paid">Part paid</option>
-                  <option value="paid">Paid</option>
-                </select>
-              </label>
+                  const data = new FormData(
+                    event.currentTarget,
+                  );
 
-              <label>
-                Overdue
-                <select name="overdue" defaultValue="">
-                  <option value="">All</option>
-                  <option value="true">Overdue only</option>
-                  <option value="false">Not overdue</option>
-                </select>
-              </label>
+                  const nextFilters: Record<
+                    string,
+                    string
+                  > = {};
 
-              <label>
-                Transaction date from
-                <input name="from_date" type="date" />
-              </label>
+                  for (const name of [
+                    'q',
+                    'kind',
+                    'status',
+                    'payment_status',
+                    'overdue',
+                    'from_date',
+                    'to_date',
+                  ]) {
+                    const value =
+                      financeText(
+                        data,
+                        name,
+                      );
 
-              <label>
-                To
-                <input name="to_date" type="date" />
-              </label>
+                    if (value) {
+                      nextFilters[name] =
+                        value;
+                    }
+                  }
 
-              <div className="fin-actions">
-                <button type="submit" className="secondary">
-                  Apply filters
-                </button>
+                  setFilters(nextFilters);
+                  setOffset(0);
+                }}
+              >
+                <Field label="Search">
+                  <Input
+                    name="q"
+                    maxLength={200}
+                    placeholder="Reference, customer or description"
+                  />
+                </Field>
 
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={(event) => {
-                    event.currentTarget.form?.reset();
-                    setFilters({});
-                    setOffset(0);
-                  }}
-                >
-                  Clear
-                </button>
+                <Field label="Type">
+                  <Select
+                    name="kind"
+                    defaultValue=""
+                  >
+                    <option value="">
+                      All types
+                    </option>
+                    <option value="invoice">
+                      Invoices
+                    </option>
+                    <option value="payment">
+                      Payments
+                    </option>
+                    <option value="income">
+                      Other income
+                    </option>
+                    <option value="expense">
+                      Expenses
+                    </option>
+                  </Select>
+                </Field>
 
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={changed}
-                >
-                  Refresh list
-                </button>
-              </div>
-            </form>
+                <Field label="State">
+                  <Select
+                    name="status"
+                    defaultValue=""
+                  >
+                    <option value="">
+                      All states
+                    </option>
+                    <option value="draft">
+                      Draft
+                    </option>
+                    <option value="issued">
+                      Issued
+                    </option>
+                    <option value="posted">
+                      Posted
+                    </option>
+                    <option value="void">
+                      Void
+                    </option>
+                  </Select>
+                </Field>
 
-            <QueryNotice state={list.state} retry={list.reload} />
+                <Field label="Payment state">
+                  <Select
+                    name="payment_status"
+                    defaultValue=""
+                  >
+                    <option value="">
+                      All
+                    </option>
+                    <option value="unpaid">
+                      Unpaid
+                    </option>
+                    <option value="part_paid">
+                      Part paid
+                    </option>
+                    <option value="paid">
+                      Paid
+                    </option>
+                  </Select>
+                </Field>
 
-            {list.state.kind === 'ready' && (
-              <>
-                <TransactionTable
-                  transactions={list.state.data.transactions}
+                <Field label="Overdue">
+                  <Select
+                    name="overdue"
+                    defaultValue=""
+                  >
+                    <option value="">
+                      All
+                    </option>
+                    <option value="true">
+                      Overdue only
+                    </option>
+                    <option value="false">
+                      Not overdue
+                    </option>
+                  </Select>
+                </Field>
+
+                <Field label="From">
+                  <Input
+                    name="from_date"
+                    type="date"
+                  />
+                </Field>
+
+                <Field label="To">
+                  <Input
+                    name="to_date"
+                    type="date"
+                  />
+                </Field>
+
+                <div className="finance__filters-actions">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                  >
+                    Apply filters
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={(event) => {
+                      event.currentTarget.form?.reset();
+                      setFilters({});
+                      setOffset(0);
+                    }}
+                  >
+                    Clear
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={changed}
+                  >
+                    Refresh
+                  </Button>
+                </div>
+              </form>
+
+              <QueryNotice
+                state={list.state}
+                retry={list.reload}
+              />
+
+              {list.state.kind ===
+                'ready' && (
+                <TransactionListReady
+                  data={list.state.data}
                   onOpen={setSelectedId}
+                  onOffsetChange={
+                    setOffset
+                  }
                 />
+              )}
+            </Panel>
+          </>
+        )}
+      </div>
 
-                <Pagination
-                  pagination={list.state.data.pagination}
-                  onChange={setOffset}
-                />
-              </>
-            )}
-          </section>
-        </>
-      )}
-    </div>
+      <InvoiceDrawer
+        open={
+          canManage &&
+          creationAction === 'invoice'
+        }
+        onClose={() =>
+          setCreationAction(null)
+        }
+        onSaved={savedCreation}
+      />
+
+      <CashDrawer
+        open={
+          canManage &&
+          creationAction === 'cash'
+        }
+        onClose={() =>
+          setCreationAction(null)
+        }
+        onSaved={savedCreation}
+      />
+    </section>
   );
 }
 
@@ -1852,11 +2900,22 @@ export default function FinancePage({
   businessId,
   permissions,
 }: Props) {
-  if (!permissions.includes('finance.read')) {
+  if (
+    !permissions.includes('finance.read')
+  ) {
     return (
-      <section className="panel">
-        <h1>Finance access unavailable</h1>
-        <p>You do not have permission to view Finance.</p>
+      <section className="finance">
+        <PageHeader
+          title="Finance"
+          description="Invoices, payments and cash records · ZAR"
+        />
+
+        <Panel>
+          <EmptyState
+            title="Finance access unavailable"
+            description="You do not have permission to view Finance."
+          />
+        </Panel>
       </section>
     );
   }
