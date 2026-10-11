@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import type { ReactNode } from 'react';
 import type * as z from 'zod';
 
@@ -13,7 +14,12 @@ import {
   pmRequest,
   ProjectApiError,
 } from '../../lib/projectsApi';
-import type { Pagination } from '../../lib/projectsApi';
+
+import type {
+  Pagination,
+} from '../../lib/projectsApi';
+
+import { useProjectWrite } from './useProjectWrite';
 
 type LoadState<T> =
   | { kind: 'loading' }
@@ -31,9 +37,10 @@ function RemoteAttempt<S extends z.ZodType>({
   children: (data: z.output<S>) => ReactNode;
   retry: () => void;
 }) {
-  const [state, setState] = useState<LoadState<z.output<S>>>({
-    kind: 'loading',
-  });
+  const [state, setState] =
+    useState<LoadState<z.output<S>>>({
+      kind: 'loading',
+    });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,7 +50,10 @@ function RemoteAttempt<S extends z.ZodType>({
     })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setState({ kind: 'ready', data });
+          setState({
+            kind: 'ready',
+            data,
+          });
         }
       })
       .catch((error: unknown) => {
@@ -55,18 +65,37 @@ function RemoteAttempt<S extends z.ZodType>({
         }
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [path, schema]);
 
   if (state.kind === 'loading') {
-    return <p role="status" className="muted">Loading…</p>;
+    return (
+      <p
+        role="status"
+        className="pm-notice"
+      >
+        Loading…
+      </p>
+    );
   }
 
   if (state.kind === 'error') {
     return (
       <div className="pm-panel">
-        <p className="error" role="alert">{state.message}</p>
-        <button type="button" className="secondary" onClick={retry}>
+        <p
+          className="pm-notice pm-notice--danger"
+          role="alert"
+        >
+          {state.message}
+        </p>
+
+        <button
+          type="button"
+          className="secondary"
+          onClick={retry}
+        >
           Try again
         </button>
       </div>
@@ -92,7 +121,9 @@ export function Remote<S extends z.ZodType>({
       key={`${path}:${attempt}`}
       path={path}
       schema={schema}
-      retry={() => setAttempt((value) => value + 1)}
+      retry={() => {
+        setAttempt((value) => value + 1);
+      }}
     >
       {children}
     </RemoteAttempt>
@@ -106,14 +137,21 @@ export function Pager({
   pagination: Pagination;
   onChange: (offset: number) => void;
 }) {
-  const { total, offset, limit } = pagination;
+  const {
+    total,
+    offset,
+    limit,
+  } = pagination;
 
   return (
     <div className="pm-pager">
       <span className="muted">
         {total === 0 || offset >= total
           ? `0 shown · ${total} total`
-          : `${offset + 1}–${Math.min(offset + limit, total)} of ${total}`}
+          : `${offset + 1}–${Math.min(
+              offset + limit,
+              total,
+            )} of ${total}`}
       </span>
 
       <div className="pm-actions">
@@ -121,7 +159,11 @@ export function Pager({
           type="button"
           className="secondary"
           disabled={offset === 0}
-          onClick={() => onChange(Math.max(0, offset - limit))}
+          onClick={() => {
+            onChange(
+              Math.max(0, offset - limit),
+            );
+          }}
         >
           Previous
         </button>
@@ -129,8 +171,13 @@ export function Pager({
         <button
           type="button"
           className="secondary"
-          disabled={offset + limit >= total || offset + limit > 1000000}
-          onClick={() => onChange(offset + limit)}
+          disabled={
+            offset + limit >= total ||
+            offset + limit > 1000000
+          }
+          onClick={() => {
+            onChange(offset + limit);
+          }}
         >
           Next
         </button>
@@ -151,88 +198,131 @@ export function Filters({
   onApply,
 }: {
   fields: Filter[];
-  onApply: (filters: Record<string, string>) => void;
+  onApply: (
+    filters: Record<string, string>,
+  ) => void;
 }) {
   return (
     <form
-      className="pm-filters"
+      className="pm-compact-filters"
       onSubmit={(event) => {
         event.preventDefault();
 
-        const data = new FormData(event.currentTarget);
-        const values: Record<string, string> = {};
+        const data =
+          new FormData(event.currentTarget);
+
+        const values:
+          Record<string, string> = {};
 
         for (const field of fields) {
-          const value = String(data.get(field.name) ?? '').trim();
-          if (value) values[field.name] = value;
+          const value = String(
+            data.get(field.name) ?? '',
+          ).trim();
+
+          if (value) {
+            values[field.name] = value;
+          }
         }
 
         onApply(values);
       }}
     >
-      {fields.map((field) => (
-        <label key={field.name}>
-          {field.label}
+      {fields.map((field) => {
+        if (field.options) {
+          return (
+            <select
+              key={field.name}
+              name={field.name}
+              defaultValue=""
+              aria-label={field.label}
+              title={field.label}
+            >
+              <option value="">
+                {field.label}
+              </option>
 
-          {field.options ? (
-            <select name={field.name} defaultValue="">
-              <option value="">All</option>
               {field.options.map((option) => (
-                <option key={option} value={option}>
+                <option
+                  key={option}
+                  value={option}
+                >
                   {label(option)}
                 </option>
               ))}
             </select>
-          ) : (
-            <input
-              name={field.name}
-              type={field.type ?? 'text'}
-              min={field.type === 'number' ? 1 : undefined}
-              step={field.type === 'number' ? 1 : undefined}
-              maxLength={200}
-            />
-          )}
-        </label>
-      ))}
+          );
+        }
 
-      <div className="pm-actions">
-        <button type="submit" className="primary">Apply</button>
+        return (
+          <input
+            key={field.name}
+            name={field.name}
+            type={field.type ?? 'text'}
+            min={
+              field.type === 'number'
+                ? 1
+                : undefined
+            }
+            step={
+              field.type === 'number'
+                ? 1
+                : undefined
+            }
+            maxLength={200}
+            placeholder={field.label}
+            aria-label={field.label}
+            title={field.label}
+          />
+        );
+      })}
 
-        <button
-          type="button"
-          className="secondary"
-          onClick={(event) => {
-            event.currentTarget.form?.reset();
-            onApply({});
-          }}
-        >
-          Clear
-        </button>
-      </div>
+      <button
+        type="submit"
+        className="pm-filter-button pm-filter-button--apply"
+      >
+        Apply
+      </button>
+
+      <button
+        type="button"
+        className="pm-filter-button"
+        onClick={(event) => {
+          event.currentTarget.form?.reset();
+          onApply({});
+        }}
+      >
+        Clear
+      </button>
     </form>
   );
 }
-
-import { useProjectWrite } from './useProjectWrite';
 
 export function WriteFeedback({
   write,
   onReload,
 }: {
-  write: ReturnType<typeof useProjectWrite>;
+  write: ReturnType<
+    typeof useProjectWrite
+  >;
   onReload: () => void;
 }) {
   return (
     <>
-      {write.error && (
-        <p className="error" role="alert">{write.error}</p>
-      )}
+      {write.error ? (
+        <p
+          className="pm-notice pm-notice--danger"
+          role="alert"
+        >
+          {write.error}
+        </p>
+      ) : null}
 
-      {write.blocked && (
+      {write.blocked ? (
         <div className="pm-notice">
           <p>
-            Refresh and check the saved record before trying again.
-            A failed response does not always mean nothing was saved.
+            Refresh and check the saved record
+            before trying again. A failed response
+            does not always mean nothing was saved.
           </p>
 
           <button
@@ -243,7 +333,7 @@ export function WriteFeedback({
             Reload saved data
           </button>
         </div>
-      )}
+      ) : null}
     </>
   );
 }
@@ -259,14 +349,19 @@ export function Modal({
   onClose: () => void;
   locked?: boolean;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref =
+    useRef<HTMLDialogElement>(null);
+
   const headingId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
+
     dialog?.showModal();
 
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+    };
   }, []);
 
   return (
@@ -276,11 +371,16 @@ export function Modal({
       aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
-        if (!locked) onClose();
+
+        if (!locked) {
+          onClose();
+        }
       }}
     >
       <div className="pm-heading">
-        <h2 id={headingId}>{title}</h2>
+        <h2 id={headingId}>
+          {title}
+        </h2>
 
         <button
           type="button"
@@ -300,7 +400,13 @@ export function Modal({
 export type Field = {
   name: string;
   label: string;
-  type?: 'text' | 'textarea' | 'number' | 'date' | 'datetime-local' | 'select';
+  type?:
+    | 'text'
+    | 'textarea'
+    | 'number'
+    | 'date'
+    | 'datetime-local'
+    | 'select';
   required?: boolean;
   maxLength?: number;
   min?: number;
@@ -329,7 +435,11 @@ export function WriteForm({
   fields: Field[];
   initial?: Record<
     string,
-    string | number | boolean | null | undefined
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
   >;
   fixed?: Record<string, unknown>;
   extra?: ReactNode;
@@ -340,80 +450,171 @@ export function WriteForm({
   const write = useProjectWrite();
 
   return (
-    <Modal title={title} onClose={onClose} locked={write.busy}>
+    <Modal
+      title={title}
+      onClose={onClose}
+      locked={write.busy}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
+
+          const data =
+            new FormData(event.currentTarget);
 
           void write.run(async () => {
-            const body: Record<string, unknown> = { ...fixed };
+            const body:
+              Record<string, unknown> = {
+                ...fixed,
+              };
 
             for (const field of fields) {
-              const raw = String(data.get(field.name) ?? '').trim();
+              const raw = String(
+                data.get(field.name) ?? '',
+              ).trim();
 
-              if (!raw && !field.required) {
+              if (
+                !raw &&
+                !field.required
+              ) {
                 body[field.name] = null;
-              } else if (field.type === 'number') {
-                body[field.name] = Number(raw);
-              } else if (field.type === 'datetime-local') {
-                const date = new Date(raw);
+              } else if (
+                field.type === 'number'
+              ) {
+                body[field.name] =
+                  Number(raw);
+              } else if (
+                field.type ===
+                'datetime-local'
+              ) {
+                const date =
+                  new Date(raw);
 
-                if (!Number.isFinite(date.getTime())) {
+                if (
+                  !Number.isFinite(
+                    date.getTime(),
+                  )
+                ) {
                   throw new ProjectApiError(
                     400,
                     `Enter a valid ${field.label.toLowerCase()}.`,
                   );
                 }
 
-                body[field.name] = date.toISOString();
+                body[field.name] =
+                  date.toISOString();
               } else {
                 body[field.name] = raw;
               }
             }
 
-            await pmRequest(path, schema, { method, body });
+            await pmRequest(
+              path,
+              schema,
+              {
+                method,
+                body,
+              },
+            );
+
             onSaved();
           });
         }}
       >
-        <fieldset disabled={write.busy || write.blocked}>
+        <fieldset
+          disabled={
+            write.busy ||
+            write.blocked
+          }
+        >
           <div className="pm-form-grid">
             {fields.map((field) => (
               <label key={field.name}>
-                {field.label}{field.required ? ' *' : ''}
+                {field.label}
+                {field.required
+                  ? ' *'
+                  : ''}
 
-                {field.type === 'textarea' ? (
+                {field.type ===
+                'textarea' ? (
                   <textarea
                     name={field.name}
-                    defaultValue={String(initial[field.name] ?? '')}
-                    required={field.required}
-                    maxLength={field.maxLength ?? 10000}
+                    defaultValue={String(
+                      initial[field.name] ??
+                        '',
+                    )}
+                    required={
+                      field.required
+                    }
+                    maxLength={
+                      field.maxLength ??
+                      10000
+                    }
                     rows={4}
                   />
-                ) : field.type === 'select' ? (
+                ) : field.type ===
+                  'select' ? (
                   <select
                     name={field.name}
-                    defaultValue={String(initial[field.name] ?? '')}
-                    required={field.required}
+                    defaultValue={String(
+                      initial[field.name] ??
+                        '',
+                    )}
+                    required={
+                      field.required
+                    }
                   >
-                    <option value="">Select…</option>
-                    {field.options?.map((option) => (
-                      <option key={option} value={option}>
-                        {label(option)}
-                      </option>
-                    ))}
+                    <option value="">
+                      Select…
+                    </option>
+
+                    {field.options?.map(
+                      (option) => (
+                        <option
+                          key={option}
+                          value={option}
+                        >
+                          {label(option)}
+                        </option>
+                      ),
+                    )}
                   </select>
                 ) : (
                   <input
                     name={field.name}
-                    type={field.type ?? 'text'}
-                    defaultValue={String(initial[field.name] ?? '')}
-                    required={field.required}
-                    maxLength={field.maxLength ?? 200}
-                    min={field.type === 'date' ? '1900-01-01' : field.min}
-                    max={field.type === 'date' ? '9999-12-31' : field.max}
-                    step={field.type === 'number' ? field.step ?? 1 : undefined}
+                    type={
+                      field.type ??
+                      'text'
+                    }
+                    defaultValue={String(
+                      initial[field.name] ??
+                        '',
+                    )}
+                    required={
+                      field.required
+                    }
+                    maxLength={
+                      field.maxLength ??
+                      200
+                    }
+                    min={
+                      field.type ===
+                      'date'
+                        ? '1900-01-01'
+                        : field.min
+                    }
+                    max={
+                      field.type ===
+                      'date'
+                        ? '9999-12-31'
+                        : field.max
+                    }
+                    step={
+                      field.type ===
+                      'number'
+                        ? field.step ?? 1
+                        : undefined
+                    }
                   />
                 )}
               </label>
@@ -422,32 +623,62 @@ export function WriteForm({
 
           {extra}
 
-          <button type="submit" className="primary">
-            {write.busy ? 'Saving…' : 'Save'}
+          <button
+            type="submit"
+            className="primary"
+          >
+            {write.busy
+              ? 'Saving…'
+              : 'Save'}
           </button>
         </fieldset>
 
-        <WriteFeedback write={write} onReload={onReload} />
+        <WriteFeedback
+          write={write}
+          onReload={onReload}
+        />
       </form>
     </Modal>
   );
 }
 
-export function Stamp({ value }: { value: string | null }) {
-  return value
-    ? <time dateTime={value}>{new Date(value).toLocaleString()}</time>
-    : <>—</>;
+export function Stamp({
+  value,
+}: {
+  value: string | null;
+}) {
+  return value ? (
+    <time dateTime={value}>
+      {new Date(value).toLocaleString()}
+    </time>
+  ) : (
+    <>—</>
+  );
 }
 
-export function Stats({ values }: { values: Record<string, number> }) {
+export function Stats({
+  values,
+}: {
+  values: Record<string, number>;
+}) {
   return (
     <div className="pm-stats">
-      {Object.entries(values).map(([name, value]) => (
-        <div className="pm-stat" key={name}>
-          <span className="muted">{label(name)}</span>
-          <strong>{value}</strong>
-        </div>
-      ))}
+      {Object.entries(values).map(
+        ([name, value]) => (
+          <div
+            className="pm-stat"
+            key={name}
+          >
+            <span className="muted">
+              {label(name)}
+            </span>
+
+            <strong>
+              {value}
+            </strong>
+          </div>
+        ),
+      )}
     </div>
   );
 }
