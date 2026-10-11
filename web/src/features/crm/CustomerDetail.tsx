@@ -33,17 +33,21 @@ function CustomerStateButton({
   const mutation = useCrmMutation();
 
   return (
-    <div>
+    <div className="crm-customer-state">
       <button
         type="button"
         className={
-          customer.is_active ? 'crm-danger' : 'primary'
+          customer.is_active
+            ? 'crm-danger'
+            : 'primary'
         }
-        disabled={mutation.busy || mutation.blocked}
+        disabled={
+          mutation.busy || mutation.blocked
+        }
         onClick={() => {
           const confirmed = window.confirm(
             customer.is_active
-              ? `Archive "${customer.customer_name}"? Its history will remain available.`
+              ? `Archive "${customer.customer_name}"? Its contact and interaction history will remain available.`
               : `Reactivate "${customer.customer_name}"?`,
           );
 
@@ -57,23 +61,23 @@ function CustomerStateButton({
                 customerResultSchema,
                 {
                   method: 'PATCH',
-
                   body: {
-                    expected_revision: customer.revision,
-                    is_active: !customer.is_active,
+                    expected_revision:
+                      customer.revision,
+                    is_active:
+                      !customer.is_active,
                   },
                 },
               ),
-
-            () => onChanged(),
+            onChanged,
           );
         }}
       >
         {mutation.busy
           ? 'Saving…'
           : customer.is_active
-            ? 'Archive customer'
-            : 'Reactivate customer'}
+            ? 'Archive'
+            : 'Reactivate'}
       </button>
 
       <CrmMutationNotice
@@ -98,13 +102,11 @@ export default function CustomerDetail({
   businessId,
   customerId,
   canManage,
-  onBack,
   onChanged,
 }: {
   businessId: number;
   customerId: number;
   canManage: boolean;
-  onBack: () => void;
   onChanged: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -124,34 +126,24 @@ export default function CustomerDetail({
   const customer = query.data?.customer;
 
   return (
-    <section>
-      <div className="crm-actions crm-section">
-        <button
-          type="button"
-          className="secondary"
-          onClick={onBack}
-        >
-          Back to customers
-        </button>
-
-        <button
-          type="button"
-          className="secondary"
-          onClick={refresh}
-        >
-          Refresh customer
-        </button>
-      </div>
-
+    <section className="crm-detail-pane">
       <CrmQueryNotice query={query} />
 
       {customer && (
         <>
-          <section className="crm-card">
-            <div className="crm-heading">
-              <div>
-                <span className="crm-badge">
-                  {customer.is_active ? 'Active' : 'Archived'}
+          <header className="crm-detail-pane__header">
+            <div className="crm-detail-pane__identity">
+              <div className="crm-detail-pane__badges">
+                <span
+                  className={
+                    customer.is_active
+                      ? 'crm-badge'
+                      : 'crm-badge crm-badge-muted'
+                  }
+                >
+                  {customer.is_active
+                    ? 'Active'
+                    : 'Archived'}
                 </span>
 
                 {customer.needs_follow_up && (
@@ -159,76 +151,36 @@ export default function CustomerDetail({
                     Needs follow-up
                   </span>
                 )}
-
-                <h2>{customer.customer_name}</h2>
-
-                <p className="muted">
-                  Customer #{customer.customer_id}
-                </p>
               </div>
 
-              {canManage && !editing && (
-                <div className="crm-actions">
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => setEditing(true)}
-                  >
-                    Edit customer
-                  </button>
+              <h2 className="crm-detail-pane__name">
+                {customer.customer_name}
+              </h2>
 
-                  <CustomerStateButton
-                    key={customer.revision}
-                    businessId={businessId}
-                    customer={customer}
-                    onChanged={refresh}
-                  />
-                </div>
-              )}
+              <p className="crm-detail-pane__meta">
+                Customer #{customer.customer_id}
+              </p>
             </div>
 
-            <dl className="crm-details">
-              <div>
-                <dt>Contact person</dt>
-                <dd>{customer.contact_person ?? '—'}</dd>
-              </div>
+            {canManage && !editing && (
+              <div className="crm-detail-pane__actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setEditing(true)}
+                >
+                  Edit
+                </button>
 
-              <div>
-                <dt>Email</dt>
-                <dd>{customer.email ?? '—'}</dd>
+                <CustomerStateButton
+                  key={customer.revision}
+                  businessId={businessId}
+                  customer={customer}
+                  onChanged={refresh}
+                />
               </div>
-
-              <div>
-                <dt>Phone</dt>
-                <dd>{customer.phone ?? '—'}</dd>
-              </div>
-
-              <div>
-                <dt>Contract status</dt>
-                <dd>{customer.contract_status}</dd>
-              </div>
-
-              <div>
-                <dt>Valid interactions</dt>
-                <dd>{customer.interaction_count}</dd>
-              </div>
-
-              <div>
-                <dt>Last valid interaction</dt>
-                <dd>{crmDate(customer.last_interaction_at)}</dd>
-              </div>
-
-              <div>
-                <dt>Created</dt>
-                <dd>{crmDate(customer.created_at)}</dd>
-              </div>
-
-              <div>
-                <dt>Profile updated</dt>
-                <dd>{crmDate(customer.updated_at)}</dd>
-              </div>
-            </dl>
-          </section>
+            )}
+          </header>
 
           {canManage && editing && (
             <CustomerForm
@@ -240,14 +192,136 @@ export default function CustomerDetail({
             />
           )}
 
-          <InteractionPanel
-            businessId={businessId}
-            customer={customer}
-            canManage={canManage}
-            onChanged={refresh}
-          />
+          {!editing && (
+            <>
+              <section className="crm-card">
+                <header className="crm-card__heading">
+                  <div>
+                    <h3 className="crm-card__title">
+                      Contact details
+                    </h3>
+
+                    <p className="crm-card__subtitle">
+                      Customer and contract information.
+                    </p>
+                  </div>
+                </header>
+
+                <dl className="crm-details">
+                  <div>
+                    <dt>Contact person</dt>
+                    <dd>
+                      {customer.contact_person ?? '—'}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Email</dt>
+                    <dd>
+                      {customer.email ? (
+                        <a
+                          className="crm-contact-link"
+                          href={`mailto:${customer.email}`}
+                        >
+                          {customer.email}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Phone</dt>
+                    <dd>
+                      {customer.phone ? (
+                        <a
+                          className="crm-contact-link"
+                          href={`tel:${customer.phone}`}
+                        >
+                          {customer.phone}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Contract</dt>
+                    <dd>
+                      {formatContractStatus(
+                        customer.contract_status,
+                      )}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Interactions</dt>
+                    <dd>
+                      {customer.interaction_count}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Last contact</dt>
+                    <dd>
+                      {crmDate(
+                        customer.last_interaction_at,
+                      )}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Created</dt>
+                    <dd>
+                      {crmDate(customer.created_at)}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt>Profile updated</dt>
+                    <dd>
+                      {crmDate(customer.updated_at)}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              <InteractionPanel
+                businessId={businessId}
+                customer={customer}
+                canManage={canManage}
+                onChanged={refresh}
+              />
+            </>
+          )}
         </>
       )}
     </section>
   );
+}
+
+function formatContractStatus(
+  value: Customer['contract_status'],
+) {
+  switch (value) {
+    case 'none':
+      return 'No contract';
+
+    case 'pending':
+      return 'Pending';
+
+    case 'active':
+      return 'Active';
+
+    case 'expired':
+      return 'Expired';
+
+    case 'terminated':
+      return 'Terminated';
+
+    default:
+      return value;
+  }
 }
