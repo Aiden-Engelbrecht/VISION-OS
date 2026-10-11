@@ -1,18 +1,16 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import {
-  ReportsApiError,
   catalogSchema,
   dashboardSchema,
   historySchema,
-  previewSchema,
   readPendingReport,
-  reportCell,
   reportLabel,
   reportMoney,
   reportPath,
   reportTime,
-  reportsRequest,
+  reportTypeSchema,
   savedSchema,
 } from '../../lib/reportsApi';
 
@@ -20,14 +18,18 @@ import type {
   GenerationInput,
   ReportData,
   ReportFilters,
-  ReportPagination,
-  ReportTemplate,
   ReportType,
-  SavedReport,
 } from '../../lib/reportsApi';
 
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
+import {
+  FilterActions,
+  FilterBar,
+  FilterField,
+  FilterMessage,
+} from '../../components/ui/FilterBar';
+import { Input } from '../../components/ui/Input';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Panel } from '../../components/ui/Panel';
 import {
@@ -36,16 +38,20 @@ import {
   TableRow,
 } from '../../components/ui/Table';
 
+import { CashMovementChart } from './charts';
+import {
+  ReportBuilderDrawer,
+  ReportNotice,
+  ReportPager,
+  ReportRows,
+  ReportSummary,
+  ReportTrend,
+} from './ReportBuilderDrawer';
+import { validateReportRange } from './reportValidation';
 import {
   useReportDownload,
   useReportQuery,
 } from './useReports';
-
-import {
-  CashMovementChart,
-  MonthlyRecordsChart,
-  StatusBarChart,
-} from './charts';
 
 import './reports.css';
 
@@ -55,341 +61,18 @@ type Props = {
   permissions: string[];
 };
 
-type Tab = 'dashboard' | 'builder' | 'history';
+type Tab = 'analytics' | 'saved';
 
-type DraftFilters = {
-  from_date: string;
-  to_date: string;
-  q: string;
-  status: string;
-};
-
-const emptyFilters: DraftFilters = {
-  from_date: '',
-  to_date: '',
-  q: '',
-  status: '',
-};
-
-function Notice({
-  state,
-  retry,
-}: {
-  state: {
-    kind: string;
-    message?: string;
-  };
-  retry: () => void;
-}) {
-  if (state.kind === 'loading') {
-    return (
-      <p className="reports__notice" role="status">
-        Loading reports…
-      </p>
-    );
+function reportTypeName(type: ReportType) {
+  if (type === 'customers') {
+    return 'Clients';
   }
 
-  if (state.kind !== 'error') {
-    return null;
+  if (type === 'interactions') {
+    return 'Client interactions';
   }
 
-  return (
-    <div className="reports__error" role="alert">
-      <p>{state.message}</p>
-
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={retry}
-      >
-        Try again
-      </Button>
-    </div>
-  );
-}
-
-function Pager({
-  page,
-  change,
-}: {
-  page: ReportPagination;
-  change: (offset: number) => void;
-}) {
-  const first =
-    page.total === 0
-      ? 0
-      : Math.min(page.offset + 1, page.total);
-
-  const last = Math.min(
-    page.offset + page.limit,
-    page.total,
-  );
-
-  return (
-    <div className="reports__pagination">
-      <span>
-        {page.total === 0
-          ? 'No records'
-          : `${first}–${last} of ${page.total}`}
-      </span>
-
-      <div className="reports__actions">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={page.offset === 0}
-          onClick={() =>
-            change(
-              Math.max(
-                0,
-                page.offset - page.limit,
-              ),
-            )
-          }
-        >
-          Previous
-        </Button>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={
-            page.offset + page.limit >= page.total
-          }
-          onClick={() =>
-            change(page.offset + page.limit)
-          }
-        >
-          Next
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function Summary({
-  type,
-  summary,
-}: {
-  type: ReportType;
-  summary: ReportData['summary'];
-}) {
-  const cards: Array<{
-    label: string;
-    value: string;
-    tone?: string;
-  }> = [
-    {
-      label: 'Total records',
-      value: String(summary.total),
-    },
-  ];
-
-  if (
-    [
-      'invoices',
-      'tasks',
-      'compliance',
-      'actions',
-    ].includes(type)
-  ) {
-    cards.push({
-      label: 'Overdue items',
-      value: String(summary.overdue),
-      tone:
-        summary.overdue > 0
-          ? 'reports__kpi--danger'
-          : undefined,
-    });
-  }
-
-  if (type === 'invoices') {
-    cards.push(
-      {
-        label: 'Paid',
-        value: reportMoney(
-          summary.paid_amount,
-        ),
-        tone: 'reports__kpi--positive',
-      },
-      {
-        label: 'Outstanding',
-        value: reportMoney(
-          summary.outstanding_amount,
-        ),
-        tone: 'reports__kpi--warning',
-      },
-    );
-  }
-
-  if (type === 'cash') {
-    cards.push(
-      {
-        label: 'Cash received',
-        value: reportMoney(summary.cash_in),
-        tone: 'reports__kpi--positive',
-      },
-      {
-        label: 'Cash paid',
-        value: reportMoney(summary.cash_out),
-        tone: 'reports__kpi--outgoing',
-      },
-      {
-        label: 'Net movement',
-        value: reportMoney(
-          summary.net_cash_movement,
-        ),
-      },
-    );
-  }
-
-  return (
-    <div className="reports__kpis">
-      {cards.map((card) => (
-        <div
-          className={[
-            'reports__kpi',
-            card.tone,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          key={card.label}
-        >
-          <span className="reports__kpi-label">
-            {card.label}
-          </span>
-
-          <span className="reports__kpi-value">
-            {card.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StatusChart({
-  counts,
-}: {
-  counts: Record<string, number>;
-}) {
-  return (
-    <div className="reports__chart">
-      <h3 className="reports__chart-title">
-        Status overview
-      </h3>
-
-      <StatusBarChart counts={counts} />
-    </div>
-  );
-}
-
-function Trend({
-  type,
-  monthly,
-}: {
-  type: ReportType;
-  monthly: ReportData['monthly'];
-}) {
-  const [mode, setMode] = useState<
-    'records' | 'cash'
-  >(type === 'cash' ? 'cash' : 'records');
-
-  const showCash =
-    type === 'cash' && mode === 'cash';
-
-  return (
-    <div className="reports__chart">
-      <div className="reports__module-head">
-        <h3 className="reports__chart-title">
-          Monthly activity
-        </h3>
-
-        {type === 'cash' && (
-          <label className="reports__field reports__chart-measure">
-            <span>Measure</span>
-
-            <select
-              value={mode}
-              onChange={(event) =>
-                setMode(
-                  event.target.value === 'cash'
-                    ? 'cash'
-                    : 'records',
-                )
-              }
-            >
-              <option value="cash">
-                Cash received and paid
-              </option>
-
-              <option value="records">
-                Record count
-              </option>
-            </select>
-          </label>
-        )}
-      </div>
-
-      {showCash ? (
-        <CashMovementChart monthly={monthly} />
-      ) : (
-        <MonthlyRecordsChart
-          monthly={monthly}
-        />
-      )}
-    </div>
-  );
-}
-
-function Rows({
-  columns,
-  rows,
-  caption,
-}: {
-  columns: string[];
-  rows: ReportData['rows'];
-  caption?: string;
-}) {
-  if (!rows.length) {
-    return (
-      <EmptyState
-        title="No matching records"
-        description="Try changing the filters or selecting a different period."
-      />
-    );
-  }
-
-  const tableColumns = columns.map(
-    (column) => ({
-      key: column,
-      label: reportLabel(column),
-    }),
-  );
-
-  return (
-    <div className="reports__table-wrap">
-      <Table
-        columns={tableColumns}
-        caption={
-          caption ?? 'Report records'
-        }
-      >
-        {rows.map((row, index) => (
-          <TableRow key={index}>
-            {columns.map((column) => (
-              <TableCell key={column}>
-                {reportCell(
-                  column,
-                  row[column],
-                )}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </Table>
-    </div>
-  );
+  return reportLabel(type);
 }
 
 function FilterDescription({
@@ -401,44 +84,16 @@ function FilterDescription({
 }) {
   return (
     <p className="reports__module-meta">
-      Period based on{' '}
-      {reportLabel(dateBasis)}:{' '}
+      Period based on {reportLabel(dateBasis)}:{' '}
       {filters.from_date
         ? `${filters.from_date} to ${filters.to_date}`
-        : 'all available dates'}.
-      {filters.q
-        ? ` Search: ${filters.q}.`
-        : ''}
+        : 'all available dates'}
+      {filters.q ? ` · Search: ${filters.q}` : ''}
       {filters.status
-        ? ` Status: ${filters.status}.`
+        ? ` · Status: ${reportLabel(filters.status)}`
         : ''}
     </p>
   );
-}
-
-function validRange(
-  from: string,
-  to: string,
-) {
-  if (Boolean(from) !== Boolean(to)) {
-    return 'Supply both dates or leave both empty.';
-  }
-
-  if (from && from > to) {
-    return 'The start date must be before the end date.';
-  }
-
-  if (
-    from &&
-    (Date.parse(to) -
-      Date.parse(from)) /
-      86400000 >
-      366
-  ) {
-    return 'The reporting period cannot exceed 367 days.';
-  }
-
-  return '';
 }
 
 function moduleOverview(
@@ -471,26 +126,24 @@ function moduleOverview(
       return `${summary.total} corrective actions`;
 
     case 'customers':
-      return `${summary.total} customers`;
+      return `${summary.total} clients`;
 
     case 'interactions':
-      return `${summary.total} interactions`;
+      return `${summary.total} client interactions`;
   }
 }
 
-function Dashboard({
+function Analytics({
   businessId,
   onBuild,
 }: {
   businessId: number;
-  onBuild: (
-    type: ReportType,
-  ) => void;
+  onBuild: (type: ReportType) => void;
 }) {
   const [range, setRange] =
     useState<ReportFilters>({});
 
-  const [error, setError] =
+  const [rangeError, setRangeError] =
     useState('');
 
   const query = useReportQuery(
@@ -499,11 +152,12 @@ function Dashboard({
     businessId,
   );
 
-  const modules =
+  const dashboard =
     query.state.kind === 'ready'
-      ? query.state.data.modules
-      : {};
+      ? query.state.data
+      : null;
 
+  const modules = dashboard?.modules ?? {};
   const cash = modules.cash;
   const invoices = modules.invoices;
 
@@ -521,18 +175,27 @@ function Dashboard({
   const moduleRows = moduleOrder
     .map((type) => modules[type])
     .filter(
-      (module) =>
+      (
+        module,
+      ): module is NonNullable<typeof module> =>
         module !== undefined,
     );
 
   return (
     <div className="reports__stack">
-      <Panel
-        title="Performance overview"
-        subtitle="Choose a period to review financial and operational activity."
-      >
-        <form
-          className="reports__filters reports__filters--period"
+      <section className="reports__period-panel">
+        <div className="reports__period-copy">
+          <h2>Performance overview</h2>
+
+          <p>
+            Choose a period to review financial and
+            operational activity.
+          </p>
+        </div>
+
+        <FilterBar
+          className="reports__period-filter"
+          aria-label="Analytics period"
           onSubmit={(event) => {
             event.preventDefault();
 
@@ -548,17 +211,18 @@ function Dashboard({
               data.get('to') ?? '',
             );
 
-            const problem =
-              validRange(from, to);
+            const problem = validateReportRange(
+              from,
+              to,
+            );
 
-            setError(problem);
+            setRangeError(problem);
 
             if (!problem) {
               setRange(
                 from
                   ? {
-                      from_date:
-                        from,
+                      from_date: from,
                       to_date: to,
                     }
                   : {},
@@ -566,23 +230,15 @@ function Dashboard({
             }
           }}
         >
-          <label className="reports__field">
-            <span>From</span>
-            <input
-              name="from"
-              type="date"
-            />
-          </label>
+          <FilterField label="From">
+            <Input name="from" type="date" />
+          </FilterField>
 
-          <label className="reports__field">
-            <span>To</span>
-            <input
-              name="to"
-              type="date"
-            />
-          </label>
+          <FilterField label="To">
+            <Input name="to" type="date" />
+          </FilterField>
 
-          <div className="reports__filters-actions">
+          <FilterActions>
             <Button
               type="submit"
               variant="primary"
@@ -598,7 +254,7 @@ function Dashboard({
               onClick={(event) => {
                 event.currentTarget.form?.reset();
                 setRange({});
-                setError('');
+                setRangeError('');
               }}
             >
               Clear
@@ -612,32 +268,27 @@ function Dashboard({
             >
               Refresh
             </Button>
-          </div>
-        </form>
+          </FilterActions>
 
-        {error && (
-          <p
-            className="reports__error"
-            role="alert"
-          >
-            {error}
-          </p>
-        )}
+          {rangeError ? (
+            <FilterMessage tone="error">
+              {rangeError}
+            </FilterMessage>
+          ) : null}
+        </FilterBar>
 
-        <Notice
-          state={query.state}
-          retry={query.reload}
-        />
-      </Panel>
+        <div className="reports__period-status">
+          <ReportNotice
+            state={query.state}
+            retry={query.reload}
+          />
+        </div>
+      </section>
 
-      {query.state.kind ===
-        'ready' && (
+      {dashboard ? (
         <>
           <p className="reports__updated">
-            Updated{' '}
-            {reportTime(
-              query.state.data.as_of,
-            )}
+            Updated {reportTime(dashboard.as_of)}
           </p>
 
           <div className="reports__kpis reports__kpis--overview">
@@ -648,15 +299,12 @@ function Dashboard({
 
               <span className="reports__kpi-value">
                 {reportMoney(
-                  cash?.summary
-                    .cash_in ?? '0',
+                  cash?.summary.cash_in ?? '0',
                 )}
               </span>
 
               <span className="reports__kpi-note">
-                {cash?.summary
-                  .total ?? 0}{' '}
-                cash entries
+                {cash?.summary.total ?? 0} cash entries
               </span>
             </div>
 
@@ -667,8 +315,7 @@ function Dashboard({
 
               <span className="reports__kpi-value">
                 {reportMoney(
-                  cash?.summary
-                    .cash_out ?? '0',
+                  cash?.summary.cash_out ?? '0',
                 )}
               </span>
 
@@ -685,14 +332,12 @@ function Dashboard({
               <span className="reports__kpi-value">
                 {reportMoney(
                   invoices?.summary
-                    .outstanding_amount ??
-                    '0',
+                    .outstanding_amount ?? '0',
                 )}
               </span>
 
               <span className="reports__kpi-note">
-                {invoices?.summary
-                  .total ?? 0}{' '}
+                {invoices?.summary.total ?? 0}{' '}
                 invoices
               </span>
             </div>
@@ -703,8 +348,7 @@ function Dashboard({
               </span>
 
               <span className="reports__kpi-value">
-                {invoices?.summary
-                  .overdue ?? 0}
+                {invoices?.summary.overdue ?? 0}
               </span>
 
               <span className="reports__kpi-note">
@@ -718,15 +362,19 @@ function Dashboard({
             subtitle="Cash received and paid during the selected period."
           >
             <CashMovementChart
-              monthly={
-                cash?.monthly ?? []
-              }
+              monthly={cash?.monthly ?? []}
             />
+
+            <p className="reports__context-note">
+              Net cash movement is based on posted
+              transactions and is not the same as the
+              current bank balance.
+            </p>
           </Panel>
 
           <Panel
             title="Business areas"
-            subtitle="Open a focused report for detailed records and filters."
+            subtitle="Open a focused report in the side drawer for detailed filters and records."
           >
             {!moduleRows.length ? (
               <EmptyState
@@ -740,8 +388,7 @@ function Dashboard({
                   columns={[
                     {
                       key: 'area',
-                      label:
-                        'Business area',
+                      label: 'Business area',
                     },
                     {
                       key: 'overview',
@@ -749,8 +396,7 @@ function Dashboard({
                     },
                     {
                       key: 'attention',
-                      label:
-                        'Needs attention',
+                      label: 'Needs attention',
                       align: 'right',
                     },
                     {
@@ -760,597 +406,59 @@ function Dashboard({
                     },
                   ]}
                 >
-                  {moduleRows.map(
-                    (module) => (
-                      <TableRow
-                        key={
-                          module.report_type
-                        }
-                      >
-                        <TableCell>
-                          <strong className="reports__area-name">
-                            {reportLabel(
-                              module.report_type,
-                            )}
-                          </strong>
-                        </TableCell>
-
-                        <TableCell muted>
-                          {moduleOverview(
+                  {moduleRows.map((module) => (
+                    <TableRow
+                      key={module.report_type}
+                    >
+                      <TableCell>
+                        <strong className="reports__area-name">
+                          {reportTypeName(
                             module.report_type,
-                            module.summary,
                           )}
-                        </TableCell>
+                        </strong>
+                      </TableCell>
 
-                        <TableCell align="right">
-                          {module.summary
-                            .overdue > 0 ? (
-                            <span className="reports__attention">
-                              {
-                                module
-                                  .summary
-                                  .overdue
-                              }{' '}
-                              overdue
-                            </span>
-                          ) : (
-                            <span className="reports__quiet">
-                              None
-                            </span>
-                          )}
-                        </TableCell>
+                      <TableCell muted>
+                        {moduleOverview(
+                          module.report_type,
+                          module.summary,
+                        )}
+                      </TableCell>
 
-                        <TableCell align="right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                              onBuild(
-                                module.report_type,
-                              )
-                            }
-                          >
-                            Create report
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ),
-                  )}
+                      <TableCell align="right">
+                        {module.summary.overdue > 0 ? (
+                          <span className="reports__attention">
+                            {module.summary.overdue}{' '}
+                            overdue
+                          </span>
+                        ) : (
+                          <span className="reports__quiet">
+                            None
+                          </span>
+                        )}
+                      </TableCell>
+
+                      <TableCell align="right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            onBuild(
+                              module.report_type,
+                            )
+                          }
+                        >
+                          Build report
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </Table>
               </div>
             )}
           </Panel>
         </>
-      )}
-    </div>
-  );
-}
-
-function Builder({
-  template,
-  businessId,
-  canGenerate,
-  maxRows,
-  pending,
-  persist,
-  working,
-  setWorking,
-  onSaved,
-}: {
-  template: ReportTemplate;
-  businessId: number;
-  canGenerate: boolean;
-  maxRows: number;
-  pending: GenerationInput | null;
-  persist: (
-    input: GenerationInput | null,
-  ) => boolean;
-  working: boolean;
-  setWorking: (
-    value: boolean,
-  ) => void;
-  onSaved: (
-    report: SavedReport,
-  ) => void;
-}) {
-  const initial: DraftFilters = {
-    ...emptyFilters,
-    from_date:
-      pending?.from_date ?? '',
-    to_date:
-      pending?.to_date ?? '',
-    q: pending?.q ?? '',
-    status:
-      pending?.status ?? '',
-  };
-
-  const [draft, setDraft] =
-    useState<DraftFilters>(
-      initial,
-    );
-
-  const [applied, setApplied] =
-    useState<DraftFilters>(
-      initial,
-    );
-
-  const [title, setTitle] =
-    useState(
-      pending?.title ?? '',
-    );
-
-  const [offset, setOffset] =
-    useState(0);
-
-  const [message, setMessage] =
-    useState('');
-
-  const lock = useRef(false);
-
-  const dirty =
-    JSON.stringify(draft) !==
-    JSON.stringify(applied);
-
-  const query = useReportQuery(
-    reportPath('/preview', {
-      report_type:
-        template.report_type,
-      ...applied,
-      limit: 25,
-      offset,
-    }),
-    previewSchema,
-    businessId,
-  );
-
-  function updateDraft(
-    field: keyof DraftFilters,
-    value: string,
-  ) {
-    setDraft((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  }
-
-  async function generate() {
-    if (
-      lock.current ||
-      !canGenerate
-    ) {
-      return;
-    }
-
-    if (
-      !pending &&
-      !title.trim()
-    ) {
-      setMessage(
-        'Enter a report title.',
-      );
-
-      return;
-    }
-
-    const request: GenerationInput =
-      pending ?? {
-        report_type:
-          template.report_type,
-
-        title: title.trim(),
-
-        request_id:
-          crypto.randomUUID(),
-
-        ...(applied.from_date
-          ? {
-              from_date:
-                applied.from_date,
-              to_date:
-                applied.to_date,
-            }
-          : {}),
-
-        ...(applied.q.trim()
-          ? {
-              q: applied.q.trim(),
-            }
-          : {}),
-
-        ...(applied.status.trim()
-          ? {
-              status:
-                applied.status.trim(),
-            }
-          : {}),
-      };
-
-    if (!persist(request)) {
-      return;
-    }
-
-    lock.current = true;
-    setWorking(true);
-    setMessage('');
-
-    let saved:
-      | SavedReport
-      | null = null;
-
-    try {
-      const result =
-        await reportsRequest(
-          '',
-          savedSchema,
-          businessId,
-          {
-            method: 'POST',
-            body: request,
-          },
-        );
-
-      saved = result.report;
-      persist(null);
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : 'Generation failed.',
-      );
-
-      if (
-        error instanceof
-          ReportsApiError &&
-        error.status === 400
-      ) {
-        persist(null);
-      }
-    } finally {
-      lock.current = false;
-      setWorking(false);
-    }
-
-    if (saved) {
-      onSaved(saved);
-    }
-  }
-
-  return (
-    <div className="reports__stack">
-      <Panel
-        title="Report filters"
-        subtitle="Set the criteria used for the live preview and saved report."
-      >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-
-            const problem =
-              validRange(
-                draft.from_date,
-                draft.to_date,
-              );
-
-            setMessage(problem);
-
-            if (!problem) {
-              setApplied({
-                ...draft,
-              });
-
-              setOffset(0);
-            }
-          }}
-        >
-          <fieldset
-            className="reports__filters"
-            disabled={
-              working ||
-              Boolean(pending)
-            }
-          >
-            <label className="reports__field">
-              <span>From</span>
-
-              <input
-                type="date"
-                value={
-                  draft.from_date
-                }
-                onChange={(event) =>
-                  updateDraft(
-                    'from_date',
-                    event.target.value,
-                  )
-                }
-              />
-            </label>
-
-            <label className="reports__field">
-              <span>To</span>
-
-              <input
-                type="date"
-                value={
-                  draft.to_date
-                }
-                onChange={(event) =>
-                  updateDraft(
-                    'to_date',
-                    event.target.value,
-                  )
-                }
-              />
-            </label>
-
-            <label className="reports__field">
-              <span>Search</span>
-
-              <input
-                type="search"
-                value={draft.q}
-                maxLength={200}
-                placeholder="Search report records"
-                onChange={(event) =>
-                  updateDraft(
-                    'q',
-                    event.target.value,
-                  )
-                }
-              />
-            </label>
-
-            <label className="reports__field">
-              <span>
-                Status or type
-              </span>
-
-              <input
-                value={
-                  draft.status
-                }
-                maxLength={50}
-                placeholder="For example: issued"
-                onChange={(event) =>
-                  updateDraft(
-                    'status',
-                    event.target.value,
-                  )
-                }
-              />
-            </label>
-
-            <div className="reports__filters-actions">
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-              >
-                Apply filters
-              </Button>
-
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setDraft(
-                    emptyFilters,
-                  );
-
-                  setApplied(
-                    emptyFilters,
-                  );
-
-                  setOffset(0);
-                  setMessage('');
-                }}
-              >
-                Clear
-              </Button>
-            </div>
-          </fieldset>
-        </form>
-
-        <FilterDescription
-          filters={applied}
-          dateBasis={
-            template.date_basis
-          }
-        />
-
-        {dirty && (
-          <p className="reports__notice">
-            Apply the changed filters before saving the report.
-          </p>
-        )}
-
-        {message && (
-          <p
-            className="reports__error"
-            role="alert"
-          >
-            {message}
-          </p>
-        )}
-      </Panel>
-
-      <Panel
-        title="Live preview"
-        subtitle="The summary covers every matching record. The table displays 25 records per page."
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={working}
-            onClick={
-              query.reload
-            }
-          >
-            Refresh
-          </Button>
-        }
-      >
-        <div className="reports__stack">
-          <Notice
-            state={query.state}
-            retry={
-              query.reload
-            }
-          />
-
-          {query.state.kind ===
-            'ready' && (
-            <>
-              <p className="reports__updated">
-                Updated{' '}
-                {reportTime(
-                  query.state.data
-                    .as_of,
-                )}
-              </p>
-
-              <Summary
-                type={
-                  template.report_type
-                }
-                summary={
-                  query.state.data
-                    .summary
-                }
-              />
-
-              <div className="reports__chart-grid">
-                <StatusChart
-                  counts={
-                    query.state.data
-                      .summary
-                      .by_status
-                  }
-                />
-
-                <Trend
-                  type={
-                    template.report_type
-                  }
-                  monthly={
-                    query.state.data
-                      .monthly
-                  }
-                />
-              </div>
-
-              <Rows
-                columns={
-                  query.state.data
-                    .columns
-                }
-                rows={
-                  query.state.data
-                    .rows
-                }
-              />
-
-              <Pager
-                page={
-                  query.state.data
-                    .pagination
-                }
-                change={
-                  setOffset
-                }
-              />
-
-              {query.state.data
-                .summary.total >
-                maxRows && (
-                <p className="reports__notice">
-                  More than {maxRows}{' '}
-                  records match these filters. Narrow the filters before saving.
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      </Panel>
-
-      {canGenerate ? (
-        <Panel
-          title={
-            pending
-              ? 'Resume report generation'
-              : 'Save report'
-          }
-          subtitle="Save an immutable snapshot that can be downloaded as CSV or PDF."
-        >
-          <div className="reports__save-layout">
-            <label className="reports__field reports__title-field">
-              <span>
-                Report title
-              </span>
-
-              <input
-                value={
-                  pending?.title ??
-                  title
-                }
-                maxLength={160}
-                disabled={
-                  working ||
-                  Boolean(pending)
-                }
-                placeholder="For example: September invoice summary"
-                onChange={(event) =>
-                  setTitle(
-                    event.target.value,
-                  )
-                }
-              />
-            </label>
-
-            <Button
-              variant="primary"
-              loading={working}
-              onClick={() =>
-                void generate()
-              }
-              disabled={
-                working ||
-                (!pending &&
-                  (dirty ||
-                    !title.trim() ||
-                    query.state
-                      .kind !==
-                      'ready' ||
-                    query.state.data
-                      .summary.total >
-                      maxRows))
-              }
-            >
-              {pending
-                ? 'Retry request'
-                : 'Save report'}
-            </Button>
-          </div>
-
-          <p className="reports__notice">
-            The saved report includes every matching record. CSV and PDF exports become available after saving.
-          </p>
-
-          {pending && (
-            <p className="reports__notice">
-              This request has been retained for a safe retry. Retrying returns the original report if it was already saved.
-            </p>
-          )}
-        </Panel>
-      ) : (
-        <Panel>
-          <EmptyState
-            title="Report generation unavailable"
-            description="You can preview reports, but you do not have permission to save them."
-          />
-        </Panel>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -1374,29 +482,22 @@ function SavedDetail({
     businessId,
   );
 
-  const [offset, setOffset] =
-    useState(0);
-
-  const download =
-    useReportDownload();
+  const [offset, setOffset] = useState(0);
+  const download = useReportDownload();
 
   const report =
-    query.state.kind ===
-    'ready'
-      ? query.state.data
-          .report
+    query.state.kind === 'ready'
+      ? query.state.data.report
       : null;
 
   const wrongOwner =
     report !== null &&
-    report.requested_by !==
-      currentUserId;
+    report.requested_by !== currentUserId;
 
   return (
     <Panel
       title={
-        report?.title ??
-        'Loading saved report…'
+        report?.title ?? 'Loading saved report…'
       }
       subtitle={
         report
@@ -1416,9 +517,7 @@ function SavedDetail({
           <Button
             variant="ghost"
             size="sm"
-            onClick={
-              query.reload
-            }
+            onClick={query.reload}
           >
             Refresh
           </Button>
@@ -1426,7 +525,7 @@ function SavedDetail({
       }
     >
       <div className="reports__stack">
-        <Notice
+        <ReportNotice
           state={query.state}
           retry={query.reload}
         />
@@ -1436,164 +535,123 @@ function SavedDetail({
             className="reports__error"
             role="alert"
           >
-            This report belongs to a different user. Sign in again.
+            This report belongs to a different user.
+            Sign in again.
           </p>
-        ) : (
-          report && (
-            <>
-              <div className="reports__detail-meta">
-                <span>
-                  Saved{' '}
-                  {reportTime(
-                    report.generated_at,
-                  )}
-                </span>
+        ) : null}
 
-                <span>
-                  {reportLabel(
-                    report.report_type,
-                  )}
-                </span>
-              </div>
+        {report && !wrongOwner ? (
+          <>
+            <div className="reports__detail-meta">
+              <span>
+                Saved{' '}
+                {reportTime(report.generated_at)}
+              </span>
 
-              <FilterDescription
-                filters={
-                  report.filters
-                }
-                dateBasis={
-                  report.snapshot
-                    .date_basis
-                }
-              />
+              <span>
+                {reportTypeName(report.report_type)}
+              </span>
+            </div>
 
-              <Summary
-                type={
-                  report.report_type
-                }
-                summary={
-                  report.snapshot
-                    .summary
-                }
-              />
+            <FilterDescription
+              filters={report.filters}
+              dateBasis={report.snapshot.date_basis}
+            />
 
-              <div className="reports__chart-grid">
-                <StatusChart
-                  counts={
-                    report.snapshot
-                      .summary
-                      .by_status
-                  }
-                />
+            <ReportSummary
+              type={report.report_type}
+              summary={report.snapshot.summary}
+            />
 
-                <Trend
-                  type={
-                    report.report_type
-                  }
-                  monthly={
-                    report.snapshot
-                      .monthly
-                  }
-                />
-              </div>
+            <ReportTrend
+              type={report.report_type}
+              monthly={report.snapshot.monthly}
+            />
 
-              {canExport ? (
-                <div className="reports__export">
-                  <div>
-                    <h3 className="reports__section-title">
-                      Download report
-                    </h3>
+            {canExport ? (
+              <div className="reports__export">
+                <div>
+                  <h3 className="reports__section-title">
+                    Download report
+                  </h3>
 
-                    <p className="reports__module-meta">
-                      Downloads contain the complete saved snapshot.
-                    </p>
-                  </div>
-
-                  <div className="reports__actions">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={
-                        download.busy
-                      }
-                      onClick={() =>
-                        void download.download(
-                          id,
-                          'csv',
-                        )
-                      }
-                    >
-                      Download CSV
-                    </Button>
-
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      loading={
-                        download.busy
-                      }
-                      onClick={() =>
-                        void download.download(
-                          id,
-                          'pdf',
-                        )
-                      }
-                    >
-                      Download PDF
-                    </Button>
-                  </div>
+                  <p className="reports__module-meta">
+                    Downloads contain the complete saved
+                    snapshot.
+                  </p>
                 </div>
-              ) : (
-                <p className="reports__notice">
-                  Export permission is required to download this report.
-                </p>
+
+                <div className="reports__actions">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={download.busy}
+                    onClick={() =>
+                      void download.download(
+                        id,
+                        'csv',
+                      )
+                    }
+                  >
+                    Download CSV
+                  </Button>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={download.busy}
+                    onClick={() =>
+                      void download.download(
+                        id,
+                        'pdf',
+                      )
+                    }
+                  >
+                    Download PDF
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="reports__notice">
+                Export permission is required to
+                download this report.
+              </p>
+            )}
+
+            {download.message ? (
+              <p
+                className="reports__notice"
+                role="status"
+              >
+                {download.message}
+              </p>
+            ) : null}
+
+            <ReportRows
+              columns={report.snapshot.columns}
+              rows={report.snapshot.rows.slice(
+                offset,
+                offset + 25,
               )}
+              caption={report.title}
+            />
 
-              {download.message && (
-                <p
-                  className="reports__notice"
-                  role="status"
-                >
-                  {
-                    download.message
-                  }
-                </p>
-              )}
-
-              <Rows
-                columns={
-                  report.snapshot
-                    .columns
-                }
-                rows={report.snapshot.rows.slice(
-                  offset,
-                  offset + 25,
-                )}
-                caption={
-                  report.title
-                }
-              />
-
-              <Pager
-                page={{
-                  limit: 25,
-                  offset,
-                  total:
-                    report.snapshot
-                      .rows.length,
-                }}
-                change={
-                  setOffset
-                }
-              />
-            </>
-          )
-        )}
+            <ReportPager
+              page={{
+                limit: 25,
+                offset,
+                total: report.snapshot.rows.length,
+              }}
+              change={setOffset}
+            />
+          </>
+        ) : null}
       </div>
     </Panel>
   );
 }
 
-function History({
+function SavedReports({
   businessId,
   currentUserId,
   version,
@@ -1604,8 +662,7 @@ function History({
   version: number;
   open: (id: number) => void;
 }) {
-  const [offset, setOffset] =
-    useState(0);
+  const [offset, setOffset] = useState(0);
 
   const query = useReportQuery(
     reportPath('/history', {
@@ -1617,14 +674,16 @@ function History({
     version,
   );
 
+  const history =
+    query.state.kind === 'ready'
+      ? query.state.data
+      : null;
+
   const wrongOwner =
-    query.state.kind ===
-      'ready' &&
-    query.state.data.reports.some(
+    history?.reports.some(
       (report) =>
-        report.requested_by !==
-        currentUserId,
-    );
+        report.requested_by !== currentUserId,
+    ) ?? false;
 
   return (
     <Panel
@@ -1634,16 +693,14 @@ function History({
         <Button
           variant="secondary"
           size="sm"
-          onClick={
-            query.reload
-          }
+          onClick={query.reload}
         >
           Refresh
         </Button>
       }
     >
       <div className="reports__stack">
-        <Notice
+        <ReportNotice
           state={query.state}
           retry={query.reload}
         />
@@ -1653,109 +710,101 @@ function History({
             className="reports__error"
             role="alert"
           >
-            An unexpected report owner was returned. Sign in again.
+            An unexpected report owner was returned.
+            Sign in again.
           </p>
-        ) : (
-          query.state.kind ===
-            'ready' && (
-            <>
-              {!query.state.data
-                .reports.length ? (
-                <EmptyState
-                  title="No saved reports"
-                  description="Create a report from the Build report tab to see it here."
-                />
-              ) : (
-                <div className="reports__table-wrap">
-                  <Table
-                    caption="Saved reports"
-                    columns={[
-                      {
-                        key: 'title',
-                        label:
-                          'Report',
-                      },
-                      {
-                        key: 'type',
-                        label:
-                          'Type',
-                      },
-                      {
-                        key: 'generated',
-                        label:
-                          'Generated',
-                      },
-                      {
-                        key: 'period',
-                        label:
-                          'Period',
-                      },
-                    ]}
-                  >
-                    {query.state.data.reports.map(
-                      (report) => (
-                        <TableRow
-                          key={
-                            report.report_id
-                          }
+        ) : null}
+
+        {history && !wrongOwner ? (
+          <>
+            {!history.reports.length ? (
+              <EmptyState
+                title="No saved reports"
+                description="Use Build report to create your first saved report."
+              />
+            ) : (
+              <div className="reports__table-wrap">
+                <Table
+                  caption="Saved reports"
+                  columns={[
+                    {
+                      key: 'title',
+                      label: 'Report',
+                    },
+                    {
+                      key: 'type',
+                      label: 'Type',
+                    },
+                    {
+                      key: 'generated',
+                      label: 'Generated',
+                    },
+                    {
+                      key: 'period',
+                      label: 'Period',
+                    },
+                    {
+                      key: 'action',
+                      label: '',
+                      align: 'right',
+                    },
+                  ]}
+                >
+                  {history.reports.map((report) => (
+                    <TableRow
+                      key={report.report_id}
+                    >
+                      <TableCell>
+                        <strong className="reports__report-title">
+                          {report.title}
+                        </strong>
+
+                        <span className="reports__report-number">
+                          #{report.report_id}
+                        </span>
+                      </TableCell>
+
+                      <TableCell muted>
+                        {reportTypeName(
+                          report.report_type,
+                        )}
+                      </TableCell>
+
+                      <TableCell muted>
+                        {reportTime(
+                          report.generated_at,
+                        )}
+                      </TableCell>
+
+                      <TableCell muted>
+                        {report.filters.from_date
+                          ? `${report.filters.from_date} to ${report.filters.to_date}`
+                          : 'All dates'}
+                      </TableCell>
+
+                      <TableCell align="right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() =>
-                            open(
-                              report.report_id,
-                            )
+                            open(report.report_id)
                           }
                         >
-                          <TableCell>
-                            <strong className="reports__report-title">
-                              {
-                                report.title
-                              }
-                            </strong>
+                          Open
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </Table>
+              </div>
+            )}
 
-                            <span className="reports__report-number">
-                              #
-                              {
-                                report.report_id
-                              }
-                            </span>
-                          </TableCell>
-
-                          <TableCell muted>
-                            {reportLabel(
-                              report.report_type,
-                            )}
-                          </TableCell>
-
-                          <TableCell muted>
-                            {reportTime(
-                              report.generated_at,
-                            )}
-                          </TableCell>
-
-                          <TableCell muted>
-                            {report.filters
-                              .from_date
-                              ? `${report.filters.from_date} to ${report.filters.to_date}`
-                              : 'All dates'}
-                          </TableCell>
-                        </TableRow>
-                      ),
-                    )}
-                  </Table>
-                </div>
-              )}
-
-              <Pager
-                page={
-                  query.state.data
-                    .pagination
-                }
-                change={
-                  setOffset
-                }
-              />
-            </>
-          )
-        )}
+            <ReportPager
+              page={history.pagination}
+              change={setOffset}
+            />
+          </>
+        ) : null}
       </div>
     </Panel>
   );
@@ -1766,85 +815,131 @@ function ReportsWorkspace({
   currentUserId,
   permissions,
 }: Props) {
-  const canGenerate =
-    permissions.includes(
-      'reports.generate',
-    );
+  const [searchParams, setSearchParams] =
+    useSearchParams();
 
-  const canExport =
-    permissions.includes(
-      'reports.export',
-    );
+  const canGenerate = permissions.includes(
+    'reports.generate',
+  );
+
+  const canExport = permissions.includes(
+    'reports.export',
+  );
 
   const storageKey =
     `vision-reports-pending:${businessId}:${currentUserId}`;
 
-  const [recovery, setRecovery] =
-    useState<{
-      pending:
-        | GenerationInput
-        | null;
-      error: string;
-    }>(() => {
-      try {
-        return {
-          pending:
-            readPendingReport(
-              storageKey,
-            ),
-          error: '',
-        };
-      } catch {
-        return {
-          pending: null,
-          error:
-            'Saved retry information could not be read. Check saved reports before clearing it.',
-        };
-      }
-    });
+  const [recovery, setRecovery] = useState<{
+    pending: GenerationInput | null;
+    error: string;
+  }>(() => {
+    try {
+      return {
+        pending: readPendingReport(storageKey),
+        error: '',
+      };
+    } catch {
+      return {
+        pending: null,
+        error:
+          'Saved retry information could not be read. Check Saved reports before clearing it.',
+      };
+    }
+  });
 
-  const [
-    acknowledged,
-    setAcknowledged,
-  ] = useState(false);
+  const [acknowledged, setAcknowledged] =
+    useState(false);
 
   const [view, setView] =
-    useState<Tab>('dashboard');
+    useState<Tab>('analytics');
 
-  const [
-    selectedType,
-    setSelectedType,
-  ] = useState<ReportType>(
-    'invoices',
-  );
+  const [selectedId, setSelectedId] =
+    useState<number | null>(null);
 
-  const [
-    selectedId,
-    setSelectedId,
-  ] = useState<number | null>(
-    null,
-  );
-
-  const [version, setVersion] =
-    useState(0);
-
+  const [version, setVersion] = useState(0);
   const [working, setWorking] =
     useState(false);
 
   const [success, setSuccess] =
     useState('');
 
-  const catalog =
-    useReportQuery(
-      '/catalog',
-      catalogSchema,
-      businessId,
+  const catalog = useReportQuery(
+    '/catalog',
+    catalogSchema,
+    businessId,
+  );
+
+  const catalogData =
+    catalog.state.kind === 'ready'
+      ? catalog.state.data
+      : null;
+
+  const templates =
+    catalogData?.reports.map((template) => {
+      if (template.report_type === 'customers') {
+        return {
+          ...template,
+          label: 'Clients',
+        };
+      }
+
+      if (
+        template.report_type === 'interactions'
+      ) {
+        return {
+          ...template,
+          label: 'Client interactions',
+        };
+      }
+
+      return template;
+    }) ?? [];
+
+  const rawBuild = searchParams.get('build');
+
+  const parsedBuild =
+    rawBuild === null
+      ? null
+      : reportTypeSchema.safeParse(rawBuild);
+
+  const buildType =
+    parsedBuild?.success === true
+      ? parsedBuild.data
+      : null;
+
+  const invalidBuild =
+    rawBuild !== null &&
+    parsedBuild?.success !== true;
+
+  const selectedTemplate =
+    buildType === null
+      ? null
+      : templates.find(
+          (template) =>
+            template.report_type === buildType,
+        ) ?? null;
+
+  const unavailableBuild =
+    buildType !== null &&
+    catalogData !== null &&
+    selectedTemplate === null;
+
+  function setBuild(type: ReportType | null) {
+    const next = new URLSearchParams(
+      searchParams,
     );
 
+    if (type === null) {
+      next.delete('build');
+    } else {
+      next.set('build', type);
+    }
+
+    setSearchParams(next);
+  }
+
   function persist(
-    input:
-      | GenerationInput
-      | null,
+    input: GenerationInput | null,
   ) {
     try {
       if (input) {
@@ -1853,9 +948,7 @@ function ReportsWorkspace({
           JSON.stringify(input),
         );
       } else {
-        sessionStorage.removeItem(
-          storageKey,
-        );
+        sessionStorage.removeItem(storageKey);
       }
 
       setRecovery({
@@ -1864,61 +957,47 @@ function ReportsWorkspace({
       });
 
       setAcknowledged(false);
-
       return true;
     } catch {
-      setRecovery(
-        (previous) => ({
-          ...previous,
-          error:
-            'Retry information could not be saved. Allow session storage and check saved reports.',
-        }),
-      );
+      setRecovery((previous) => ({
+        ...previous,
+        error:
+          'Retry information could not be saved. Allow session storage and check Saved reports.',
+      }));
 
       return false;
     }
   }
 
-  const templates =
-    catalog.state.kind ===
-    'ready'
-      ? catalog.state.data
-          .reports
-      : [];
-
-  const template =
-    recovery.pending
-      ? templates.find(
-          (item) =>
-            item.report_type ===
-            recovery.pending
-              ?.report_type,
-        )
-      : templates.find(
-          (item) =>
-            item.report_type ===
-            selectedType,
-        ) ?? templates[0];
-
-  function open(id: number) {
+  function openSavedReport(id: number) {
+    setBuild(null);
     setSelectedId(id);
-    setView('history');
+    setView('saved');
   }
+
+  function changeTab(tab: Tab) {
+    if (working) {
+      return;
+    }
+
+    setBuild(null);
+    setView(tab);
+    setSelectedId(null);
+    setSuccess('');
+  }
+
+  const firstTemplate = templates[0] ?? null;
 
   const tabs: Array<{
     value: Tab;
     label: string;
   }> = [
     {
-      value: 'dashboard',
+      value: 'analytics',
       label: 'Analytics',
     },
     {
-      value: 'builder',
-      label: 'Build report',
-    },
-    {
-      value: 'history',
+      value: 'saved',
       label: 'Saved reports',
     },
   ];
@@ -1929,17 +1008,24 @@ function ReportsWorkspace({
         title="Reports & Analytics"
         description="Financial and operational insight across your business."
         actions={
-          canGenerate ? (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setView('builder');
+          <Button
+            variant="primary"
+            disabled={
+              working || firstTemplate === null
+            }
+            onClick={() => {
+              if (firstTemplate) {
                 setSelectedId(null);
-              }}
-            >
-              Create report
-            </Button>
-          ) : undefined
+
+                setBuild(
+                  recovery.pending?.report_type ??
+                    firstTemplate.report_type,
+                );
+              }
+            }}
+          >
+            Build report
+          </Button>
         }
       />
 
@@ -1957,14 +1043,14 @@ function ReportsWorkspace({
                 : 'reports__tab'
             }
             disabled={working}
-            aria-pressed={
+            aria-current={
               view === tab.value
+                ? 'page'
+                : undefined
             }
-            onClick={() => {
-              setView(tab.value);
-              setSelectedId(null);
-              setSuccess('');
-            }}
+            onClick={() =>
+              changeTab(tab.value)
+            }
           >
             {tab.label}
           </button>
@@ -1972,18 +1058,61 @@ function ReportsWorkspace({
       </nav>
 
       <div className="reports__content">
-        {success && (
+        {success ? (
           <p
             className="reports__success"
             role="status"
           >
             {success}
           </p>
-        )}
+        ) : null}
 
-        {((recovery.pending &&
-          !working) ||
-          recovery.error) && (
+        <ReportNotice
+          state={catalog.state}
+          retry={catalog.reload}
+        />
+
+        {invalidBuild ? (
+          <div
+            className="reports__error"
+            role="alert"
+          >
+            <p>
+              The requested report type is not valid.
+            </p>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setBuild(null)}
+            >
+              Clear request
+            </Button>
+          </div>
+        ) : null}
+
+        {unavailableBuild ? (
+          <div
+            className="reports__error"
+            role="alert"
+          >
+            <p>
+              This report is not available with your
+              current permissions.
+            </p>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setBuild(null)}
+            >
+              Close
+            </Button>
+          </div>
+        ) : null}
+
+        {(recovery.pending || recovery.error) &&
+        !working ? (
           <Panel
             title="Report request to check"
             className="reports__recovery"
@@ -1995,254 +1124,122 @@ function ReportsWorkspace({
                   : recovery.error}
               </p>
 
-              {recovery.pending && (
+              {recovery.pending ? (
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={working}
                   onClick={() =>
-                    setView(
-                      'builder',
+                    setBuild(
+                      recovery.pending!
+                        .report_type,
                     )
                   }
                 >
                   Open retry
                 </Button>
-              )}
+              ) : null}
 
               <label className="reports__check">
                 <input
                   type="checkbox"
-                  checked={
-                    acknowledged
-                  }
-                  disabled={
-                    working
-                  }
-                  onChange={(
-                    event,
-                  ) =>
+                  checked={acknowledged}
+                  disabled={working}
+                  onChange={(event) =>
                     setAcknowledged(
-                      event.target
-                        .checked,
+                      event.target.checked,
                     )
                   }
                 />
 
-                I checked Saved reports and want to clear this retry request.
+                I checked Saved reports and want to clear
+                this retry request.
               </label>
 
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={
-                  working ||
-                  !acknowledged
+                  working || !acknowledged
                 }
-                onClick={() =>
-                  persist(null)
-                }
+                onClick={() => persist(null)}
               >
                 Clear retry request
               </Button>
             </div>
           </Panel>
-        )}
+        ) : null}
 
-        {view ===
-          'dashboard' && (
-          <Dashboard
-            businessId={
-              businessId
-            }
+        {view === 'analytics' ? (
+          <Analytics
+            businessId={businessId}
             onBuild={(type) => {
-              setSelectedType(
-                type,
-              );
+              setSelectedId(null);
+              setBuild(type);
+            }}
+          />
+        ) : selectedId === null ? (
+          <SavedReports
+            businessId={businessId}
+            currentUserId={currentUserId}
+            version={version}
+            open={openSavedReport}
+          />
+        ) : (
+          <SavedDetail
+            key={selectedId}
+            id={selectedId}
+            businessId={businessId}
+            currentUserId={currentUserId}
+            canExport={canExport}
+            onBack={() => {
+              setSelectedId(null);
 
-              setView(
-                'builder',
+              setVersion(
+                (current) => current + 1,
               );
             }}
           />
         )}
-
-        {view ===
-          'builder' && (
-          <div className="reports__stack">
-            <Panel
-              title="Choose report"
-              subtitle="Select the business area you want to review."
-            >
-              <Notice
-                state={
-                  catalog.state
-                }
-                retry={
-                  catalog.reload
-                }
-              />
-
-              {catalog.state.kind ===
-                'ready' &&
-                (template ? (
-                  <label className="reports__field reports__template-field">
-                    <span>
-                      Report type
-                    </span>
-
-                    <select
-                      value={
-                        template.report_type
-                      }
-                      disabled={
-                        working ||
-                        Boolean(
-                          recovery.pending,
-                        )
-                      }
-                      onChange={(
-                        event,
-                      ) => {
-                        const found =
-                          templates.find(
-                            (
-                              item,
-                            ) =>
-                              item.report_type ===
-                              event
-                                .target
-                                .value,
-                          );
-
-                        if (found) {
-                          setSelectedType(
-                            found.report_type,
-                          );
-                        }
-                      }}
-                    >
-                      {templates.map(
-                        (item) => (
-                          <option
-                            key={
-                              item.report_type
-                            }
-                            value={
-                              item.report_type
-                            }
-                          >
-                            {
-                              item.label
-                            }
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                ) : (
-                  <EmptyState
-                    title="No report types available"
-                    description="Your current permissions do not provide access to any reporting modules."
-                  />
-                ))}
-            </Panel>
-
-            {template &&
-              !recovery.error &&
-              catalog.state.kind ===
-                'ready' && (
-                <Builder
-                  key={
-                    template.report_type
-                  }
-                  template={
-                    template
-                  }
-                  businessId={
-                    businessId
-                  }
-                  canGenerate={
-                    canGenerate
-                  }
-                  maxRows={
-                    catalog.state.data
-                      .max_snapshot_rows
-                  }
-                  pending={
-                    recovery.pending
-                  }
-                  persist={
-                    persist
-                  }
-                  working={
-                    working
-                  }
-                  setWorking={
-                    setWorking
-                  }
-                  onSaved={(
-                    report,
-                  ) => {
-                    setVersion(
-                      (value) =>
-                        value + 1,
-                    );
-
-                    setSuccess(
-                      `Saved report #${report.report_id}.`,
-                    );
-
-                    open(
-                      report.report_id,
-                    );
-                  }}
-                />
-              )}
-          </div>
-        )}
-
-        {view ===
-          'history' &&
-          (selectedId === null ? (
-            <History
-              businessId={
-                businessId
-              }
-              currentUserId={
-                currentUserId
-              }
-              version={
-                version
-              }
-              open={open}
-            />
-          ) : (
-            <SavedDetail
-              key={selectedId}
-              id={selectedId}
-              businessId={
-                businessId
-              }
-              currentUserId={
-                currentUserId
-              }
-              canExport={
-                canExport
-              }
-              onBack={() => {
-                setSelectedId(
-                  null,
-                );
-
-                setVersion(
-                  (value) =>
-                    value + 1,
-                );
-              }}
-            />
-          ))}
       </div>
+
+      {selectedTemplate &&
+      catalogData &&
+      !recovery.error ? (
+        <ReportBuilderDrawer
+          key={selectedTemplate.report_type}
+          open
+          template={selectedTemplate}
+          templates={templates}
+          businessId={businessId}
+          canGenerate={canGenerate}
+          maxRows={
+            catalogData.max_snapshot_rows
+          }
+          pending={
+            recovery.pending?.report_type ===
+            selectedTemplate.report_type
+              ? recovery.pending
+              : null
+          }
+          working={working}
+          persist={persist}
+          setWorking={setWorking}
+          onTypeChange={setBuild}
+          onClose={() => setBuild(null)}
+          onSaved={(report) => {
+            setVersion(
+              (current) => current + 1,
+            );
+
+            setSuccess(
+              `Saved report #${report.report_id}.`,
+            );
+
+            openSavedReport(report.report_id);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
@@ -2251,9 +1248,7 @@ export default function ReportsPage(
   props: Props,
 ) {
   if (
-    !props.permissions.includes(
-      'reports.read',
-    )
+    !props.permissions.includes('reports.read')
   ) {
     return (
       <section className="reports">
