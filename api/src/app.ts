@@ -14,6 +14,7 @@ import { reportsRouter } from './routes/reports.routes.js';
 import { nerveRouter } from './routes/nerve.routes.js';
 import { calendarRouter } from './routes/calendar.routes.js';
 import { complianceIntelligenceRouter } from './routes/complianceIntelligence.routes.js';
+import { notificationsRouter } from './routes/notifications.routes.js';
 
 const app = express();
 
@@ -34,13 +35,20 @@ app.use('/api/compliance', complianceChecksRouter);
 app.use('/api/compliance', complianceRouter);
 app.use('/api/corrective-actions', correctiveActionsRouter);
 app.use('/api/audit', auditRouter);
-app.use('/api/compliance-workspace', complianceCompletionRouter);
+app.use(
+  '/api/compliance-workspace',
+  complianceCompletionRouter,
+);
 app.use('/api/project-workspace', projectsRouter);
 app.use('/api/crm', crmRouter);
 app.use('/api/finance', financeRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/nerve', nerveRouter);
 app.use('/api/calendar', calendarRouter);
-app.use('/api/compliance-intelligence', complianceIntelligenceRouter);
+app.use(
+  '/api/compliance-intelligence',
+  complianceIntelligenceRouter,
+);
+app.use('/api/notifications', notificationsRouter);
 
 export default app;
