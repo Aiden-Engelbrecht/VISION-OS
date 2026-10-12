@@ -11,7 +11,6 @@ import {
   Users,
   ScrollText,
   Settings,
-  Bell,
 } from '../components/icons';
 
 export type RouteItem = {
@@ -109,12 +108,6 @@ export const mainRoutes: RouteGroup[] = [
         icon: ScrollText,
         permission: 'audit.read',
       },
-      {
-        path: '/notifications',
-        label: 'Notifications',
-        icon: Bell,
-        permission: 'notifications.read',
-      },
     ],
   },
 ];
@@ -136,23 +129,32 @@ export function findRoute(pathname: string) {
 
   for (const group of mainRoutes) {
     for (const item of group.items) {
-      candidates.push({ group: group.group, item });
+      candidates.push({
+        group: group.group,
+        item,
+      });
     }
   }
 
   for (const item of bottomRoutes) {
-    candidates.push({ group: null, item });
+    candidates.push({
+      group: null,
+      item,
+    });
   }
 
   const match = candidates
     .filter(
       (candidate) =>
         pathname === candidate.item.path ||
-        pathname.startsWith(`${candidate.item.path}/`),
+        pathname.startsWith(
+          `${candidate.item.path}/`,
+        ),
     )
     .sort(
       (a, b) =>
-        b.item.path.length - a.item.path.length,
+        b.item.path.length -
+        a.item.path.length,
     )[0];
 
   return match ?? null;
@@ -161,7 +163,9 @@ export function findRoute(pathname: string) {
 export function visibleGroups(
   permissions: string[],
 ): RouteGroup[] {
-  const can = (permission: string | null | undefined) =>
+  const can = (
+    permission: string | null | undefined,
+  ) =>
     permission === null ||
     permission === undefined ||
     permissions.includes(permission);
@@ -169,7 +173,9 @@ export function visibleGroups(
   return mainRoutes
     .map((group) => ({
       group: group.group,
-      items: group.items.filter((item) => can(item.permission)),
+      items: group.items.filter((item) =>
+        can(item.permission),
+      ),
     }))
     .filter((group) => group.items.length > 0);
 }
