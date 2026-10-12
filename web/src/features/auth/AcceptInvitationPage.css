@@ -1,0 +1,143 @@
+.accept-invitation {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: var(--space-5);
+  background:
+    radial-gradient(
+      circle at top right,
+      var(--accent-subtle),
+      transparent 42%
+    ),
+    var(--app-background, var(--surface));
+}
+
+.accept-invitation__card {
+  width: min(100%, 500px);
+  padding: clamp(
+    var(--space-5),
+    5vw,
+    calc(var(--space-5) * 2)
+  );
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg, var(--shadow-sm));
+}
+
+.accept-invitation__eyebrow {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  color: var(--accent-active);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.accept-invitation h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-display);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.accept-invitation__intro {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.accept-invitation__email {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-subtle);
+}
+
+.accept-invitation__email span {
+  color: var(--text-tertiary);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.accept-invitation__email strong {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+.accept-invitation__form {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.accept-invitation__name-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.accept-invitation__form .input {
+  width: 100%;
+}
+
+.accept-invitation__error {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--danger-border, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--danger-subtle, var(--surface));
+  color: var(--danger);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.accept-invitation__sign-out {
+  display: block;
+  margin: var(--space-4) auto 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.accept-invitation__sign-out:hover {
+  color: var(--accent-hover);
+}
+
+.accept-invitation__sign-out:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 480px) {
+  .accept-invitation {
+    align-items: start;
+    padding: var(--space-3);
+  }
+
+  .accept-invitation__card {
+    margin-top: var(--space-5);
+    padding: var(--space-4);
+  }
+
+  .accept-invitation__name-grid {
+    grid-template-columns: 1fr;
+  }
+}

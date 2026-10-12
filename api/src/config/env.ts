@@ -13,4 +13,8 @@ function required(name: string): string {
 export const env = {
   supabaseUrl: required('SUPABASE_URL'),
   publishableKey: required('SUPABASE_PUBLISHABLE_KEY'),
+  supabaseServiceRoleKey: required(
+    'SUPABASE_SERVICE_ROLE_KEY',
+  ),
+  webAppUrl: required('WEB_APP_URL'),
 };
