@@ -1,19 +1,49 @@
-import { useEffect, useState } from 'react';
-import { ApiError } from '../../lib/businessApi';
-import { getBusinessMembers } from '../../lib/membersApi';
-import type { MembersResponse } from '../../lib/membersApi';
+import {
+  useEffect,
+  useState,
+} from 'react';
 
-type Props = {
+import { ApiError } from '../../lib/businessApi';
+
+import {
+  getBusinessMembers,
+  type MembersResponse,
+} from '../../lib/membersApi';
+
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Select } from '../../components/ui/Select';
+import { SkeletonTable } from '../../components/ui/Skeleton';
+import { StatusDot } from '../../components/ui/StatusDot';
+
+import {
+  Table,
+  TableCell,
+  TableRow,
+} from '../../components/ui/Table';
+
+import './settings.css';
+
+type UsersPageProps = {
   businessId: number;
   businessName: string;
 };
 
 type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'ready'; data: MembersResponse }
-  | { kind: 'error'; status: number; message: string };
+  | {
+      kind: 'loading';
+    }
+  | {
+      kind: 'ready';
+      data: MembersResponse;
+    }
+  | {
+      kind: 'error';
+      status: number;
+      message: string;
+    };
 
-type ResultsProps = {
+type UsersResultsProps = {
   businessId: number;
   limit: number;
   offset: number;
@@ -21,23 +51,58 @@ type ResultsProps = {
   onRetry: () => void;
 };
 
+const userColumns = [
+  {
+    key: 'name',
+    label: 'Name',
+    width: '34%',
+  },
+  {
+    key: 'email',
+    label: 'Email address',
+    width: '46%',
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    width: '20%',
+  },
+];
+
+function initials(
+  firstName: string,
+  lastName: string,
+): string {
+  const first = firstName.trim().charAt(0);
+  const last = lastName.trim().charAt(0);
+
+  return `${first}${last}`.toUpperCase() || 'U';
+}
+
 function UsersResults({
   businessId,
   limit,
   offset,
   onPageChange,
   onRetry,
-}: ResultsProps) {
-  const [state, setState] = useState<LoadState>({
-    kind: 'loading',
-  });
+}: UsersResultsProps) {
+  const [state, setState] =
+    useState<LoadState>({
+      kind: 'loading',
+    });
 
   useEffect(() => {
     const controller = new AbortController();
 
-    getBusinessMembers(limit, offset, controller.signal)
+    getBusinessMembers(
+      limit,
+      offset,
+      controller.signal,
+    )
       .then((data) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
 
         if (data.business_id !== businessId) {
           throw new ApiError(
@@ -46,14 +111,22 @@ function UsersResults({
           );
         }
 
-        setState({ kind: 'ready', data });
+        setState({
+          kind: 'ready',
+          data,
+        });
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
 
         setState({
           kind: 'error',
-          status: error instanceof ApiError ? error.status : 0,
+          status:
+            error instanceof ApiError
+              ? error.status
+              : 0,
           message:
             error instanceof Error
               ? error.message
@@ -61,132 +134,217 @@ function UsersResults({
         });
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [businessId, limit, offset]);
 
   if (state.kind === 'loading') {
-    return <p className="users-notice" role="status">Loading users…</p>;
+    return (
+      <div
+        className="settings-users__loading"
+        role="status"
+        aria-label="Loading business users"
+      >
+        <SkeletonTable
+          rows={Math.min(limit, 5)}
+          columns={3}
+        />
+
+        <span className="settings-users__loading-text">
+          Loading users…
+        </span>
+      </div>
+    );
   }
 
   if (state.kind === 'error') {
-    return (
-      <div className="users-notice">
-        <h2>
-          {state.status === 403
-            ? 'Access unavailable'
-            : state.status === 401
-              ? 'Please sign in again'
-              : 'Could not load users'}
-        </h2>
+    const title =
+      state.status === 403
+        ? 'Access unavailable'
+        : state.status === 401
+          ? 'Please sign in again'
+          : 'Could not load users';
 
-        <p className="error" role="alert">{state.message}</p>
+    return (
+      <div className="settings-users__state">
+        <EmptyState
+          title={title}
+          description={state.message}
+          action={
+            state.status === 401 ? undefined : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onRetry}
+              >
+                Try again
+              </Button>
+            )
+          }
+        />
 
         {state.status === 401 ? (
-          <p className="muted">
-            Use Sign out above, then sign in again.
+          <p
+            className="settings-users__error"
+            role="alert"
+          >
+            Sign out and sign in again to restore
+            your session.
           </p>
-        ) : (
-          <button className="secondary" onClick={onRetry}>
-            Try again
-          </button>
-        )}
+        ) : null}
       </div>
     );
   }
 
   const { members, pagination } = state.data;
-  const first = members.length ? offset + 1 : 0;
-  const last = members.length ? offset + members.length : 0;
+
+  const first =
+    members.length > 0
+      ? pagination.offset + 1
+      : 0;
+
+  const last =
+    members.length > 0
+      ? pagination.offset + members.length
+      : 0;
+
+  if (members.length === 0) {
+    return (
+      <>
+        <div className="settings-users__state">
+          <EmptyState
+            title={
+              offset > 0
+                ? 'No users on this page'
+                : 'No business users'
+            }
+            description={
+              offset > 0
+                ? 'Return to the first page to reload the user directory.'
+                : 'There are no user accounts to display.'
+            }
+            action={
+              offset > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onPageChange(0)}
+                >
+                  Return to first page
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
+
+        <div className="settings-users__pagination">
+          <span>0 of {pagination.total} users</span>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
-      {members.length === 0 ? (
-        <div className="users-notice">
-          <h2>No users on this page</h2>
-          <p className="muted">
-            {offset > 0
-              ? 'Return to the first page to reload the list.'
-              : 'There are no users to display.'}
-          </p>
-
-          {offset > 0 && (
-            <button
-              className="secondary"
-              onClick={() => onPageChange(0)}
-            >
-              First page
-            </button>
-          )}
-        </div>
-      ) : (
-        <div
-          className="users-table-scroll"
-          role="region"
-          aria-label="Business users table"
-          tabIndex={0}
+      <div className="settings-users__table">
+        <Table
+          columns={userColumns}
+          caption="Users belonging to your business"
         >
-          <table className="users-table">
-            <caption className="visually-hidden">
-              Users belonging to your business
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Email address</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((member) => (
-                <tr key={member.user_id}>
-                  <td>
-                    <strong>
-                      {member.first_name} {member.last_name}
-                    </strong>
-                  </td>
-                  <td>{member.email}</td>
-                  <td>
+          {members.map((member) => {
+            const fullName =
+              `${member.first_name} ${member.last_name}`.trim();
+
+            return (
+              <TableRow key={member.user_id}>
+                <TableCell>
+                  <div className="settings-users__identity">
                     <span
-                      className={
-                        member.is_active
-                          ? 'member-status active'
-                          : 'member-status inactive'
-                      }
+                      className="settings-users__avatar"
+                      aria-hidden="true"
                     >
-                      {member.is_active ? 'Active' : 'Inactive'}
+                      {initials(
+                        member.first_name,
+                        member.last_name,
+                      )}
                     </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
 
-      <div className="users-pagination">
-        <p className="muted" aria-live="polite">
-          {first}–{last} of {pagination.total} users
-        </p>
+                    <div className="settings-users__identity-text">
+                      <strong>
+                        {fullName || 'Unnamed user'}
+                      </strong>
 
-        <div className="users-pagination-buttons">
-          <button
-            className="secondary"
+                      <span>
+                        User #{member.user_id}
+                      </span>
+                    </div>
+                  </div>
+                </TableCell>
+
+                <TableCell muted>
+                  <a
+                    className="settings-users__email"
+                    href={`mailto:${member.email}`}
+                  >
+                    {member.email}
+                  </a>
+                </TableCell>
+
+                <TableCell>
+                  <StatusDot
+                    tone={
+                      member.is_active
+                        ? 'success'
+                        : 'neutral'
+                    }
+                  >
+                    {member.is_active
+                      ? 'Active'
+                      : 'Inactive'}
+                  </StatusDot>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </Table>
+      </div>
+
+      <div className="settings-users__pagination">
+        <span aria-live="polite">
+          {first}–{last} of {pagination.total}{' '}
+          {pagination.total === 1
+            ? 'user'
+            : 'users'}
+        </span>
+
+        <div className="settings-users__pagination-actions">
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={offset === 0}
-            onClick={() => onPageChange(Math.max(0, offset - limit))}
+            onClick={() =>
+              onPageChange(
+                Math.max(0, offset - limit),
+              )
+            }
           >
             Previous
-          </button>
+          </Button>
 
-          <button
-            className="secondary"
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={
               offset + limit >= pagination.total ||
               offset + limit > 1000000
             }
-            onClick={() => onPageChange(offset + limit)}
+            onClick={() =>
+              onPageChange(offset + limit)
+            }
           >
             Next
-          </button>
+          </Button>
         </div>
       </div>
     </>
@@ -196,46 +354,81 @@ function UsersResults({
 export default function UsersPage({
   businessId,
   businessName,
-}: Props) {
+}: UsersPageProps) {
   const [limit, setLimit] = useState(10);
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
 
   function refresh() {
-    setRevision((value) => value + 1);
+    setOffset(0);
+    setRevision((current) => current + 1);
   }
 
   return (
-    <section className="users-page">
-      <div className="users-heading">
+    <section
+      className="settings-page"
+      aria-label="Business user settings"
+    >
+      <header className="settings-page__header">
         <div>
-          <p className="eyebrow">SETTINGS / USERS</p>
+          <span className="settings-page__eyebrow">
+            Settings
+          </span>
+
           <h1>Business users</h1>
-          <p className="muted">
-            People with accounts in {businessName}.
+
+          <p>
+            View the people with access to{' '}
+            <strong>{businessName}</strong>.
           </p>
         </div>
 
-        <button className="secondary" onClick={refresh}>
-          Refresh list
-        </button>
-      </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={refresh}
+        >
+          Refresh
+        </Button>
+      </header>
 
-      <div className="users-card">
-        <div className="users-toolbar">
-          <label htmlFor="users-page-size">Users per page</label>
-          <select
-            id="users-page-size"
-            value={limit}
-            onChange={(event) => {
-              setLimit(Number(event.target.value));
-              setOffset(0);
-            }}
-          >
-            <option value={10}>10</option>
-            <option value={25}>25</option>
-            <option value={50}>50</option>
-          </select>
+      <section
+        className="settings-users"
+        aria-labelledby="settings-users-title"
+      >
+        <div className="settings-users__toolbar">
+          <div>
+            <h2 id="settings-users-title">
+              User directory
+            </h2>
+
+            <p>
+              Active and inactive accounts associated
+              with this business.
+            </p>
+          </div>
+
+          <div className="settings-users__page-size">
+            <label htmlFor="settings-users-page-size">
+              Rows
+            </label>
+
+            <Select
+              id="settings-users-page-size"
+              value={limit}
+              aria-label="Users per page"
+              onChange={(event) => {
+                setLimit(
+                  Number(event.target.value),
+                );
+                setOffset(0);
+              }}
+            >
+              <option value={10}>10 per page</option>
+              <option value={25}>25 per page</option>
+              <option value={50}>50 per page</option>
+            </Select>
+          </div>
         </div>
 
         <UsersResults
@@ -246,7 +439,12 @@ export default function UsersPage({
           onPageChange={setOffset}
           onRetry={refresh}
         />
-      </div>
+      </section>
+
+      <p className="settings-page__footnote">
+        User access is managed according to the roles
+        and permissions assigned to each account.
+      </p>
     </section>
   );
 }
