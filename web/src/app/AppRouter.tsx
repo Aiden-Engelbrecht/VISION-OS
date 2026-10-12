@@ -9,7 +9,7 @@ import FinancePage from '../features/finance/FinancePage';
 import ReportsPage from '../features/reports/ReportsPage';
 import NervePage from '../features/nerve/NervePage';
 import AuditTrailPage from '../features/compliance/AuditTrailPage';
-import UsersPage from '../features/settings/UsersPage';
+import SettingsPage from '../features/settings/SettingsPage';
 
 import { ComplianceLayout } from
   '../features/compliance/ComplianceLayout';
@@ -51,6 +51,7 @@ export function AppRouter({
     if (permission && !permissions.includes(permission)) {
       return <ModuleAccessDenied moduleName={moduleName} />;
     }
+
     return render();
   };
 
@@ -222,13 +223,13 @@ export function AppRouter({
       {/* ── Settings ────────────────────────────────────────── */}
       <Route
         path="/settings"
-        element={guard('users.read', 'Settings', () => (
-          <UsersPage
+        element={
+          <SettingsPage
             key={businessId}
             businessId={businessId}
             businessName={businessName}
           />
-        ))}
+        }
       />
 
       {/* ── Notifications ───────────────────────────────────── */}
