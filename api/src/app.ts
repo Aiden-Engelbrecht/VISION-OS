@@ -15,6 +15,7 @@ import { nerveRouter } from './routes/nerve.routes.js';
 import { calendarRouter } from './routes/calendar.routes.js';
 import { complianceIntelligenceRouter } from './routes/complianceIntelligence.routes.js';
 import { notificationsRouter } from './routes/notifications.routes.js';
+import { settingsRouter } from './routes/settings.routes.js';
 
 const app = express();
 
@@ -50,5 +51,6 @@ app.use(
   complianceIntelligenceRouter,
 );
 app.use('/api/notifications', notificationsRouter);
+app.use('/api/settings', settingsRouter);
 
 export default app;
