@@ -1,20 +1,21 @@
 import express from 'express';
 
 import { authRouter } from './routes/auth.routes.js';
+import { auditRouter } from './routes/audit.routes.js';
 import { businessRouter } from './routes/business.routes.js';
+import { calendarRouter } from './routes/calendar.routes.js';
 import { complianceRouter } from './routes/compliance.routes.js';
 import { complianceChecksRouter } from './routes/complianceChecks.routes.js';
-import { correctiveActionsRouter } from './routes/correctiveActions.routes.js';
-import { auditRouter } from './routes/audit.routes.js';
 import { complianceCompletionRouter } from './routes/complianceCompletion.routes.js';
-import { projectsRouter } from './routes/projects.routes.js';
+import { complianceIntelligenceRouter } from './routes/complianceIntelligence.routes.js';
+import { correctiveActionsRouter } from './routes/correctiveActions.routes.js';
 import { crmRouter } from './routes/crm.routes.js';
 import { financeRouter } from './routes/finance.routes.js';
-import { reportsRouter } from './routes/reports.routes.js';
+import { invitationsRouter } from './routes/invitations.routes.js';
 import { nerveRouter } from './routes/nerve.routes.js';
-import { calendarRouter } from './routes/calendar.routes.js';
-import { complianceIntelligenceRouter } from './routes/complianceIntelligence.routes.js';
 import { notificationsRouter } from './routes/notifications.routes.js';
+import { projectsRouter } from './routes/projects.routes.js';
+import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 
 const app = express();
@@ -52,5 +53,6 @@ app.use(
 );
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/invitations', invitationsRouter);
 
 export default app;

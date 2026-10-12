@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import {
   useEffect,
   useMemo,
@@ -16,9 +17,6 @@ import {
   StatusDot,
 } from '../../components/ui';
 
-import UsersPage from './UsersPage';
-import BusinessProfilePanel from './BusinessProfilePanel';
-
 import {
   createBranch,
   getSettingsWorkspace,
@@ -30,6 +28,9 @@ import {
   type NotificationPreferences,
   type SettingsWorkspace,
 } from '../../lib/settingsApi';
+
+import BusinessProfilePanel from './BusinessProfilePanel';
+import UsersPage from './UsersPage';
 
 import './settings.css';
 
@@ -315,8 +316,7 @@ export default function SettingsPage({
   const [selectedBranch, setSelectedBranch] =
     useState<Branch | null>(null);
 
-  const [savingBranch, setSavingBranch] =
-    useState(false);
+  const [savingBranch, setSavingBranch] = useState(false);
 
   function loadWorkspace() {
     setState({ kind: 'loading' });
@@ -458,7 +458,7 @@ export default function SettingsPage({
           })
         : await createBranch(input);
 
-      const branches = selectedBranch
+      const updatedBranches = selectedBranch
         ? workspace.branches.map((branch) =>
             branch.branch_id === saved.branch_id
               ? saved
@@ -470,7 +470,7 @@ export default function SettingsPage({
         kind: 'ready',
         workspace: {
           ...workspace,
-          branches,
+          branches: updatedBranches,
         },
       });
 
@@ -555,9 +555,7 @@ export default function SettingsPage({
       >
         {tabs
           .filter((tab) =>
-            tab.id === 'users'
-              ? canViewUsers
-              : true,
+            tab.id === 'users' ? canViewUsers : true,
           )
           .map((tab) => (
             <button
@@ -565,9 +563,7 @@ export default function SettingsPage({
               type="button"
               className={[
                 'settings-tabs__button',
-                activeTab === tab.id
-                  ? 'is-active'
-                  : '',
+                activeTab === tab.id ? 'is-active' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -821,6 +817,7 @@ export default function SettingsPage({
         <UsersPage
           businessId={businessId}
           businessName={workspace.business.business_name}
+          branches={workspace.branches}
         />
       ) : null}
 
@@ -852,12 +849,9 @@ export default function SettingsPage({
             subtitle="Review recorded platform activity when you have access."
           >
             {workspace.access.can_view_audit ? (
-              <a
-                className="settings-security-link"
-                href="/audit"
-              >
+              <Link className="settings-security-link" to="/audit">
                 Open audit trail →
-              </a>
+              </Link>
             ) : (
               <p className="settings-security-list">
                 Your account does not currently have permission

@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import {
+  useEffect,
+  useState,
+} from 'react';
+
 import {
   BrowserRouter,
   Navigate,
   Route,
   Routes,
 } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
-import { supabase } from './lib/supabase';
-import SplashScreen from './features/splash/SplashScreen';
+
+import AcceptInvitationPage from './features/auth/AcceptInvitationPage';
 import AuthScreen from './features/auth/AuthScreen';
 import { BusinessArea } from './features/business/BusinessArea';
+import SplashScreen from './features/splash/SplashScreen';
+import { supabase } from './lib/supabase';
+
 import './styles/app.css';
 
-/* How long to keep AuthScreen mounted after a successful sign-in
-   so the nerve-diagram ignition sequence can finish. */
 const REVEAL_HOLD_MS = 1700;
 
 export default function App() {
@@ -25,10 +30,8 @@ export default function App() {
     () => sessionStorage.getItem('vision.splash.shown') === '1',
   );
 
-  /* Reveal gate — when a user signs in via the login form, keep
-     AuthScreen mounted for REVEAL_HOLD_MS so its ignition animation
-     can finish playing before the workspace mounts. */
-  const [holdingForReveal, setHoldingForReveal] = useState(false);
+  const [holdingForReveal, setHoldingForReveal] =
+    useState(false);
 
   function finishSplash() {
     sessionStorage.setItem('vision.splash.shown', '1');
@@ -52,15 +55,18 @@ export default function App() {
     };
   }, []);
 
-  /* Clear the reveal hold after the animation window. */
   useEffect(() => {
-    if (!holdingForReveal) return;
+    if (!holdingForReveal) {
+      return;
+    }
 
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setHoldingForReveal(false);
     }, REVEAL_HOLD_MS);
 
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [holdingForReveal]);
 
   async function signOut() {
@@ -68,10 +74,15 @@ export default function App() {
 
     try {
       const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+
+      if (error) {
+        throw error;
+      }
     } catch (error) {
       setLogoutError(
-        error instanceof Error ? error.message : 'Could not sign out.',
+        error instanceof Error
+          ? error.message
+          : 'Could not sign out.',
       );
     }
   }
@@ -80,29 +91,47 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      {!splashDone && <SplashScreen onDone={finishSplash} />}
+      {!splashDone ? (
+        <SplashScreen onDone={finishSplash} />
+      ) : null}
 
-      {logoutError && (
+      {logoutError ? (
         <p
           role="alert"
           style={{
             position: 'fixed',
+            right: 16,
             bottom: 16,
             left: 16,
-            right: 16,
+            zIndex: 9999,
             padding: '12px 16px',
             borderRadius: 6,
             background: '#FEF2F2',
             color: '#B91C1C',
             fontSize: 13,
-            zIndex: 9999,
           }}
         >
           {logoutError}
         </p>
-      )}
+      ) : null}
 
       <Routes>
+        <Route
+          path="/accept-invitation"
+          element={
+            initializing ? (
+              <LoadingScreen />
+            ) : !session ? (
+              <AuthScreen onSignedIn={beginReveal} />
+            ) : (
+              <AcceptInvitationPage
+                email={session.user.email ?? ''}
+                onSignOut={signOut}
+              />
+            )
+          }
+        />
+
         <Route
           path="/auth/callback"
           element={<Navigate to="/" replace />}
