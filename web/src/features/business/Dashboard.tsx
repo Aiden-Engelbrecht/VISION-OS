@@ -82,7 +82,7 @@ const quickLinks: QuickLink[] = [
   {
     to: '/crm',
     label: 'CRM',
-    description: 'Customers and interactions',
+    description: 'Clients and interactions',
     icon: Users,
     permission: 'crm.read',
   },
@@ -287,9 +287,9 @@ export default function Dashboard({ context }: { context: ReadyContext }) {
   if (permissions.includes('crm.read')) {
     tiles.push({
       to: '/crm',
-      label: 'Customers',
+      label: 'Clients',
       status: 'Healthy',
-      description: 'Customer records accessible.',
+      description: 'Client records accessible.',
       tone: 'healthy',
       icon: Users,
     });
