@@ -270,11 +270,7 @@ export default function Dashboard({ context }: { context: ReadyContext }) {
   if (canProjects) {
     const tasks = projects?.tasks;
     const overdue = tasks?.overdue ?? 0;
-    const open =
-      (tasks?.todo ?? 0) +
-      (tasks?.in_progress ?? 0) +
-      (tasks?.in_review ?? 0);
-
+    
     tiles.push({
       to: '/projects',
       label: 'Projects',

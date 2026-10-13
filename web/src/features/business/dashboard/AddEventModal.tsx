@@ -1,25 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+
 import {
   CalendarApiError,
   createCalendarEvent,
   updateCalendarEvent,
   type CalendarEvent,
 } from '../../../lib/calendarApi';
+import { getBusinessContext } from '../../../lib/businessApi';
+import {
+  getBusinessMembers,
+  type BusinessMember,
+} from '../../../lib/membersApi';
+
 import './AddEventModal.css';
 
 export type AddEventModalProps = {
-  /** ISO date YYYY-MM-DD the user clicked. */
   initialDate: string;
-  /** Pass an existing event to edit; omit to create a new one. */
   existing?: CalendarEvent | null;
   onSaved: (event: CalendarEvent) => void;
   onClose: () => void;
 };
 
 function humanDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
   return date.toLocaleDateString('en-ZA', {
     weekday: 'long',
     day: 'numeric',
@@ -27,6 +33,11 @@ function humanDate(iso: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   });
+}
+
+function memberLabel(member: BusinessMember): string {
+  return `${member.first_name} ${member.last_name}`.trim() ||
+    member.email;
 }
 
 export function AddEventModal({
@@ -51,17 +62,73 @@ export function AddEventModal({
     existing?.end_time?.slice(0, 5) ?? '',
   );
 
+  const [members, setMembers] = useState<BusinessMember[]>([]);
+  const [assignedUserId, setAssignedUserId] = useState<number | null>(
+    existing?.assigned_user_id ?? null,
+  );
+  const [membersLoading, setMembersLoading] = useState(true);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
+  const controller = new AbortController();
+
+  Promise.all([
+    getBusinessContext(),
+    getBusinessMembers(50, 0, controller.signal),
+  ])
+    .then(([context, response]) => {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (context.onboarding_required || !context.user) {
+        throw new Error('Your business workspace is unavailable.');
+      }
+
+      const activeMembers = response.members.filter(
+        (member) => member.is_active,
+      );
+
+      setMembers(activeMembers);
+
+      setAssignedUserId((current) => {
+        if (existing?.assigned_user_id) {
+          return existing.assigned_user_id;
+        }
+
+        return current ?? context.user.user_id;
+      });
+
+      setMembersLoading(false);
+    })
+    .catch((cause: unknown) => {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not load business users.',
+      );
+      setMembersLoading(false);
+    });
+
+  return () => {
+    controller.abort();
+  };
+}, [existing?.assigned_user_id]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!assignedUserId) {
+      setError('Choose the user responsible for this task.');
+      return;
+    }
+
     setError('');
     setBusy(true);
 
@@ -73,6 +140,7 @@ export function AddEventModal({
         is_all_day: isAllDay,
         start_time: isAllDay ? null : startTime || null,
         end_time: isAllDay ? null : endTime || null,
+        assigned_user_id: assignedUserId,
       };
 
       const saved = existing
@@ -102,14 +170,18 @@ export function AddEventModal({
       className="event-modal"
       onCancel={(event) => {
         event.preventDefault();
-        if (!busy) onClose();
+
+        if (!busy) {
+          onClose();
+        }
       }}
     >
       <form onSubmit={submit}>
         <header className="event-modal__head">
           <h2 className="event-modal__title">
-            {existing ? 'Edit event' : 'Add event'}
+            {existing ? 'Edit task' : 'Add task'}
           </h2>
+
           <span className="event-modal__date">
             {humanDate(existing?.event_date ?? initialDate)}
           </span>
@@ -117,11 +189,12 @@ export function AddEventModal({
 
         <div className="event-modal__body">
           <label className="event-modal__field">
-            <span>Title *</span>
+            <span>Task title *</span>
+
             <input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(event) => setTitle(event.target.value)}
               required
               maxLength={200}
               autoFocus
@@ -131,10 +204,36 @@ export function AddEventModal({
           </label>
 
           <label className="event-modal__field">
+            <span>Assigned to *</span>
+
+            <select
+              value={assignedUserId ?? ''}
+              onChange={(event) =>
+                setAssignedUserId(Number(event.target.value) || null)
+              }
+              required
+              disabled={busy || membersLoading}
+            >
+              <option value="">
+                {membersLoading
+                  ? 'Loading users…'
+                  : 'Choose a user'}
+              </option>
+
+              {members.map((member) => (
+                <option key={member.user_id} value={member.user_id}>
+                  {memberLabel(member)} — {member.email}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="event-modal__field">
             <span>Notes</span>
+
             <textarea
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(event) => setDescription(event.target.value)}
               maxLength={2000}
               rows={3}
               disabled={busy}
@@ -146,9 +245,10 @@ export function AddEventModal({
             <input
               type="checkbox"
               checked={isAllDay}
-              onChange={(e) => setIsAllDay(e.target.checked)}
+              onChange={(event) => setIsAllDay(event.target.checked)}
               disabled={busy}
             />
+
             <span>All day</span>
           </label>
 
@@ -156,10 +256,13 @@ export function AddEventModal({
             <div className="event-modal__times">
               <label className="event-modal__field">
                 <span>Start time *</span>
+
                 <input
                   type="time"
                   value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
+                  onChange={(event) =>
+                    setStartTime(event.target.value)
+                  }
                   required
                   disabled={busy}
                 />
@@ -167,10 +270,13 @@ export function AddEventModal({
 
               <label className="event-modal__field">
                 <span>End time</span>
+
                 <input
                   type="time"
                   value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
+                  onChange={(event) =>
+                    setEndTime(event.target.value)
+                  }
                   disabled={busy}
                 />
               </label>
@@ -193,16 +299,22 @@ export function AddEventModal({
           >
             Cancel
           </button>
+
           <button
             type="submit"
             className="event-modal__save"
-            disabled={busy || title.trim().length === 0}
+            disabled={
+              busy ||
+              membersLoading ||
+              title.trim().length === 0 ||
+              assignedUserId === null
+            }
           >
             {busy
               ? 'Saving…'
               : existing
                 ? 'Save changes'
-                : 'Save event'}
+                : 'Save task'}
           </button>
         </footer>
       </form>
