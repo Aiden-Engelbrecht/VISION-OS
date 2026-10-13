@@ -210,6 +210,29 @@ export async function getActionAssignees(
   return result;
 }
 
+export async function getAllActionAssignees(
+  signal?: AbortSignal,
+): Promise<Assignee[]> {
+  const firstPage = await getActionAssignees(0, signal);
+  const { limit, total } = firstPage.pagination;
+
+  const remainingOffsets: number[] = [];
+
+  for (let offset = limit; offset < total; offset += limit) {
+    remainingOffsets.push(offset);
+  }
+
+  const remainingPages = await Promise.all(
+    remainingOffsets.map((offset) =>
+      getActionAssignees(offset, signal),
+    ),
+  );
+
+  return [firstPage, ...remainingPages].flatMap(
+    (page) => page.members,
+  );
+}
+
 export async function createCorrectiveAction(input: ActionInput) {
   const result = await request<{ action: CorrectiveAction }>(
     '/api/corrective-actions',
