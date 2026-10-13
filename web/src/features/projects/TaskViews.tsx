@@ -1022,12 +1022,10 @@ export default function TaskCollection({
             type="button"
             className={
               view === option
-                ? 'primary'
-                : 'secondary'
+                ? 'pm-tab is-active'
+                : 'pm-tab'
             }
-            aria-pressed={
-              view === option
-            }
+            aria-pressed={view === option}
             onClick={() => {
               setView(option);
             }}

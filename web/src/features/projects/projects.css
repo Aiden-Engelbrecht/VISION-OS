@@ -499,7 +499,6 @@
 
 .pm-heading,
 .pm-actions,
-.pm-tabs,
 .pm-pager,
 .pm-row {
   display: flex;
@@ -514,8 +513,8 @@
 }
 
 .pm-heading {
-  margin-bottom: var(--space-4);
   flex-wrap: wrap;
+  margin-bottom: var(--space-4);
 }
 
 .pm-heading h1,
@@ -525,38 +524,63 @@
 }
 
 .pm-actions,
-.pm-tabs,
 .pm-pager {
   flex-wrap: wrap;
 }
 
+/* ── Task view tabs ───────────────────────────────────────────
+   Matches Compliance: Overview / Frameworks / Reminders.
+   ───────────────────────────────────────────────────────────── */
+
 .pm-tabs {
-  margin-bottom: var(--space-4);
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  overflow-x: auto;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .pm-tab {
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  display: inline-flex;
+  min-height: 40px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 var(--space-3);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
   color: var(--text-secondary);
+  cursor: pointer;
   font: inherit;
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
-  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
 }
 
-.pm-tab:hover {
-  border-color: var(--accent-border);
-  background: var(--surface-2);
+.pm-tab:hover:not(:disabled) {
+  background: transparent;
   color: var(--text);
 }
 
 .pm-tab.is-active,
 .pm-tab[aria-selected="true"] {
-  border-color: var(--accent-border);
-  background: var(--accent-subtle);
-  color: var(--accent-active);
+  border-bottom-color: var(--accent);
+  background: transparent;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.pm-tab:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .pm-panel,
@@ -1740,4 +1764,114 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ── Projects button system ───────────────────────────────────
+   Scoped button styles for directory and project-detail actions.
+   ───────────────────────────────────────────────────────────── */
+
+.pm .primary,
+.pm .secondary {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: auto;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.pm .primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.pm .primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.pm .secondary {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pm .secondary:hover:not(:disabled) {
+  border-color: var(--text-tertiary);
+  background: var(--surface-3);
+}
+
+.pm .primary:focus-visible,
+.pm .secondary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ── Task view tabs ───────────────────────────────────────────
+   Matches Compliance: Overview / Frameworks / Reminders.
+   ───────────────────────────────────────────────────────────── */
+
+.pm .pm-tabs {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  overflow-x: auto;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.pm .pm-tab {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 var(--space-3);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.pm .pm-tab:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.pm .pm-tab.is-active,
+.pm .pm-tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  background: transparent;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.pm .pm-tab:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
