@@ -4,108 +4,16 @@ import {
   useState,
   type SubmitEventHandler,
 } from 'react';
+
 import {
   ActionApiError,
   actionErrorMessage,
   createCorrectiveAction,
-  getActionAssignees,
+  getAllActionAssignees,
   type Assignee,
-  type AssigneePage,
 } from '../../lib/correctiveActionsApi';
 
-type MemberState =
-  | { kind: 'loading' }
-  | { kind: 'error'; message: string }
-  | { kind: 'ready'; data: AssigneePage };
-
-function AssigneeOptions({
-  offset,
-  selectedId,
-  onSelect,
-}: {
-  offset: number;
-  selectedId: number | null;
-  onSelect: (member: Assignee) => void;
-}) {
-  const [state, setState] = useState<MemberState>({
-    kind: 'loading',
-  });
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    getActionAssignees(offset, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setState({ kind: 'ready', data });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setState({
-            kind: 'error',
-            message: actionErrorMessage(error),
-          });
-        }
-      });
-
-    return () => controller.abort();
-  }, [offset]);
-
-  if (state.kind === 'loading') {
-    return <p role="status">Loading business members…</p>;
-  }
-
-  if (state.kind === 'error') {
-    return <p className="co-error" role="alert">{state.message}</p>;
-  }
-
-  const activeMembers = state.data.members.filter(
-    (member) => member.is_active,
-  );
-
-  return (
-    <>
-      <p className="co-assessment-help">
-        Member page {Math.floor(offset / 25) + 1}.
-        {' '}
-        {state.data.pagination.total} total business members;
-        only active members are selectable.
-      </p>
-
-      {activeMembers.length === 0 ? (
-        <p>No active members on this page.</p>
-      ) : (
-        <div className="ca-assignees">
-          {activeMembers.map((member) => (
-            <button
-              key={member.user_id}
-              type="button"
-              aria-pressed={selectedId === member.user_id}
-              className={
-                selectedId === member.user_id
-                  ? 'ca-assignee selected'
-                  : 'ca-assignee'
-              }
-              onClick={() => onSelect(member)}
-            >
-              <strong>
-                {member.first_name} {member.last_name}
-              </strong>
-              <span>{member.email}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <p className="co-assessment-help">
-        {offset + 25 < state.data.pagination.total
-          ? 'More members are available on the next page.'
-          : 'This is the last member page.'}
-      </p>
-    </>
-  );
-}
+import './CorrectiveActionForm.css';
 
 export default function CorrectiveActionForm({
   checkId,
@@ -116,22 +24,54 @@ export default function CorrectiveActionForm({
   onSaved: (actionId: number) => void;
   onCancel: () => void;
 }) {
-  const [selected, setSelected] = useState<Assignee | null>(null);
-  const [memberOffset, setMemberOffset] = useState(0);
-  const [memberRevision, setMemberRevision] = useState(0);
+  const [members, setMembers] = useState<Assignee[]>([]);
+  const [membersLoading, setMembersLoading] = useState(true);
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
 
-  const submit: SubmitEventHandler<HTMLFormElement> = async (event) => {
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getAllActionAssignees(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setMembers(
+            data.filter((member) => member.is_active),
+          );
+          setMembersLoading(false);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(actionErrorMessage(cause));
+          setMembersLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const submit: SubmitEventHandler<HTMLFormElement> = async (
+    event,
+  ) => {
     event.preventDefault();
 
-    if (submitting.current || blocked) return;
+    if (submitting.current || blocked) {
+      return;
+    }
 
     const form = new FormData(event.currentTarget);
-    const actionTitle = String(form.get('action_title') ?? '').trim();
-    const description = String(form.get('description') ?? '').trim();
+    const actionTitle = String(
+      form.get('action_title') ?? '',
+    ).trim();
+    const description = String(
+      form.get('description') ?? '',
+    ).trim();
     const dueDate = String(form.get('due_date') ?? '');
 
     if (!actionTitle || actionTitle.length > 200) {
@@ -139,7 +79,7 @@ export default function CorrectiveActionForm({
       return;
     }
 
-    if (!selected) {
+    if (selectedUserId === null) {
       setError('Select an active assignee.');
       return;
     }
@@ -156,20 +96,18 @@ export default function CorrectiveActionForm({
     try {
       const action = await createCorrectiveAction({
         check_id: checkId,
-        assigned_user_id: selected.user_id,
+        assigned_user_id: selectedUserId,
         action_title: actionTitle,
         description: description || null,
         due_date: dueDate,
       });
 
       onSaved(action.action_id);
-    } catch (error) {
-      setError(actionErrorMessage(error));
+    } catch (cause) {
+      setError(actionErrorMessage(cause));
 
-      // A validation error can be corrected in place.
-      // Other errors require checking current data before retrying.
       setBlocked(
-        !(error instanceof ActionApiError) || error.status !== 400,
+        !(cause instanceof ActionApiError) || cause.status !== 400,
       );
     } finally {
       submitting.current = false;
@@ -178,25 +116,44 @@ export default function CorrectiveActionForm({
   };
 
   return (
-    <form className="co-assessment-form" onSubmit={submit}>
-      <h3>Create corrective action</h3>
-      <p className="co-assessment-help">
-        Linked to assessment #{checkId}. The action starts as Open.
-      </p>
+    <form className="ca-form" onSubmit={submit}>
+      <header className="ca-form__header">
+        <h3 className="ca-form__title">New corrective action</h3>
 
-      <fieldset className="co-fields" disabled={busy || blocked}>
-        <label>
-          Action title *
-          <input name="action_title" required maxLength={200} />
+        <p className="ca-form__subtitle">
+          Linked to assessment #{checkId}. The action starts as Open.
+        </p>
+      </header>
+
+      <fieldset
+        className="ca-form__fields"
+        disabled={busy || blocked}
+      >
+        <label className="ca-field">
+          <span className="ca-field__label">Action title *</span>
+
+          <input
+            name="action_title"
+            required
+            maxLength={200}
+            placeholder="Follow up with auditor"
+          />
         </label>
 
-        <label>
-          Description
-          <textarea name="description" rows={4} maxLength={10000} />
+        <label className="ca-field">
+          <span className="ca-field__label">Description</span>
+
+          <textarea
+            name="description"
+            rows={3}
+            maxLength={10000}
+            placeholder="Optional details"
+          />
         </label>
 
-        <label>
-          Due date *
+        <label className="ca-field">
+          <span className="ca-field__label">Due date *</span>
+
           <input
             name="due_date"
             type="date"
@@ -206,72 +163,75 @@ export default function CorrectiveActionForm({
           />
         </label>
 
-        <div>
-          <h3>Assign to an active business member *</h3>
+        <label className="ca-field">
+          <span className="ca-field__label">
+            Assign to an active business member *
+          </span>
 
-          <p aria-live="polite">
-            {selected
-              ? `Selected: ${selected.first_name} ${selected.last_name} — ${selected.email}`
-              : 'No assignee selected.'}
-          </p>
+          <select
+            value={selectedUserId ?? ''}
+            required
+            disabled={busy || membersLoading}
+            onChange={(event) => {
+              const value = Number(event.target.value);
 
-          <AssigneeOptions
-            key={`${memberOffset}:${memberRevision}`}
-            offset={memberOffset}
-            selectedId={selected?.user_id ?? null}
-            onSelect={setSelected}
-          />
+              setSelectedUserId(
+                Number.isInteger(value) && value > 0
+                  ? value
+                  : null,
+              );
+            }}
+          >
+            <option value="">
+              {membersLoading
+                ? 'Loading members…'
+                : 'Select an assignee'}
+            </option>
 
-          <div className="co-actions ca-member-controls">
-            <button
-              type="button"
-              disabled={memberOffset === 0}
-              onClick={() =>
-                setMemberOffset((value) => Math.max(0, value - 25))
-              }
-            >
-              Previous members
-            </button>
+            {members.map((member) => (
+              <option key={member.user_id} value={member.user_id}>
+                {member.first_name} {member.last_name} — {member.email}
+              </option>
+            ))}
+          </select>
 
-            <button
-              type="button"
-              disabled={memberOffset >= 1000000}
-              onClick={() =>
-                setMemberOffset((value) => value + 25)
-              }
-            >
-              Next members
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelected(null);
-                setMemberRevision((value) => value + 1);
-              }}
-            >
-              Refresh members
-            </button>
-          </div>
-        </div>
-
-        <button className="co-primary" type="submit">
-          {busy ? 'Saving action…' : 'Create corrective action'}
-        </button>
+          {!membersLoading && members.length === 0 && (
+            <span className="ca-field__hint">
+              No active business members are available.
+            </span>
+          )}
+        </label>
       </fieldset>
 
       {error && (
-        <p className="co-error" role="alert">{error}</p>
+        <p className="ca-form__error" role="alert">
+          {error}
+        </p>
       )}
 
-      <button
-        className="co-assessment-cancel"
-        type="button"
-        disabled={busy}
-        onClick={onCancel}
-      >
-        {blocked ? 'Close form' : 'Cancel'}
-      </button>
+      <footer className="ca-form__footer">
+        <button
+          type="button"
+          className="ca-btn ca-btn--secondary"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {blocked ? 'Close form' : 'Cancel'}
+        </button>
+
+        <button
+          type="submit"
+          className="ca-btn ca-btn--primary"
+          disabled={
+            busy ||
+            blocked ||
+            membersLoading ||
+            selectedUserId === null
+          }
+        >
+          {busy ? 'Saving…' : 'Create corrective action'}
+        </button>
+      </footer>
     </form>
   );
 }
