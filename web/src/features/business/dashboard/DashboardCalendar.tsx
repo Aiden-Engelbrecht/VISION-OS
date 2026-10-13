@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
+
 import {
   CalendarApiError,
   listCalendarEvents,
   type CalendarEvent,
 } from '../../../lib/calendarApi';
+import { getBusinessContext } from '../../../lib/businessApi';
+
 import { AddEventModal } from './AddEventModal';
 import { EventPopover } from './EventPopover';
+
 import './DashboardCalendar.css';
 
 export type DashboardCalendarProps = {
@@ -18,38 +22,70 @@ type CalendarLoadState = {
   error: string;
 };
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
 }
 
-function isoOf(y: number, m: number, d: number): string {
-  return `${y}-${pad(m + 1)}-${pad(d)}`;
+function isoOf(year: number, month: number, day: number): string {
+  return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
-function monthRange(y: number, m: number): {
+function todayIso(): string {
+  const today = new Date();
+
+  return isoOf(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+}
+
+function monthRange(year: number, month: number): {
   from: string;
   to: string;
 } {
-  const from = isoOf(y, m, 1);
-  const lastDay = new Date(y, m + 1, 0).getDate();
-  const to = isoOf(y, m, lastDay);
+  const from = isoOf(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const to = isoOf(year, month, lastDay);
 
   return { from, to };
 }
 
 function eventLabel(event: CalendarEvent): string {
-  if (event.is_all_day) return event.title;
+  if (event.is_all_day) {
+    return event.title;
+  }
 
   const time = event.start_time?.slice(0, 5) ?? '';
+
   return time ? `${time} ${event.title}` : event.title;
+}
+
+function eventClassName(
+  event: CalendarEvent,
+  currentDate: string,
+): string {
+  if (event.is_complete) {
+    return 'dash-calendar__event dash-calendar__event--completed';
+  }
+
+  if (event.event_date < currentDate) {
+    return 'dash-calendar__event dash-calendar__event--overdue';
+  }
+
+  return 'dash-calendar__event';
 }
 
 export function DashboardCalendar({
   canManage,
 }: DashboardCalendarProps) {
   const today = new Date();
+
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
+  const [currentUserId, setCurrentUserId] = useState<number | null>(
+    null,
+  );
 
   const [loadState, setLoadState] = useState<CalendarLoadState>({
     key: '',
@@ -72,6 +108,28 @@ export function DashboardCalendar({
     setRevision((value) => value + 1);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    getBusinessContext()
+      .then((context) => {
+        if (!active || context.onboarding_required) {
+          return;
+        }
+
+        setCurrentUserId(context.user.user_id);
+      })
+      .catch(() => {
+        if (active) {
+          setCurrentUserId(null);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const requestKey = `${year}-${month}-${revision}`;
   const currentLoad =
     loadState.key === requestKey ? loadState : null;
@@ -81,12 +139,15 @@ export function DashboardCalendar({
 
   useEffect(() => {
     let active = true;
+
     const key = `${year}-${month}-${revision}`;
     const { from, to } = monthRange(year, month);
 
     listCalendarEvents(from, to)
       .then((list) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
 
         setLoadState({
           key,
@@ -95,7 +156,9 @@ export function DashboardCalendar({
         });
       })
       .catch((cause: unknown) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
 
         setLoadState({
           key,
@@ -103,7 +166,7 @@ export function DashboardCalendar({
           error:
             cause instanceof CalendarApiError
               ? cause.message
-              : 'Could not load calendar events.',
+              : 'Could not load calendar tasks.',
         });
       });
 
@@ -114,8 +177,68 @@ export function DashboardCalendar({
 
   function shift(delta: number) {
     const next = new Date(year, month + delta, 1);
+
     setYear(next.getFullYear());
     setMonth(next.getMonth());
+  }
+
+  function openAdd(day: number) {
+    if (!canManage) {
+      return;
+    }
+
+    setPopover(null);
+    setAddingOnDate(isoOf(year, month, day));
+  }
+
+  function openEvent(event: CalendarEvent, target: HTMLElement) {
+    setAddingOnDate(null);
+
+    setPopover({
+      event,
+      anchor: target.getBoundingClientRect(),
+    });
+  }
+
+  function handleSaved(saved: CalendarEvent) {
+    const [savedYear, savedMonth] = saved.event_date
+      .split('-')
+      .map(Number);
+
+    setEditing(null);
+    setAddingOnDate(null);
+
+    if (savedYear !== year || savedMonth - 1 !== month) {
+      setYear(savedYear);
+      setMonth(savedMonth - 1);
+      return;
+    }
+
+    reload();
+  }
+
+  function handleUpdated(updated: CalendarEvent) {
+    setLoadState((current) => {
+      if (current.key !== requestKey) {
+        return current;
+      }
+
+      return {
+        ...current,
+        events: current.events.map((event) =>
+          event.event_id === updated.event_id ? updated : event,
+        ),
+      };
+    });
+
+    setPopover((current) =>
+      current?.event.event_id === updated.event_id
+        ? {
+            ...current,
+            event: updated,
+          }
+        : current,
+    );
   }
 
   const firstDay = new Date(year, month, 1);
@@ -152,34 +275,7 @@ export function DashboardCalendar({
     cells.push(day);
   }
 
-  function openAdd(day: number) {
-    if (!canManage) return;
-
-    setPopover(null);
-    setAddingOnDate(isoOf(year, month, day));
-  }
-
-  function openEvent(event: CalendarEvent, target: HTMLElement) {
-    setAddingOnDate(null);
-    setPopover({
-      event,
-      anchor: target.getBoundingClientRect(),
-    });
-  }
-
-  function handleSaved(saved: CalendarEvent) {
-    // If the saved event falls outside the visible month, jump to it.
-    const [savedYear, savedMonth] = saved.event_date
-      .split('-')
-      .map(Number);
-
-    if (savedYear !== year || savedMonth - 1 !== month) {
-      setYear(savedYear);
-      setMonth(savedMonth - 1);
-    } else {
-      reload();
-    }
-  }
+  const currentDate = todayIso();
 
   return (
     <section className="dash-calendar">
@@ -233,7 +329,7 @@ export function DashboardCalendar({
           if (day === null) {
             return (
               <span
-                key={`b-${index}`}
+                key={`blank-${index}`}
                 className="dash-calendar__blank"
               />
             );
@@ -253,11 +349,13 @@ export function DashboardCalendar({
               role={canManage ? 'button' : undefined}
               tabIndex={canManage ? 0 : undefined}
               aria-label={
-                canManage ? `Add event on day ${day}` : undefined
+                canManage ? `Add task on day ${day}` : undefined
               }
               onClick={() => openAdd(day)}
               onKeyDown={(event) => {
-                if (!canManage) return;
+                if (!canManage) {
+                  return;
+                }
 
                 if (
                   event.key === 'Enter' ||
@@ -274,16 +372,29 @@ export function DashboardCalendar({
                 <button
                   type="button"
                   key={calendarEvent.event_id}
-                  className="dash-calendar__event"
+                  className={eventClassName(
+                    calendarEvent,
+                    currentDate,
+                  )}
                   title={eventLabel(calendarEvent)}
                   onClick={(event) => {
                     event.stopPropagation();
+
                     openEvent(
                       calendarEvent,
                       event.currentTarget,
                     );
                   }}
                 >
+                  {calendarEvent.is_complete && (
+                    <span
+                      className="dash-calendar__event-check"
+                      aria-hidden="true"
+                    >
+                      ✓
+                    </span>
+                  )}
+
                   {eventLabel(calendarEvent)}
                 </button>
               ))}
@@ -307,8 +418,8 @@ export function DashboardCalendar({
       {!loading && events.length === 0 && (
         <p className="dash-calendar__empty">
           {canManage
-            ? 'No events yet. Click a date to add one.'
-            : 'No events this month.'}
+            ? 'No tasks yet. Click a date to add one.'
+            : 'No tasks this month.'}
         </p>
       )}
 
@@ -334,10 +445,14 @@ export function DashboardCalendar({
           event={popover.event}
           anchor={popover.anchor}
           canManage={canManage}
+          canComplete={
+            currentUserId === popover.event.assigned_user_id
+          }
           onEdit={() => {
             setEditing(popover.event);
             setPopover(null);
           }}
+          onUpdated={handleUpdated}
           onDeleted={reload}
           onClose={() => setPopover(null)}
         />

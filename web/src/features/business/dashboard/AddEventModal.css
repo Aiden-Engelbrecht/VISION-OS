@@ -27,14 +27,14 @@
 
 .event-modal__title {
   margin: 0;
+  color: var(--text);
   font-size: var(--text-title);
   font-weight: var(--weight-semibold);
-  color: var(--text);
 }
 
 .event-modal__date {
-  font-size: var(--text-small);
   color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .event-modal__body {
@@ -48,12 +48,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--text-small);
-  font-weight: 500;
   color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
 
 .event-modal__field input,
+.event-modal__field select,
 .event-modal__field textarea {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-strong);
@@ -61,29 +62,36 @@
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  transition: border-color var(--duration-fast) var(--ease);
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
 }
 
 .event-modal__field input:focus,
+.event-modal__field select:focus,
 .event-modal__field textarea:focus {
-  outline: none;
   border-color: var(--accent);
+  outline: none;
   box-shadow: 0 0 0 3px var(--accent-border);
 }
 
+.event-modal__field select {
+  min-height: 38px;
+  cursor: pointer;
+}
+
 .event-modal__field textarea {
-  resize: vertical;
   min-height: 72px;
-  font-family: inherit;
+  resize: vertical;
 }
 
 .event-modal__checkbox {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-small);
+  align-items: center;
   color: var(--text);
   cursor: pointer;
+  font-size: var(--text-small);
 }
 
 .event-modal__checkbox input {
@@ -109,8 +117,8 @@
 
 .event-modal__foot {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-3);
+  justify-content: flex-end;
   padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--border);
   background: var(--surface-2);
@@ -120,9 +128,9 @@
 .event-modal__save {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);
+  cursor: pointer;
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
-  cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease),
     border-color var(--duration-fast) var(--ease);
@@ -145,12 +153,25 @@
 }
 
 .event-modal__save:hover:not(:disabled) {
-  background: var(--accent-hover);
   border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .event-modal__cancel:disabled,
 .event-modal__save:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 520px) {
+  .event-modal__head,
+  .event-modal__body,
+  .event-modal__foot {
+    padding-right: var(--space-4);
+    padding-left: var(--space-4);
+  }
+
+  .event-modal__times {
+    grid-template-columns: 1fr;
+  }
 }

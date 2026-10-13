@@ -1,73 +1,114 @@
 import { useEffect, useRef, useState } from 'react';
+
 import {
   CalendarApiError,
   deleteCalendarEvent,
+  setCalendarEventComplete,
   type CalendarEvent,
 } from '../../../lib/calendarApi';
+
 import './EventPopover.css';
 
 export type EventPopoverProps = {
   event: CalendarEvent;
   anchor: DOMRect;
   canManage: boolean;
+  canComplete: boolean;
   onEdit: () => void;
+  onUpdated: (event: CalendarEvent) => void;
   onDeleted: () => void;
   onClose: () => void;
 };
 
 function humanTime(value: string | null): string {
-  if (!value) return '';
-  return value.slice(0, 5);
+  return value ? value.slice(0, 5) : '';
 }
 
 export function EventPopover({
   event,
   anchor,
   canManage,
+  canComplete,
   onEdit,
+  onUpdated,
   onDeleted,
   onClose,
 }: EventPopoverProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const [currentEvent, setCurrentEvent] = useState(event);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
-    function onDocClick(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) {
+    setCurrentEvent(event);
+  }, [event]);
+
+  useEffect(() => {
+    function onDocumentClick(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
         onClose();
       }
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
     }
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
+
+    document.addEventListener('mousedown', onDocumentClick);
+    document.addEventListener('keydown', onKeyDown);
+
     return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDocumentClick);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [onClose]);
 
-  async function doDelete() {
+  async function toggleComplete() {
     setBusy(true);
     setError('');
+
     try {
-      await deleteCalendarEvent(event.event_id);
+      const updated = await setCalendarEventComplete(
+        currentEvent.event_id,
+        currentEvent.revision,
+        !currentEvent.is_complete,
+      );
+
+      setCurrentEvent(updated);
+      onUpdated(updated);
+    } catch (cause) {
+      setError(
+        cause instanceof CalendarApiError
+          ? cause.message
+          : 'Could not update this task.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteEvent() {
+    setBusy(true);
+    setError('');
+
+    try {
+      await deleteCalendarEvent(currentEvent.event_id);
       onDeleted();
       onClose();
     } catch (cause) {
       setError(
         cause instanceof CalendarApiError
           ? cause.message
-          : 'Could not delete the event.',
+          : 'Could not delete the task.',
       );
       setBusy(false);
     }
   }
 
-  // Position: prefer below the anchor, clamp to viewport.
   const style: React.CSSProperties = {
     position: 'fixed',
     top: Math.min(anchor.bottom + 6, window.innerHeight - 260),
@@ -81,14 +122,50 @@ export function EventPopover({
       className="event-pop"
       style={style}
       role="dialog"
-      aria-label="Event details"
+      aria-label="Task details"
     >
       <header className="event-pop__head">
-        <h3 className="event-pop__title">{event.title}</h3>
+        <div className="event-pop__heading">
+          {canComplete && (
+            <button
+              type="button"
+              className={
+                'event-pop__complete' +
+                (currentEvent.is_complete ? ' is-complete' : '')
+              }
+              onClick={() => void toggleComplete()}
+              disabled={busy}
+              aria-pressed={currentEvent.is_complete}
+              aria-label={
+                currentEvent.is_complete
+                  ? 'Mark task incomplete'
+                  : 'Mark task complete'
+              }
+              title={
+                currentEvent.is_complete
+                  ? 'Mark incomplete'
+                  : 'Mark complete'
+              }
+            >
+              <span aria-hidden="true">✓</span>
+            </button>
+          )}
+
+          <h3
+            className={
+              'event-pop__title' +
+              (currentEvent.is_complete ? ' is-complete' : '')
+            }
+          >
+            {currentEvent.title}
+          </h3>
+        </div>
+
         <button
           type="button"
           className="event-pop__close"
           onClick={onClose}
+          disabled={busy}
           aria-label="Close"
         >
           ×
@@ -97,22 +174,31 @@ export function EventPopover({
 
       <div className="event-pop__body">
         <p className="event-pop__meta">
-          {event.is_all_day
+          {currentEvent.is_all_day
             ? 'All day'
-            : `${humanTime(event.start_time)}${
-                event.end_time
-                  ? ` – ${humanTime(event.end_time)}`
+            : `${humanTime(currentEvent.start_time)}${
+                currentEvent.end_time
+                  ? ` – ${humanTime(currentEvent.end_time)}`
                   : ''
               }`}
         </p>
 
-        {event.description && (
-          <p className="event-pop__notes">{event.description}</p>
+        <p className="event-pop__assignee">
+          Assigned to{' '}
+          <strong>
+            {currentEvent.assigned_user_name ?? 'Unknown user'}
+          </strong>
+        </p>
+
+        {currentEvent.description && (
+          <p className="event-pop__notes">
+            {currentEvent.description}
+          </p>
         )}
 
-        {event.created_by_name && (
+        {currentEvent.created_by_name && (
           <p className="event-pop__author">
-            Added by {event.created_by_name}
+            Added by {currentEvent.created_by_name}
           </p>
         )}
 
@@ -135,6 +221,7 @@ export function EventPopover({
               >
                 Edit
               </button>
+
               <button
                 type="button"
                 className="event-pop__delete"
@@ -147,8 +234,9 @@ export function EventPopover({
           ) : (
             <>
               <span className="event-pop__confirm">
-                Delete this event?
+                Delete this task?
               </span>
+
               <button
                 type="button"
                 className="event-pop__cancel"
@@ -157,10 +245,11 @@ export function EventPopover({
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 className="event-pop__delete"
-                onClick={() => void doDelete()}
+                onClick={() => void deleteEvent()}
                 disabled={busy}
               >
                 {busy ? 'Deleting…' : 'Yes, delete'}

@@ -1,46 +1,46 @@
 .dash-calendar {
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  background: var(--surface);
 }
 
 .dash-calendar__head {
   display: flex;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border);
 }
 
 .dash-calendar__title {
   margin: 0;
+  color: var(--text);
   font-size: var(--text-subtitle);
   font-weight: var(--weight-semibold);
-  color: var(--text);
 }
 
 .dash-calendar__controls {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .dash-calendar__controls button {
+  display: grid;
   width: 28px;
   height: 28px;
-  border-radius: var(--radius);
+  place-items: center;
   border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text-secondary);
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
-  display: grid;
-  place-items: center;
 }
 
 .dash-calendar__controls button:hover {
@@ -48,11 +48,17 @@
   color: var(--text);
 }
 
+.dash-calendar__controls button:focus-visible,
+.dash-calendar__event:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .dash-calendar__month {
-  font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--text);
   min-width: 130px;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   text-align: center;
 }
 
@@ -65,12 +71,12 @@
 
 .dash-calendar__weekday {
   padding: var(--space-2);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
   text-align: center;
+  text-transform: uppercase;
 }
 
 .dash-calendar__blank {
@@ -79,76 +85,19 @@
 
 .dash-calendar__day {
   display: flex;
+  min-height: 60px;
   flex-direction: column;
   gap: 2px;
-  min-height: 60px;
+  overflow: hidden;
   padding: 6px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  overflow: hidden;
 }
 
 .dash-calendar__day.is-today {
-  background: var(--accent-subtle);
   border-color: var(--accent-border);
-}
-
-.dash-calendar__daynum {
-  font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.dash-calendar__event {
-  display: block;
-  padding: 2px 4px;
-  border-radius: 3px;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--accent);
   background: var(--accent-subtle);
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-
-.dash-calendar__event--danger {
-  color: var(--danger);
-  background: var(--danger-bg);
-}
-
-.dash-calendar__event--warning {
-  color: var(--warning);
-  background: var(--warning-bg);
-}
-
-.dash-calendar__more {
-  font-size: 10px;
-  color: var(--text-tertiary);
-  padding: 0 4px;
-}
-
-.dash-calendar__foot {
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
-}
-
-.dash-calendar__link {
-  font-size: var(--text-small);
-  font-weight: 500;
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.dash-calendar__link:hover {
-  text-decoration: underline;
-}
-
-/* ── Interactive calendar additions ───────────────────────────── */
 
 .dash-calendar__day.is-clickable {
   cursor: pointer;
@@ -165,38 +114,74 @@
 
 .dash-calendar__day.is-clickable:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--accent-border);
+  box-shadow: var(--focus-ring);
+}
+
+.dash-calendar__daynum {
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .dash-calendar__event {
   display: block;
   width: 100%;
+  overflow: hidden;
   padding: 2px 5px;
   border: 0;
   border-radius: 3px;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--accent);
   background: var(--accent-subtle);
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
   text-align: left;
   text-decoration: none;
-  overflow: hidden;
   text-overflow: ellipsis;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease);
 }
 
 .dash-calendar__event:hover {
   background: var(--accent-border);
 }
 
+.dash-calendar__event--completed {
+  background: var(--surface-3);
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+
+.dash-calendar__event--completed:hover {
+  background: var(--surface-3);
+  color: var(--text-secondary);
+}
+
+.dash-calendar__event--overdue {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.dash-calendar__event--overdue:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.dash-calendar__event-check {
+  margin-right: 3px;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
 .dash-calendar__more {
   display: block;
-  font-size: 10px;
-  color: var(--text-tertiary);
   padding: 0 4px;
+  color: var(--text-tertiary);
+  font-size: 10px;
 }
 
 .dash-calendar__error {
@@ -212,7 +197,29 @@
 .dash-calendar__empty {
   margin: 0;
   padding: var(--space-3) var(--space-5) var(--space-4);
-  font-size: var(--text-small);
   color: var(--text-tertiary);
+  font-size: var(--text-small);
   text-align: center;
+}
+
+@media (max-width: 640px) {
+  .dash-calendar__head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dash-calendar__controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .dash-calendar__grid {
+    overflow-x: auto;
+  }
+
+  .dash-calendar__weekday,
+  .dash-calendar__blank,
+  .dash-calendar__day {
+    min-width: 76px;
+  }
 }
