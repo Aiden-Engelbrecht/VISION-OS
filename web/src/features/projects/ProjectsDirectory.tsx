@@ -78,7 +78,7 @@ export default function ProjectsDirectory({
   );
 
   return (
-    <section className="pm-page">
+    <section className="pm-page pm-project-directory">
       <header className="pm-topbar">
         <div className="pm-topbar__main">
           <h1 className="pm-topbar__title">

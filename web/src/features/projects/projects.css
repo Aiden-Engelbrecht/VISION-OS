@@ -1875,3 +1875,69 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+/* ── Compact project directory ─────────────────────────────── */
+
+.pm-project-directory {
+  gap: var(--space-4);
+}
+
+.pm-project-directory .pm-directory-filters {
+  margin-bottom: 0;
+}
+
+.pm-project-directory .pm-project-list {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pm-project-directory .pm-project-row {
+  gap: 4px;
+  padding: 14px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.pm-project-directory .pm-project-row:last-child {
+  border-bottom: 0;
+}
+
+.pm-project-directory .pm-project-row:hover {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.pm-project-directory .pm-project-row {
+  gap: 4px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.pm-project-directory .pm-project-row:hover {
+  box-shadow: none;
+}
+
+.pm-project-directory .pm-project-row__name {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.pm-project-directory .pm-project-row__meta {
+  gap: 7px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.pm-project-directory .pm-project-row__description {
+  line-height: 1.35;
+}
+
+@media (max-width: 600px) {
+  .pm-project-directory .pm-project-row {
+    padding: 13px 14px;
+  }
+}
