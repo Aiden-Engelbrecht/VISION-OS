@@ -251,20 +251,20 @@ function CrmWorkspace({
 
         <div className="crm-topbar__actions">
           {canAudit ? (
-            <button
-              type="button"
-              className="crm-topbar__link"
-              onClick={
-                view === 'audit'
-                  ? showClients
-                  : showAudit
-              }
-            >
-              {view === 'audit'
-                ? 'Back to clients'
-                : 'Audit history'}
-            </button>
-          ) : null}
+  <Button
+    variant="secondary"
+    size="sm"
+    onClick={
+      view === 'audit'
+        ? showClients
+        : showAudit
+    }
+  >
+    {view === 'audit'
+      ? 'Back to clients'
+      : 'Audit history'}
+  </Button>
+) : null}
         </div>
       </header>
 
