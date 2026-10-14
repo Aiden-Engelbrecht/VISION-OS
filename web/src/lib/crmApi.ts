@@ -1,7 +1,9 @@
 import { z } from 'zod';
+
 import { supabase } from './supabase';
 
 const idSchema = z.number().int().positive();
+
 const countSchema = z.number().int().nonnegative();
 
 const timestampSchema = z.string().refine(
@@ -87,6 +89,55 @@ export const interactionsResultSchema = z.object({
   pagination: paginationSchema,
 });
 
+export const clientDocumentSchema = z.object({
+  client_document_id: idSchema,
+  business_id: idSchema,
+  customer_id: idSchema,
+  file_name: z.string().min(1),
+  file_type: z.enum([
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ]),
+  byte_size: z.number().int().positive(),
+  uploaded_by: idSchema.optional(),
+  created_at: timestampSchema,
+  completed_at: timestampSchema.nullable(),
+  uploaded_by_name: z.string().nullable().optional(),
+});
+
+const clientDocumentUploadSchema = z.object({
+  client_document_id: idSchema,
+  business_id: idSchema,
+  customer_id: idSchema,
+  file_name: z.string().min(1),
+  file_type: z.enum([
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ]),
+  byte_size: z.number().int().positive(),
+  storage_path: z.string().min(1),
+  upload_state: z.string(),
+  created_at: timestampSchema.optional(),
+  completed_at: timestampSchema.nullable().optional(),
+});
+
+export const clientDocumentsResultSchema = z.object({
+  customer_id: idSchema,
+  documents: z.array(clientDocumentSchema),
+});
+
+const clientDocumentResultSchema = z.object({
+  document: clientDocumentUploadSchema,
+});
+
+const clientDocumentUploadResultSchema = z.object({
+  uploaded: z.literal(true),
+});
+
+const clientDocumentDeleteResultSchema = z.object({
+  deleted: z.literal(true),
+});
+
 export const overviewSchema = z.object({
   business_id: idSchema,
   as_of: timestampSchema,
@@ -127,8 +178,14 @@ export const auditResultSchema = z.object({
 });
 
 export type Customer = z.infer<typeof customerSchema>;
+
 export type Interaction = z.infer<typeof interactionSchema>;
+
 export type Pagination = z.infer<typeof paginationSchema>;
+
+export type ClientDocument = z.infer<
+  typeof clientDocumentSchema
+>;
 
 export class CrmError extends Error {
   readonly status: number;
@@ -145,7 +202,7 @@ export class CrmError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
 };
@@ -229,8 +286,7 @@ export async function crmRequest<T>(
       signal: controller.signal,
 
       headers: {
-        Authorization:
-          `Bearer ${sessionData.session.access_token}`,
+        Authorization: `Bearer ${sessionData.session.access_token}`,
 
         ...(options.body === undefined
           ? {}
@@ -310,8 +366,246 @@ export async function crmRequest<T>(
     );
   } finally {
     window.clearTimeout(timeout);
+
     options.signal?.removeEventListener('abort', abort);
   }
+}
+
+const CLIENT_DOCUMENT_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const;
+
+function clientDocumentType(file: File) {
+  if (
+    CLIENT_DOCUMENT_TYPES.includes(
+      file.type as (typeof CLIENT_DOCUMENT_TYPES)[number],
+    )
+  ) {
+    return file.type as (typeof CLIENT_DOCUMENT_TYPES)[number];
+  }
+
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    return 'application/pdf';
+  }
+
+  if (file.name.toLowerCase().endsWith('.docx')) {
+    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  }
+
+  throw new CrmError(
+    400,
+    'Choose a PDF or DOCX document.',
+  );
+}
+
+async function crmAccessToken(): Promise<string> {
+  const { data, error } =
+    await supabase.auth.getSession();
+
+  if (error || !data.session) {
+    throw new CrmError(
+      401,
+      'Please sign in again.',
+    );
+  }
+
+  return data.session.access_token;
+}
+
+async function rawCrmDocumentRequest(
+  path: string,
+  file: File,
+): Promise<void> {
+  const accessToken = await crmAccessToken();
+
+  const response = await fetch(`/api/crm${path}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/octet-stream',
+    },
+    body: file,
+  });
+
+  const text = await response.text();
+
+  let payload: unknown = null;
+
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    // The status below still gives the user a useful error.
+  }
+
+  if (!response.ok) {
+    const parsed = z.object({
+      error: z.string().optional(),
+    }).safeParse(payload);
+
+    throw new CrmError(
+      response.status,
+      parsed.success && parsed.data.error
+        ? parsed.data.error
+        : 'Document upload failed. Please try again.',
+    );
+  }
+
+  const valid =
+    clientDocumentUploadResultSchema.safeParse(payload);
+
+  if (!valid.success) {
+    throw new CrmError(
+      502,
+      'The document upload response was invalid.',
+    );
+  }
+}
+
+export async function uploadClientDocument(
+  businessId: number,
+  customerId: number,
+  file: File,
+): Promise<ClientDocument> {
+  if (file.size < 1) {
+    throw new CrmError(
+      400,
+      'Choose a document that is not empty.',
+    );
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    throw new CrmError(
+      400,
+      'Document files must be 10 MB or smaller.',
+    );
+  }
+
+  const fileType = clientDocumentType(file);
+
+  const prepared = await crmRequest(
+    businessId,
+    `/customers/${customerId}/documents/prepare`,
+    clientDocumentResultSchema,
+    {
+      method: 'POST',
+      body: {
+        file_name: file.name,
+        file_type: fileType,
+        byte_size: file.size,
+      },
+    },
+  );
+
+  const documentId =
+    prepared.document.client_document_id;
+
+  try {
+    await rawCrmDocumentRequest(
+      `/customers/${customerId}/documents/${documentId}/content`,
+      file,
+    );
+
+    const completed = await crmRequest(
+      businessId,
+      `/customers/${customerId}/documents/${documentId}/complete`,
+      clientDocumentResultSchema,
+      {
+        method: 'POST',
+        body: {},
+      },
+    );
+
+    return {
+      client_document_id:
+        completed.document.client_document_id,
+      business_id: completed.document.business_id,
+      customer_id: completed.document.customer_id,
+      file_name: completed.document.file_name,
+      file_type: completed.document.file_type,
+      byte_size: completed.document.byte_size,
+      created_at:
+        completed.document.created_at ??
+        new Date().toISOString(),
+      completed_at:
+        completed.document.completed_at ??
+        new Date().toISOString(),
+    };
+  } catch (cause) {
+    try {
+      await crmRequest(
+        businessId,
+        `/customers/${customerId}/documents/${documentId}/cancel`,
+        z.object({
+          cancelled: z.literal(true),
+          cleanup_pending: z.boolean(),
+        }),
+        {
+          method: 'POST',
+          body: {},
+        },
+      );
+    } catch {
+      // The original upload error is more useful.
+    }
+
+    throw cause;
+  }
+}
+
+export async function downloadClientDocument(
+  customerId: number,
+  document: ClientDocument,
+): Promise<void> {
+  const accessToken = await crmAccessToken();
+
+  const response = await fetch(
+    `/api/crm/customers/${customerId}/documents/${document.client_document_id}/download`,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new CrmError(
+      response.status,
+      'Document download failed. Please try again.',
+    );
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+
+  const link = window.document.createElement('a');
+
+  link.href = url;
+  link.download = document.file_name;
+  link.style.display = 'none';
+
+  window.document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 0);
+}
+
+export async function deleteClientDocument(
+  businessId: number,
+  customerId: number,
+  document: ClientDocument,
+): Promise<void> {
+  await crmRequest(
+    businessId,
+    `/customers/${customerId}/documents/${document.client_document_id}`,
+    clientDocumentDeleteResultSchema,
+    {
+      method: 'DELETE',
+    },
+  );
 }
 
 export function crmPath(
