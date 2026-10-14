@@ -20,6 +20,7 @@ import {
   useCrmMutation,
   useCrmQuery,
 } from './useCrm';
+import ClientDocuments from './ClientDocuments';
 
 function CustomerStateButton({
   businessId,
@@ -91,7 +92,7 @@ function CustomerStateButton({
           className="secondary"
           onClick={onChanged}
         >
-          Reload customer
+          Reload client
         </button>
       )}
     </div>
@@ -158,7 +159,7 @@ export default function CustomerDetail({
               </h2>
 
               <p className="crm-detail-pane__meta">
-                Customer #{customer.customer_id}
+                Client #{customer.customer_id}
               </p>
             </div>
 
@@ -202,7 +203,7 @@ export default function CustomerDetail({
                     </h3>
 
                     <p className="crm-card__subtitle">
-                      Customer and contract information.
+                      Client and contract information.
                     </p>
                   </div>
                 </header>
@@ -288,12 +289,18 @@ export default function CustomerDetail({
                 </dl>
               </section>
 
-              <InteractionPanel
-                businessId={businessId}
-                customer={customer}
-                canManage={canManage}
-                onChanged={refresh}
-              />
+              <ClientDocuments
+  businessId={businessId}
+  customer={customer}
+  canManage={canManage}
+/>
+
+<InteractionPanel
+  businessId={businessId}
+  customer={customer}
+  canManage={canManage}
+  onChanged={refresh}
+/>
             </>
           )}
         </>

@@ -17,6 +17,7 @@ import { notificationsRouter } from './routes/notifications.routes.js';
 import { projectsRouter } from './routes/projects.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
+import { crmDocumentsRouter } from './routes/crmDocuments.routes.js';
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use(
 );
 app.use('/api/project-workspace', projectsRouter);
 app.use('/api/crm', crmRouter);
+app.use('/api/crm', crmDocumentsRouter);
 app.use('/api/finance', financeRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/nerve', nerveRouter);
