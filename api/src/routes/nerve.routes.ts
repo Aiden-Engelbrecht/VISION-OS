@@ -80,6 +80,107 @@ const contextSchema = z.object({
 
 type Context = z.infer<typeof contextSchema>;
 type Dataset = z.infer<typeof datasetSchema>;
+type RecommendationAction = {
+  label: string;
+  path: string;
+};
+
+function positiveId(value: unknown): number | null {
+  if (
+    (typeof value !== 'number' && typeof value !== 'string') ||
+    !/^\d+$/.test(String(value))
+  ) {
+    return null;
+  }
+
+  const id = Number(value);
+
+  return Number.isSafeInteger(id) && id > 0
+    ? id
+    : null;
+}
+
+function actionForSource(
+  source: Record<string, unknown>,
+): RecommendationAction | null {
+  const kind = String(source.kind ?? '');
+  const sourceId = String(source.source_id ?? '');
+
+  const match = new RegExp(
+    `^${kind}:(\\d+)$`,
+  ).exec(sourceId);
+
+  if (!match) {
+    return null;
+  }
+
+  const recordId = positiveId(match[1]);
+
+  if (recordId === null) {
+    return null;
+  }
+
+  if (kind === 'compliance') {
+    const frameworkId = positiveId(
+      source.framework_id,
+    );
+
+    if (frameworkId === null) {
+      return null;
+    }
+
+    return {
+      label: 'Review requirement',
+      path:
+        `/compliance/frameworks/${frameworkId}` +
+        `/requirements/${recordId}`,
+    };
+  }
+
+  if (kind === 'actions') {
+    return {
+      label: 'Open corrective action',
+      path: `/actions/${recordId}`,
+    };
+  }
+
+  if (kind === 'projects') {
+    return {
+      label: 'View project',
+      path: `/projects?project=${recordId}`,
+    };
+  }
+
+  if (kind === 'tasks') {
+    return {
+      label: 'View task',
+      path: `/projects?task=${recordId}`,
+    };
+  }
+
+  return null;
+}
+
+function actionForRecommendation(
+  sourceIds: string[],
+  sourceMap: Map<string, Record<string, unknown>>,
+): RecommendationAction | null {
+  for (const sourceId of sourceIds) {
+    const source = sourceMap.get(sourceId);
+
+    if (!source) {
+      continue;
+    }
+
+    const action = actionForSource(source);
+
+    if (action) {
+      return action;
+    }
+  }
+
+  return null;
+}
 
 const answerSchema = z.object({
   answer: z.string().min(1).max(6000),
@@ -402,6 +503,9 @@ History is conversational context, not current evidence.
 
 Cite source_ids from supplied current sources.
 Cite factual recommendations. Never invent source IDs.
+When recommending one specific compliance requirement, corrective action,
+project or task, cite that exact record source_id so VISION-OS can provide
+a verified review button. Do not cite a summary source for that purpose.
 Explain in plain English and answer the actual question.
 Distinguish facts, interpretation and suggested next actions.
 Do not invent causal links across modules.
@@ -869,8 +973,25 @@ async function generate(
         model,
 
         result: {
-          ...answer,
-          sources: ids.map((id) => sourceMap.get(id)),
+  ...answer,
+
+  recommendations: answer.recommendations.map(
+    (recommendation) => {
+      const action = actionForRecommendation(
+        recommendation.source_ids,
+        sourceMap,
+      );
+
+      return action
+        ? {
+            ...recommendation,
+            action,
+          }
+        : recommendation;
+    },
+  ),
+
+  sources: ids.map((id) => sourceMap.get(id)),
           as_of: context.as_of,
           generated_at: new Date().toISOString(),
 
