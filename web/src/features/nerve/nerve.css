@@ -26,13 +26,14 @@
 .nerve__tab {
   padding: var(--space-3);
   margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
-  color: var(--text-secondary);
-  border-bottom: 2px solid transparent;
-  transition:
-    color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease);
+  cursor: pointer;
 }
 
 .nerve__tab:hover {
@@ -51,6 +52,7 @@
 }
 
 /* ── Framework catalogue ─────────────────────────────────────── */
+
 .nerve-catalogue {
   display: flex;
   flex-direction: column;
@@ -65,16 +67,16 @@
 }
 
 .nerve-catalogue__title {
+  margin: 0 0 var(--space-1);
   font-size: var(--text-title);
   font-weight: var(--weight-semibold);
-  margin: 0 0 var(--space-1);
 }
 
 .nerve-catalogue__subtitle {
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-  margin: 0;
   max-width: 60ch;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .nerve-catalogue__search {
@@ -92,14 +94,14 @@
   padding: var(--space-3);
   border-radius: var(--radius);
   background: var(--surface-2);
-  font-size: var(--text-small);
   color: var(--text-secondary);
+  font-size: var(--text-small);
   line-height: 1.5;
 }
 
 .nerve-catalogue__source {
-  font-size: var(--text-small);
   color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .nerve-catalogue__source a {
@@ -112,20 +114,17 @@
   text-decoration: underline;
 }
 
-/* ── Framework card ──────────────────────────────────────────── */
+/* ── Framework cards ─────────────────────────────────────────── */
+
 .nerve-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5);
-  text-align: left;
-  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  transition:
-    border-color var(--duration-fast) var(--ease),
-    background-color var(--duration-fast) var(--ease),
-    box-shadow var(--duration-fast) var(--ease);
+  background: var(--surface);
+  text-align: left;
 }
 
 .nerve-card:hover {
@@ -145,22 +144,23 @@
 }
 
 .nerve-card__title {
+  margin: 0;
+  color: var(--text);
   font-size: var(--text-subtitle);
   font-weight: var(--weight-semibold);
-  margin: 0;
   line-height: 1.3;
 }
 
 .nerve-card__description {
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-  line-height: 1.5;
-  margin: 0;
   display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
-  overflow: hidden;
 }
 
 .nerve-card__metric {
@@ -172,15 +172,15 @@
 }
 
 .nerve-card__score {
+  color: var(--text);
   font-size: var(--text-title);
   font-weight: var(--weight-semibold);
-  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .nerve-card__count {
-  font-size: var(--text-small);
   color: var(--text-tertiary);
+  font-size: var(--text-small);
 }
 
 .nerve-card__footer {
@@ -188,13 +188,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  color: var(--text-tertiary);
   font-size: 10.5px;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  color: var(--text-tertiary);
 }
 
 /* ── Framework drawer ────────────────────────────────────────── */
+
 .framework-drawer {
   display: flex;
   flex-direction: column;
@@ -217,8 +218,8 @@
 }
 
 .framework-drawer__meta-value {
-  font-size: var(--text-body);
   color: var(--text);
+  font-size: var(--text-body);
 }
 
 .framework-drawer__section {
@@ -228,16 +229,16 @@
 }
 
 .framework-drawer__section p {
-  font-size: var(--text-body);
-  color: var(--text-secondary);
-  line-height: 1.6;
   margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .framework-drawer__applicability {
   padding: var(--space-3);
-  background: var(--surface-2);
   border-radius: var(--radius);
+  background: var(--surface-2);
   font-size: var(--text-small) !important;
 }
 
@@ -252,6 +253,7 @@
 }
 
 .framework-drawer__notice {
+  margin: 0;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--warning-border);
   border-radius: var(--radius);
@@ -259,7 +261,6 @@
   color: var(--warning);
   font-size: var(--text-small);
   line-height: 1.5;
-  margin: 0;
 }
 
 .framework-drawer__actions {
@@ -274,84 +275,36 @@
 }
 
 .framework-drawer__error {
+  margin: 0;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius);
   background: var(--danger-bg);
   color: var(--danger);
   font-size: var(--text-small);
-  margin: 0;
 }
 
-.framework-drawer__confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* ── Framework detail and roadmap ────────────────────────────── */
 
-  padding: var(--space-4);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius);
-  background: var(--warning-bg);
-}
-
-.framework-drawer__confirm--danger {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
-}
-
-.framework-drawer__confirm p {
-  margin: 0;
-  font-size: var(--text-small);
-  color: var(--text);
-  line-height: 1.5;
-}
-
-.framework-drawer__confirm-note {
-  color: var(--text-secondary) !important;
-}
-
-.framework-drawer__confirm ul {
-  margin: 0;
-  padding-left: var(--space-5);
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.framework-drawer__confirm ul li + li {
-  margin-top: var(--space-2);
-}
-
-.framework-drawer__confirm .framework-drawer__actions {
-  border-top: 1px solid rgb(0 0 0 / 0.08);
-  padding-top: var(--space-4);
-  margin-top: var(--space-2);
-}
-
-.framework-drawer__confirm--danger .framework-drawer__actions {
-  border-top-color: rgb(0 0 0 / 0.06);
-}
-
-/* ── Framework detail inside the drawer ─────────────────────── */
 .framework-detail {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
-.framework-detail__header {
+.framework-detail__header,
+.framework-detail__score {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 .framework-detail__score {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-1);
 }
 
 .framework-detail__score-value {
+  color: var(--text);
   font-size: 2.5rem;
   font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
@@ -360,29 +313,28 @@
 }
 
 .framework-detail__score-label {
-  font-size: var(--text-small);
   color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .framework-detail__bar {
   height: 6px;
+  overflow: hidden;
   border-radius: 9999px;
   background: var(--surface-3);
-  overflow: hidden;
 }
 
 .framework-detail__bar-fill {
   height: 100%;
-  background: var(--accent);
   border-radius: 9999px;
-  transition: width 400ms cubic-bezier(0.2, 0, 0, 1);
+  background: var(--accent);
 }
 
 .framework-detail__description {
-  font-size: var(--text-body);
-  color: var(--text-secondary);
-  line-height: 1.6;
   margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .framework-detail__roadmap-head {
@@ -396,9 +348,9 @@
 }
 
 .framework-detail__met summary {
-  cursor: pointer;
-  font-weight: var(--weight-medium);
   padding: var(--space-2) 0;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
 }
 
 .framework-detail__met ul {
@@ -407,7 +359,6 @@
   color: var(--text-secondary);
 }
 
-/* ── Kaizen roadmap ─────────────────────────────────────────── */
 .roadmap {
   display: flex;
   flex-direction: column;
@@ -426,17 +377,16 @@
 }
 
 .roadmap-step__index {
+  display: grid;
   width: 28px;
   height: 28px;
-  display: grid;
   place-items: center;
-  border-radius: 9999px;
   border: 1px solid var(--border-strong);
+  border-radius: 9999px;
   background: var(--surface);
+  color: var(--text-secondary);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .roadmap-step__body {
@@ -454,24 +404,25 @@
 }
 
 .roadmap-step__title {
+  margin: 0;
+  color: var(--text);
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
-  color: var(--text);
-  margin: 0;
   line-height: 1.4;
 }
 
 .roadmap-step__description {
-  font-size: var(--text-small);
-  color: var(--text-secondary);
-  line-height: 1.6;
   margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.6;
 }
 
-.roadmap-step__source {
-  font-size: var(--text-small);
-  color: var(--text-tertiary);
+.roadmap-step__source,
+.roadmap-step__score {
   margin: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-small);
 }
 
 .roadmap-step__link {
@@ -483,24 +434,15 @@
   text-decoration: underline;
 }
 
-.roadmap-step__status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.roadmap-step__score {
-  font-size: var(--text-small);
-  color: var(--text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
+.roadmap-step__status,
 .roadmap-step__action {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
 }
 
 /* ── Ask tab ─────────────────────────────────────────────────── */
+
 .nerve-ask {
   display: flex;
   flex-direction: column;
@@ -512,56 +454,758 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
-  font-size: var(--text-small);
   color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
-/* ── AI conversation (nv- classes) ───────────────────────────── */
-.nv {
+/* ── Ask workspace ───────────────────────────────────────────── */
+
+.nv-workspace {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: 650px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: grid-template-columns var(--duration-fast) var(--ease);
+}
+
+.nv-workspace.is-sidebar-collapsed {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.nv-sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-4);
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
 }
 
-.nv-stack {
+.nv-workspace.is-sidebar-collapsed .nv-sidebar {
+  align-items: center;
+  padding: var(--space-3) var(--space-2);
+}
+
+.nv-sidebar__top {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
-.nv-heading {
+.nv-sidebar__heading .nv-kicker {
+  margin: 0 0 3px;
+}
+
+.nv-sidebar__heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-semibold);
+}
+
+.nv-sidebar__tools {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nv-sidebar__toggle {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.nv-sidebar__toggle:hover {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--accent-active);
+}
+
+.nv-new-conversation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  flex: 1;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.nv-new-conversation:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.nv-new-conversation:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.nv-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.nv-create-form label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+}
+
+.nv-create-form input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+}
+
+.nv-create-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.nv-conversation-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--space-4);
+}
+
+.nv-conversation {
+  display: flex;
+  flex-direction: column;
   align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nv-conversation:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.nv-conversation.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+.nv-conversation strong {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nv-conversation > span {
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.nv-sidebar__empty {
+  margin: var(--space-3) 0 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* The collapse button stays visible. */
+
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__heading,
+.nv-workspace.is-sidebar-collapsed .nv-new-conversation,
+.nv-workspace.is-sidebar-collapsed .nv-create-form,
+.nv-workspace.is-sidebar-collapsed .nv-conversation-list,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__empty,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar > .nv-pagination,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar > .nv-error {
+  display: none;
+}
+
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__top,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.nv-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.nv-main__empty {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.nv-start-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  width: 100%;
+  min-height: 590px;
+}
+
+/* ── Centre chat panel ───────────────────────────────────────── */
+
+.nv-thread {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  width: 100%;
+  min-height: 648px;
+}
+
+.nv-thread__header {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
 }
 
-.nv-heading h2 {
+.nv-thread__header h2 {
   margin: 0;
+  color: var(--text);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-semibold);
 }
 
-.nv-card {
+.nv-kicker {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.nv-thread__actions,
+.nv-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nv-thread__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  min-height: 0;
+}
+
+.nv-chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-width: 0;
+}
+
+.nv-thread__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--surface-2) 35%, var(--surface));
+}
+
+.nv-thread__messages > .nv-empty-thread {
+  margin: auto;
+}
+
+.nv-empty-thread {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 630px);
+  text-align: center;
+}
+
+.nv-empty-thread__mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-3);
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--accent-subtle);
+  color: var(--accent-active);
+  font-size: 1.2rem;
+}
+
+.nv-empty-thread h2 {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+  font-size: 1.45rem;
+  font-weight: var(--weight-semibold);
+}
+
+.nv-empty-thread > p:not(.nv-kicker) {
+  max-width: 520px;
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+.nv-suggestions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.nv-suggestions button {
+  min-height: 74px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.nv-suggestions button:hover {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.nv-message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 640px);
+}
+
+.nv-message__question {
+  align-self: flex-end;
+  width: min(100%, 470px);
+  margin-left: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.nv-message__question span {
+  display: block;
+  margin-bottom: 4px;
+  color: color-mix(in srgb, var(--accent-fg) 76%, transparent);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.nv-message__question p {
+  margin: 0;
+  color: inherit;
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.nv-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.nv-answer-card {
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
-.nv-card h3 {
-  margin-top: 0;
+.nv-answer-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 
-.nv-note {
-  padding: var(--space-4);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius);
+.nv-answer-card__mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 9999px;
   background: var(--accent-subtle);
   color: var(--accent-active);
+  font-size: 0.85rem;
+}
+
+.nv-answer-card__title h3 {
+  margin: 2px 0 0;
+  color: var(--text);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-semibold);
+}
+
+.nv-answer-card__intro,
+.nv-answer-card__paragraph {
+  margin: var(--space-4) 0 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  line-height: 1.7;
+}
+
+.nv-findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-left: 1.3rem;
+  color: var(--text);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.nv-findings li::marker {
+  color: var(--accent-active);
+  font-weight: var(--weight-semibold);
+}
+
+.nv-action-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--accent-subtle);
+}
+
+.nv-action-card h3 {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.nv-action-card p:not(.nv-kicker) {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.nv-review-button {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.nv-more-actions {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.nv-more-actions ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-4);
+}
+
+.nv-more-actions li {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.nv-more-actions strong,
+.nv-more-actions span {
+  display: block;
+}
+
+.nv-more-actions strong {
+  color: var(--text);
+}
+
+.nv-limitations {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.nv-limitations summary {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.nv-limitations ul {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-4);
+}
+
+.nv-message__status,
+.nv-retry-card {
+  padding: var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+  color: var(--text);
+}
+
+.nv-message__status p,
+.nv-retry-card p {
+  margin: var(--space-2) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* ── Context panel ───────────────────────────────────────────── */
+
+.nv-context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.nv-context__chips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.nv-context__chips span {
+  padding: 0.4rem 0.55rem;
+  border-radius: 9999px;
+  background: var(--accent-subtle);
+  color: var(--accent-active);
+  font-size: 10px;
+  font-weight: var(--weight-medium);
+}
+
+.nv-context__sources ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nv-context__sources li,
+.nv-context__sources > p {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.nv-context__notice {
+  margin-top: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+}
+
+.nv-context__notice strong {
+  color: var(--warning);
+  font-size: 11px;
+}
+
+.nv-context__notice p {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+/* ── Composer ────────────────────────────────────────────────── */
+
+.nv-composer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.nv-composer__box {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.nv-composer__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.nv-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  max-height: 140px;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.nv-composer textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.nv-send-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.nv-send-button:disabled,
+.nv-briefing-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.nv-composer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.nv-composer__footer p {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.nv-briefing-button {
+  border: 0;
+  background: transparent;
+  color: var(--accent-active);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.nv-briefing-button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* ── Shared states and buttons ───────────────────────────────── */
+
+.nv-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-4) var(--space-5) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+}
+
+.nv-confirm p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .nv-error {
-  padding: var(--space-3) var(--space-4);
+  margin: var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius);
   background: var(--danger-bg);
@@ -569,30 +1213,16 @@
   font-size: var(--text-small);
 }
 
-.nv-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.nv-error p {
+  margin: 4px 0 0;
 }
 
-.nv-search {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-3);
-  align-items: end;
-}
-
-.nv-search label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.nv-search input {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  font: inherit;
+.nv-loading {
+  margin: auto;
+  padding: var(--space-4);
+  color: var(--text-tertiary);
+  font-size: var(--text-small);
+  text-align: center;
 }
 
 .nv-pagination {
@@ -600,212 +1230,144 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-small);
-}
-
-.nv-prose {
-  white-space: pre-wrap;
-  line-height: 1.7;
-}
-
-.nv-small {
-  font-size: var(--text-small);
-}
-
-.nv-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.nv-recommendations {
-  padding-left: var(--space-5);
-}
-
-.nv-recommendations li + li {
-  margin-top: var(--space-3);
-}
-
-.nv-source {
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
-}
-
-.nv-fields {
-  display: grid;
-  grid-template-columns: minmax(120px, 200px) 1fr;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.nv-fields dt {
-  color: var(--text-tertiary);
-  font-size: var(--text-small);
-  text-transform: capitalize;
-}
-
-.nv-fields dd {
-  margin: 0;
-  font-size: var(--text-small);
-  overflow-wrap: anywhere;
-}
-
-.nv-conversations {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.nv-conversation {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
   padding: var(--space-3) var(--space-4);
-  text-align: left;
-  border: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+.nv-sidebar > .nv-pagination {
+  padding: var(--space-3) 0 0;
+}
+
+.nv-retry-message {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.nv-icon-button,
+.nv-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
-  transition: border-color var(--duration-fast) var(--ease);
-}
-
-.nv-conversation:hover {
-  border-color: var(--accent);
-}
-
-.nv-conversation span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.nv-thread-title {
-  margin: var(--space-3) 0 0;
-}
-
-.nv-number {
-  font-size: 1.75rem;
-  font-weight: var(--weight-semibold);
-  line-height: 1;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.nv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-4);
-}
-
-.nv-signals {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.nv-signals li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.nv-signals li:last-child {
-  border-bottom: 0;
-}
-
-.nv-signals li > div {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.nv-badge {
-  display: inline-flex;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  background: var(--surface-3);
   color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
 }
 
-.nv-badge.high {
+.nv-icon-button {
+  width: 34px;
+  padding: 0;
+}
+
+.nv-text-button {
+  padding: 0 var(--space-3);
+}
+
+.nv-icon-button:hover:not(:disabled),
+.nv-text-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--accent-active);
+}
+
+.nv-icon-button:disabled,
+.nv-text-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.nv-danger-button {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
   background: var(--danger-bg);
   color: var(--danger);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
 }
 
-.nv-badge.medium {
-  background: var(--warning-bg);
-  color: var(--warning);
+.nv-danger-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
-.nv-badge.low {
-  background: var(--surface-3);
-  color: var(--text-secondary);
-}
-
-/* ── Legacy button shim for AI conversation ─────────────────── */
 .nerve .primary,
 .nerve .secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-4);
+  min-height: 34px;
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius);
   font-family: var(--font-sans);
-  font-size: var(--text-body);
+  font-size: var(--text-small);
   font-weight: var(--weight-medium);
-  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
 }
 
 .nerve .primary {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-fg);
-  border-color: var(--accent);
 }
 
 .nerve .primary:hover:not(:disabled) {
-  background: var(--accent-hover);
   border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .nerve .secondary {
+  border-color: var(--border-strong);
   background: var(--surface);
   color: var(--text);
-  border-color: var(--border-strong);
 }
 
 .nerve .secondary:hover:not(:disabled) {
-  background: var(--surface-2);
-  border-color: var(--text-tertiary);
+  border-color: var(--accent);
+  background: var(--accent-subtle);
 }
 
 .nerve .primary:disabled,
 .nerve .secondary:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 /* ── Responsive ──────────────────────────────────────────────── */
+
+@media (max-width: 1050px) {
+  .nv-thread__body,
+  .nv-start-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nv-context {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .nerve-catalogue__header {
     flex-direction: column;
@@ -817,7 +1379,6 @@
 
   .roadmap-step {
     grid-template-columns: 24px 1fr;
-    gap: var(--space-3);
   }
 
   .roadmap-step__index {
@@ -826,7 +1387,785 @@
     font-size: 11px;
   }
 
-  .nv-search {
+  .nv-workspace,
+  .nv-workspace.is-sidebar-collapsed {
     grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .nv-sidebar,
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar {
+    align-items: stretch;
+    padding: var(--space-3) var(--space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar__heading,
+  .nv-workspace.is-sidebar-collapsed .nv-new-conversation,
+  .nv-workspace.is-sidebar-collapsed .nv-create-form,
+  .nv-workspace.is-sidebar-collapsed .nv-conversation-list,
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar__empty,
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar > .nv-pagination,
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar > .nv-error {
+    display: none;
+  }
+
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar__top,
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nv-conversation-list {
+    max-height: 210px;
+  }
+
+  .nv-thread {
+    min-height: 560px;
+  }
+}
+
+@media (max-width: 600px) {
+  .nv-workspace {
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .nv-thread__header,
+  .nv-thread__messages,
+  .nv-composer {
+    padding-right: var(--space-4);
+    padding-left: var(--space-4);
+  }
+
+  .nv-thread__header,
+  .nv-confirm,
+  .nv-composer__footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .nv-suggestions {
+    grid-template-columns: 1fr;
+  }
+
+  .nv-message__question {
+    width: 100%;
+  }
+
+  .nv-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+/* ── Ask workspace: centring and collapse correction ─────────── */
+
+/*
+  The main workspace must always occupy a stable canvas.
+  This prevents the Ask content from shifting upward or left when
+  the conversations sidebar is collapsed.
+*/
+.nv-workspace {
+  min-height: 680px;
+}
+
+/*
+  The middle column owns its own full-height canvas. The sidebar is
+  deliberately not part of the conversation centring calculation.
+*/
+.nv-main,
+.nv-main__empty,
+.nv-thread,
+.nv-thread__body,
+.nv-chat {
+  min-width: 0;
+  min-height: 0;
+}
+
+.nv-main {
+  display: flex;
+  flex: 1 1 auto;
+}
+
+/* Empty Ask screen: true centre of available conversation space. */
+.nv-main__empty {
+  display: flex;
+  width: 100%;
+  min-height: 680px;
+  padding: 0;
+}
+
+.nv-start-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  width: 100%;
+  min-height: 680px;
+}
+
+/*
+  This is the important part: the welcome/prompt block sits in the
+  middle of the actual central conversation canvas.
+*/
+.nv-start-layout > .nv-empty-thread {
+  grid-column: 1;
+  align-self: center;
+  justify-self: center;
+  width: min(100% - 48px, 680px);
+  margin: 0;
+}
+
+/* Keep the context rail on the right, without affecting centring. */
+.nv-start-layout > .nv-context {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* Selected conversation layout gets the same stable full-height canvas. */
+.nv-thread {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 680px;
+}
+
+.nv-thread__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  flex: 1 1 auto;
+}
+
+.nv-chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-height: 0;
+}
+
+/*
+  A conversation with no messages is centred vertically.
+  Once messages exist, they naturally begin at the top and scroll.
+*/
+.nv-thread__messages {
+  min-height: 0;
+}
+
+.nv-thread__messages > .nv-empty-thread {
+  width: min(100% - 48px, 680px);
+  margin: auto;
+}
+
+/*
+  The sidebar toggle must remain visible in both states.
+  Its position is intentionally fixed within the sidebar header rather
+  than being hidden alongside the sidebar conversation content.
+*/
+.nv-sidebar {
+  position: relative;
+  min-width: 0;
+}
+
+.nv-sidebar__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px;
+}
+
+.nv-sidebar__toggle {
+  display: inline-grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  line-height: 1;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.nv-sidebar__toggle:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.nv-workspace.is-sidebar-collapsed {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+  justify-content: center;
+  padding: 8px 6px;
+}
+
+/* Do not hide the tools container: it contains the restore button. */
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__heading,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__new,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__create,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__conversations,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__empty,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__pagination,
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__error {
+  display: none;
+}
+
+/*
+  Keep the context panel on normal laptop widths. Previously it
+  disappeared too early, making the centre area visually unbalanced.
+*/
+@media (max-width: 840px) {
+  .nv-start-layout,
+  .nv-thread__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nv-start-layout > .nv-context,
+  .nv-thread__body > .nv-context {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .nv-workspace,
+  .nv-workspace.is-sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nv-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar {
+    display: block;
+  }
+
+  .nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+    justify-content: flex-start;
+  }
+
+  .nv-main__empty,
+  .nv-start-layout,
+  .nv-thread {
+    min-height: 600px;
+  }
+
+  .nv-start-layout > .nv-empty-thread,
+  .nv-thread__messages > .nv-empty-thread {
+    width: min(100% - 32px, 680px);
+  }
+}
+/* ── Ask conversation: shared centred column ─────────────────── */
+
+/*
+  One centred column controls every message.
+  This stops the briefing bubble and NERVE answer from using different
+  left edges / widths.
+*/
+.nv-thread__messages {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 24px 32px 32px;
+}
+
+/* The NERVE response always uses the same centred reading column. */
+.nv-thread__messages > .nv-answer-card,
+.nv-thread__messages > .nv-message--assistant,
+.nv-thread__messages > .nv-assistant-message,
+.nv-thread__messages > article {
+  width: min(100%, 780px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/*
+  The business briefing / user's question remains a little narrower,
+  but its right edge lines up with the NERVE answer rather than floating
+  around in a different position.
+*/
+.nv-thread__messages > .nv-message--user,
+.nv-thread__messages > .nv-user-message,
+.nv-thread__messages > .nv-prompt-card,
+.nv-thread__messages > .nv-briefing-prompt {
+  width: min(100%, 620px);
+  margin-top: 0;
+  margin-right: max(0px, calc((100% - 780px) / 2));
+  margin-bottom: 16px;
+  margin-left: auto;
+}
+
+/*
+  If the green briefing uses a nested message class, this ensures the
+  visual bubble itself follows the same right-aligned conversation edge.
+*/
+.nv-message--user,
+.nv-user-message,
+.nv-prompt-card,
+.nv-briefing-prompt {
+  box-sizing: border-box;
+}
+
+/* The formal NERVE response should not stretch across the page. */
+.nv-answer-card {
+  box-sizing: border-box;
+  max-width: 780px;
+}
+
+/* Keep all response sections inside the same clean reading width. */
+.nv-answer-card__body,
+.nv-answer-card__content,
+.nv-answer-card .nv-prose,
+.nv-answer-card .nv-action-card,
+.nv-answer-card .nv-more-actions {
+  max-width: 100%;
+}
+
+/*
+  On smaller screens, remove the calculated right margin so nothing can
+  overflow or look off-centre.
+*/
+@media (max-width: 860px) {
+  .nv-thread__messages {
+    padding: 20px 20px 28px;
+  }
+
+  .nv-thread__messages > .nv-message--user,
+  .nv-thread__messages > .nv-user-message,
+  .nv-thread__messages > .nv-prompt-card,
+  .nv-thread__messages > .nv-briefing-prompt {
+    width: min(100%, 620px);
+    margin-right: auto;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .nv-thread__messages {
+    padding: 16px;
+  }
+
+  .nv-thread__messages > .nv-answer-card,
+  .nv-thread__messages > .nv-message--assistant,
+  .nv-thread__messages > .nv-assistant-message,
+  .nv-thread__messages > article,
+  .nv-thread__messages > .nv-message--user,
+  .nv-thread__messages > .nv-user-message,
+  .nv-thread__messages > .nv-prompt-card,
+  .nv-thread__messages > .nv-briefing-prompt {
+    width: 100%;
+  }
+}
+/* Chat messages remain above the composer and scroll to the newest item. */
+.nv-thread__messages {
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+.nv-thread__messages::before {
+  content: "";
+  flex: 1 1 auto;
+}
+
+/* Keep the empty welcome screen genuinely centred. */
+.nv-thread__messages > .nv-empty-thread {
+  margin: auto;
+}
+/* ── Cleaner Ask sidebar ─────────────────────────────────────── */
+
+.nv-sidebar__heading {
+  padding: 20px 20px 12px;
+}
+
+.nv-sidebar__tools {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 8px 20px 16px;
+}
+
+.nv-sidebar__toggle {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 8px;
+}
+
+/* Smaller, calmer primary action — it will no longer wrap. */
+.nv-sidebar__new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Give every conversation the same neat alignment. */
+.nv-sidebar__conversations {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 20px 20px;
+}
+
+.nv-sidebar__conversation,
+.nv-sidebar .nv-conversation {
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  box-shadow: none;
+}
+
+.nv-sidebar__conversation:hover,
+.nv-sidebar .nv-conversation:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* The selected conversation is visible, but not a heavy green block. */
+.nv-sidebar__conversation.is-active,
+.nv-sidebar .nv-conversation.is-active {
+  border-color: #b6c29b;
+  background: #eef3df;
+}
+
+.nv-sidebar__conversation strong,
+.nv-sidebar .nv-conversation strong {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nv-sidebar__conversation .muted,
+.nv-sidebar .nv-conversation .muted {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Keep only the collapse button visible in collapsed mode. */
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+  display: flex;
+  justify-content: center;
+  padding: 8px 6px;
+}
+/* ── Compact conversation list refinement ────────────────────── */
+
+.nv-sidebar__heading {
+  padding: 16px 20px 6px;
+}
+
+.nv-sidebar__tools {
+  padding: 6px 20px 14px;
+}
+
+/* Less empty space between the New chat area and the conversations. */
+.nv-sidebar__conversations {
+  gap: 2px;
+  padding: 0 20px 16px;
+}
+
+/* Each conversation becomes a compact list row, not a large card. */
+.nv-sidebar__conversation,
+.nv-sidebar .nv-conversation {
+  min-height: 0;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+/* Keep normal conversations light and compact. */
+.nv-sidebar__conversation:hover,
+.nv-sidebar .nv-conversation:hover {
+  background: rgb(255 255 255 / 0.38);
+  border-color: transparent;
+}
+
+/* Selected conversation: subtle, not a large outlined box. */
+.nv-sidebar__conversation.is-active,
+.nv-sidebar .nv-conversation.is-active {
+  border-color: #c6d1ad;
+  background: #eef3df;
+}
+
+/* Smaller title and date hierarchy. */
+.nv-sidebar__conversation strong,
+.nv-sidebar .nv-conversation strong {
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.nv-sidebar__conversation .muted,
+.nv-sidebar .nv-conversation .muted {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+/* The selected item gets only a little more breathing room. */
+.nv-sidebar__conversation.is-active,
+.nv-sidebar .nv-conversation.is-active {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+/* ── Place the sidebar collapse control correctly ─────────────── */
+
+.nv-sidebar {
+  position: relative;
+}
+
+/*
+  New chat gets its own clean row.
+  The collapse control is removed from that row visually.
+*/
+.nv-sidebar__tools {
+  display: block;
+  padding: 8px 20px 14px;
+}
+
+.nv-sidebar__new {
+  width: 100%;
+  min-height: 38px;
+}
+
+/* Collapse control belongs beside the sidebar heading. */
+.nv-sidebar__toggle {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  z-index: 5;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: 7px;
+  background: transparent;
+}
+
+/* A small hover state makes it discoverable without being loud. */
+.nv-sidebar__toggle:hover {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+/*
+  Once collapsed, the control returns to the middle of the narrow
+  sidebar so it is always easy to find and reopen.
+*/
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+  display: flex;
+  justify-content: center;
+  padding: 10px 6px;
+}
+
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__toggle {
+  position: static;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+/* ── Anchor the New chat area to the sidebar ─────────────────── */
+
+.nv-sidebar__tools {
+  display: block;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Full available sidebar width, but still compact in height. */
+.nv-sidebar__new {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+/* Bring the conversation list directly underneath the action area. */
+.nv-sidebar__conversations {
+  padding-top: 10px;
+}
+
+/* Give the list a quiet label so it feels intentionally grouped. */
+.nv-sidebar__conversations::before {
+  content: "RECENT CHATS";
+  display: block;
+  padding: 0 12px 5px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+}
+
+/* Keep the collapsed sidebar clean. */
+.nv-workspace.is-sidebar-collapsed .nv-sidebar__tools {
+  display: flex;
+  justify-content: center;
+  padding: 10px 6px;
+  border-bottom: 0;
+}
+/* Actual New chat button inside its sidebar wrapper. */
+.nv-sidebar__tools .nv-sidebar__create {
+  width: 190px !important;
+  min-width: 190px;
+}
+
+/* Basic, left-aligned NERVE settings */
+.nv-settings {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nv-settings__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.nv-settings__toolbar .secondary {
+  min-width: 92px;
+}
+
+.nv-settings__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 18px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 24px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nv-settings__card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.nv-settings__icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--nv-accent-soft);
+  color: var(--nv-accent);
+  font-size: 16px;
+}
+
+.nv-settings__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nv-settings__title-row h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.nv-settings__card p {
+  margin: 6px 0 0;
+  color: var(--nv-text-muted);
+  line-height: 1.5;
+}
+
+.nv-settings__card > .primary {
+  margin-left: 52px;
+}
+
+.nv-settings__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nv-settings__status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.nv-settings__status--enabled {
+  background: #edf3e5;
+  color: #66764d;
+}
+
+.nv-settings__status--enabled span {
+  background: #718157;
+}
+
+.nv-settings__status--disabled {
+  background: #f8e9e7;
+  color: #9d514a;
+}
+
+.nv-settings__status--disabled span {
+  background: #b85b52;
+}
+
+@media (max-width: 700px) {
+  .nv-settings__toolbar {
+    justify-content: flex-start;
+  }
+
+  .nv-settings__card {
+    padding: 18px 0;
+  }
+
+  .nv-settings__card-main {
+    gap: 12px;
+  }
+
+  .nv-settings__card > .primary {
+    width: 100%;
+    margin-left: 0;
   }
 }

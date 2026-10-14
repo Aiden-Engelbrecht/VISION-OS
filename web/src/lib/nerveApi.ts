@@ -49,12 +49,20 @@ export const nerveAnswerSchema = z.object({
   source_ids: z.array(z.string()),
 
   recommendations: z.array(
-    z.object({
-      title: z.string(),
-      reason: z.string(),
-      source_ids: z.array(z.string()),
-    }),
-  ),
+  z.object({
+    title: z.string(),
+    reason: z.string(),
+    source_ids: z.array(z.string()),
+
+    action: z.object({
+      label: z.string(),
+
+      path: z.string().regex(
+        /^\/(?:compliance\/frameworks\/\d+\/requirements\/\d+|actions\/\d+|projects\?(?:project|task)=\d+)$/,
+      ),
+    }).optional(),
+  }),
+),
 
   limitations: z.array(z.string()),
   sources: z.array(sourceSchema),

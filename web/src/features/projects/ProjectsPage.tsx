@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import {
+  useEffect,
+  useState,
+} from 'react';
+
+import { useSearchParams } from 'react-router-dom';
 
 import { ProjectEditor } from './ProjectEditors';
 import ProjectAudit from './ProjectAudit';
@@ -18,11 +23,25 @@ type ProjectsPageProps = {
   permissions: string[];
 };
 
+function searchId(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) {
+    return null;
+  }
+
+  const id = Number(value);
+
+  return Number.isSafeInteger(id) && id > 0
+    ? id
+    : null;
+}
+
 export default function ProjectsPage({
   businessId,
   currentUserId,
   permissions,
 }: ProjectsPageProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [screen, setScreen] =
     useState<ProjectsScreen>('directory');
 
@@ -40,6 +59,30 @@ export default function ProjectsPage({
   const canView = permissions.includes('projects.read');
   const canManage = permissions.includes('projects.manage');
 
+  useEffect(() => {
+    const linkedTaskId = searchId(searchParams.get('task'));
+    const linkedProjectId = searchId(
+      searchParams.get('project'),
+    );
+
+    if (linkedTaskId !== null) {
+      setScreen('directory');
+      setProjectId(null);
+      setTaskId(linkedTaskId);
+      return;
+    }
+
+    if (linkedProjectId !== null) {
+      setScreen('directory');
+      setTaskId(null);
+      setProjectId(linkedProjectId);
+    }
+  }, [searchParams]);
+
+  function clearRecordLink(): void {
+    setSearchParams({});
+  }
+
   function refresh(): void {
     setRevision((currentRevision) => currentRevision + 1);
   }
@@ -48,18 +91,32 @@ export default function ProjectsPage({
     setScreen('directory');
     setProjectId(null);
     setTaskId(null);
+    clearRecordLink();
   }
 
   function openProject(nextProjectId: number): void {
     setProjectId(nextProjectId);
     setTaskId(null);
     setScreen('directory');
+
+    setSearchParams({
+      project: String(nextProjectId),
+    });
   }
 
   function openMyTasks(): void {
     setProjectId(null);
     setTaskId(null);
     setScreen('my_tasks');
+    clearRecordLink();
+  }
+
+  function openTask(nextTaskId: number): void {
+    setTaskId(nextTaskId);
+
+    setSearchParams({
+      task: String(nextTaskId),
+    });
   }
 
   function openAudit(): void {
@@ -94,6 +151,7 @@ export default function ProjectsPage({
 
   function closeTaskDrawer(): void {
     setTaskId(null);
+    clearRecordLink();
   }
 
   if (!canView) {
@@ -141,9 +199,10 @@ export default function ProjectsPage({
           ) : (
             <div className="pm-empty-state">
               <h2>Audit history unavailable</h2>
+
               <p>
-                Your account does not have permission to view the
-                project audit history.
+                Your account does not have permission to view project
+                audit history.
               </p>
             </div>
           )}
@@ -176,7 +235,7 @@ export default function ProjectsPage({
             permissions={permissions}
             currentUserId={currentUserId}
             assignedUserId={currentUserId}
-            onOpen={setTaskId}
+            onOpen={openTask}
             onChanged={refresh}
           />
         </div>
@@ -187,7 +246,7 @@ export default function ProjectsPage({
           permissions={permissions}
           currentUserId={currentUserId}
           onBack={openDirectory}
-          onOpenTask={setTaskId}
+          onOpenTask={openTask}
           onOpenAudit={openAudit}
           onChanged={refresh}
         />

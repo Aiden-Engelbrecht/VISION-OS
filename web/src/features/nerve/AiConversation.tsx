@@ -1,8 +1,10 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import {
   NerveApiError,
@@ -10,10 +12,10 @@ import {
   nerveCreatedSchema,
   nerveDate,
   nerveDeletedSchema,
+  nerveLabels,
   nerveMessagesSchema,
   nerveRequest,
   nerveSentSchema,
-  nerveText,
 } from '../../lib/nerveApi';
 
 import type {
@@ -22,6 +24,11 @@ import type {
 } from '../../lib/nerveApi';
 
 import { useNerveQuery } from './useNerveQuery';
+
+type SelectedConversation = {
+  id: string;
+  title: string;
+};
 
 function Failure({
   error,
@@ -32,26 +39,28 @@ function Failure({
 
   return (
     <div className="nv-error" role="alert">
+      <strong>Something went wrong</strong>
       <p>{error.message}</p>
 
       {error instanceof NerveApiError &&
         error.status === 401 && (
-          <p>Sign out, then sign in again.</p>
+          <p>Please sign out, then sign in again.</p>
         )}
 
       {error instanceof NerveApiError &&
         error.status === 403 && (
-          <p>
-            Access may have changed. Return to the workspace
-            or start a new conversation if your permissions allow it.
-          </p>
+          <p>Your access may have changed. Return to the workspace and try again.</p>
         )}
     </div>
   );
 }
 
 function Loading() {
-  return <p role="status">Loading…</p>;
+  return (
+    <div className="nv-loading" role="status">
+      Loading conversation…
+    </div>
+  );
 }
 
 function Pager({
@@ -67,12 +76,12 @@ function Pager({
   disabled?: boolean;
   onChange: (offset: number) => void;
 }) {
+  if (total <= limit) return null;
+
   return (
     <div className="nv-pagination">
-      <span className="muted">
-        {total === 0
-          ? 'No records'
-          : `${offset + 1}–${Math.min(offset + limit, total)} of ${total}`}
+      <span>
+        {offset + 1}–{Math.min(offset + limit, total)} of {total}
       </span>
 
       <div className="nv-buttons">
@@ -98,21 +107,53 @@ function Pager({
   );
 }
 
-function Fields({
-  record,
-}: {
-  record: Record<string, unknown>;
-}) {
-  return (
-    <dl className="nv-fields">
-      {Object.entries(record).map(([key, value]) => (
-        <div key={key}>
-          <dt>{key.replaceAll('_', ' ')}</dt>
-          <dd>{nerveText(value)}</dd>
-        </div>
-      ))}
-    </dl>
+function friendlySourceLabel(sourceId: unknown) {
+  const parts = String(sourceId ?? '').split(':');
+  const kind = parts[parts.length - 1];
+
+  if (
+    kind &&
+    Object.prototype.hasOwnProperty.call(nerveLabels, kind)
+  ) {
+    return nerveLabels[kind as keyof typeof nerveLabels];
+  }
+
+  return 'Business record';
+}
+
+function sourceLabels(result?: NerveAnswer | null) {
+  if (!result) return [];
+
+  return result.sources
+    .map((source) => friendlySourceLabel(source.source_id))
+    .filter(
+      (label, index, all) =>
+        label !== 'Business record' &&
+        all.indexOf(label) === index,
+    );
+}
+
+function formatAnswer(text: string) {
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const bulletPattern = /^(?:[•*-]|\d+[.)])\s+/;
+
+  const bulletPoints = lines
+    .filter((line) => bulletPattern.test(line))
+    .map((line) => line.replace(bulletPattern, ''));
+
+  const normalLines = lines.filter(
+    (line) => !bulletPattern.test(line),
   );
+
+  return {
+    introduction: normalLines[0] ?? '',
+    closing: normalLines.slice(1),
+    bulletPoints,
+  };
 }
 
 function Answer({
@@ -120,74 +161,198 @@ function Answer({
 }: {
   result: NerveAnswer;
 }) {
+  const navigate = useNavigate();
+  const formatted = formatAnswer(result.answer);
+
+  const featuredRecommendation =
+    result.recommendations[0] ?? null;
+
   return (
     <div className="nv-answer">
-      <p className="nv-prose">{result.answer}</p>
+      <section className="nv-answer-card">
+        <div className="nv-answer-card__title">
+          <span className="nv-answer-card__mark">✦</span>
 
-      {result.recommendations.length > 0 && (
-        <div>
-          <h4>Suggested next steps</h4>
+          <div>
+            <p className="nv-kicker">THE NERVE</p>
+            <h3>Business summary</h3>
+          </div>
+        </div>
 
-          <ol className="nv-recommendations">
-            {result.recommendations.map((item, index) => (
-              <li key={`${index}:${item.title}`}>
-                <strong>{item.title}</strong>
-                <p>{item.reason}</p>
+        {formatted.introduction && (
+          <p className="nv-answer-card__intro">
+            {formatted.introduction}
+          </p>
+        )}
 
-                {item.source_ids.length > 0 && (
-                  <small className="muted">
-                    Sources: {item.source_ids.join(', ')}
-                  </small>
-                )}
-              </li>
+        {formatted.bulletPoints.length > 0 && (
+          <ol className="nv-findings">
+            {formatted.bulletPoints.map((point, index) => (
+              <li key={`${point}-${index}`}>{point}</li>
             ))}
           </ol>
-        </div>
+        )}
+
+        {formatted.closing.map((paragraph, index) => (
+          <p
+            className="nv-answer-card__paragraph"
+            key={index}
+          >
+            {paragraph}
+          </p>
+        ))}
+      </section>
+
+      {featuredRecommendation && (
+        <section className="nv-action-card">
+          <div>
+            <p className="nv-kicker">Suggested action</p>
+
+            <h3>{featuredRecommendation.title}</h3>
+
+            <p>{featuredRecommendation.reason}</p>
+          </div>
+
+          {featuredRecommendation.action ? (
+            <button
+              type="button"
+              className="nv-review-button"
+              onClick={() =>
+                navigate(featuredRecommendation.action!.path)
+              }
+            >
+              {featuredRecommendation.action.label}
+            </button>
+          ) : null}
+        </section>
+      )}
+
+      {result.recommendations.length > 1 && (
+        <section className="nv-more-actions">
+          <p className="nv-kicker">
+            More recommended actions
+          </p>
+
+          <ol>
+            {result.recommendations.slice(1).map(
+              (item, index) => (
+                <li key={`${item.title}-${index}`}>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <span>{item.reason}</span>
+                  </div>
+
+                  {item.action ? (
+                    <button
+                      type="button"
+                      className="nv-review-button"
+                      onClick={() => navigate(item.action!.path)}
+                    >
+                      {item.action.label}
+                    </button>
+                  ) : null}
+                </li>
+              ),
+            )}
+          </ol>
+        </section>
       )}
 
       {result.limitations.length > 0 && (
-        <div className="nv-note">
-          <strong>Coverage and limitations</strong>
+        <details className="nv-limitations">
+          <summary>Coverage and limitations</summary>
+
           <ul>
             {result.limitations.map((item, index) => (
               <li key={index}>{item}</li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
+    </div>
+  );
+}
 
-      <p className="muted nv-small">
-        Context as of {nerveDate(result.as_of)}.
-        {' '}Answer generated {nerveDate(result.generated_at)}.
-        {' '}Check the cited records before acting.
+function ContextPanel({
+  result,
+}: {
+  result?: NerveAnswer | null;
+}) {
+  const sources = sourceLabels(result);
+
+  return (
+    <aside className="nv-context">
+      <div>
+        <p className="nv-kicker">Using context</p>
+
+        <div className="nv-context__chips">
+          <span>Compliance</span>
+          <span>Tasks</span>
+          <span>Finance</span>
+          <span>THE NERVE</span>
+        </div>
+      </div>
+
+      <div className="nv-context__sources">
+        <p className="nv-kicker">Sources</p>
+
+        {sources.length > 0 ? (
+          <ul>
+            {sources.map((source) => (
+              <li key={source}>✓ {source}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>Relevant business records will appear here.</p>
+        )}
+      </div>
+
+      <div className="nv-context__notice">
+        <strong>Approval required</strong>
+        <p>
+          THE NERVE provides recommendations. It will not make changes
+          without your confirmation.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+function EmptyThread({
+  onSuggestion,
+}: {
+  onSuggestion: (question: string) => void;
+}) {
+  const suggestions = [
+    'What needs my attention in this business?',
+    'Which compliance work is most urgent?',
+    'Give me a short business briefing.',
+  ];
+
+  return (
+    <div className="nv-empty-thread">
+      <span className="nv-empty-thread__mark">✦</span>
+
+      <p className="nv-kicker">THE NERVE assistant</p>
+
+      <h2>Ask about your business</h2>
+
+      <p>
+        Understand priorities, risks and work that needs attention
+        using your authorised business records.
       </p>
 
-      <details>
-        <summary>
-          Supporting sources ({result.sources.length})
-        </summary>
-
-        {result.sources.length === 0 && (
-          <p>No record sources were attached to this answer.</p>
-        )}
-
-        {result.sources.map((source, index) => (
-          <details
-            className="nv-source"
-            key={`${String(source.source_id)}:${index}`}
+      <div className="nv-suggestions">
+        {suggestions.map((suggestion) => (
+          <button
+            type="button"
+            key={suggestion}
+            onClick={() => onSuggestion(suggestion)}
           >
-            <summary>
-              {String(source.source_id ?? `Source ${index + 1}`)}
-            </summary>
-            <Fields record={source} />
-          </details>
+            {suggestion}
+          </button>
         ))}
-      </details>
-
-      <details>
-        <summary>Data coverage</summary>
-        <Fields record={result.coverage} />
-      </details>
+      </div>
     </div>
   );
 }
@@ -197,74 +362,81 @@ function ChatThread({
   title,
   enabled,
   canBrief,
-  onBack,
+  initialMessage = '',
   onDeleted,
 }: {
   id: string;
   title: string;
   enabled: boolean;
   canBrief: boolean;
-  onBack: () => void;
+  initialMessage?: string;
   onDeleted: () => void;
 }) {
   const [offset, setOffset] = useState(0);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-
   const [retryInput, setRetryInput] =
     useState<NerveChatInput | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [now, setNow] = useState(Date.now());
 
   const [latest, setLatest] = useState<{
     requestId: string;
     result: NerveAnswer;
   } | null>(null);
 
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [now, setNow] = useState(0);
   const locked = useRef(false);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
 
   const history = useNerveQuery(
     `/conversations/${id}/messages?offset=${offset}`,
     nerveMessagesSchema,
   );
+  useEffect(() => {
+  const messageArea = messagesRef.current;
+
+  if (!messageArea) return;
+
+  const frame = window.requestAnimationFrame(() => {
+    messageArea.scrollTo({
+      top: messageArea.scrollHeight,
+      behavior: 'smooth',
+    });
+  });
+
+  return () => window.cancelAnimationFrame(frame);
+}, [
+  busy,
+  latest?.requestId,
+  history.data?.messages.length,
+]);
 
   useEffect(() => {
-    const updateNow = () => {
+    const timer = window.setInterval(() => {
       setNow(Date.now());
-    };
-
-    updateNow();
-
-    const timer = window.setInterval(updateNow, 1000);
+    }, 1000);
 
     return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
-    if (!busy) return;
+    if (!initialMessage) return;
 
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
+    window.setTimeout(() => {
+      document.getElementById('nerve-question')?.focus();
+    }, 0);
+  }, [initialMessage]);
 
-    window.addEventListener('beforeunload', warn);
-
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-    };
-  }, [busy]);
-
-  const retryAt = error instanceof NerveApiError
-    ? error.retryAt
-    : null;
+  const retryAt =
+    error instanceof NerveApiError ? error.retryAt : null;
 
   const waitSeconds = retryAt
     ? Math.max(0, Math.ceil((retryAt - now) / 1000))
     : 0;
 
-  const accessBlocked = history.error instanceof NerveApiError &&
+  const accessBlocked =
+    history.error instanceof NerveApiError &&
     [401, 403, 404].includes(history.error.status);
 
   const unavailable =
@@ -273,6 +445,20 @@ function ChatThread({
     waitSeconds > 0 ||
     accessBlocked ||
     history.data === null;
+
+  const contextResult = useMemo(() => {
+    if (latest) return latest.result;
+
+    const completed = [...(history.data?.messages ?? [])]
+      .reverse()
+      .find(
+        (item) =>
+          item.state === 'completed' &&
+          item.result,
+      );
+
+    return completed?.result ?? null;
+  }, [history.data?.messages, latest]);
 
   async function send(input: NerveChatInput) {
     if (locked.current || unavailable) return;
@@ -297,8 +483,8 @@ function ChatThread({
         result: saved.result,
       });
 
-      setRetryInput(null);
       setMessage('');
+      setRetryInput(null);
       history.reload();
     } catch (cause) {
       setError(
@@ -331,7 +517,7 @@ function ChatThread({
       setError(
         cause instanceof Error
           ? cause
-          : new Error('Could not delete the conversation.'),
+          : new Error('Could not delete this conversation.'),
       );
     } finally {
       locked.current = false;
@@ -339,294 +525,285 @@ function ChatThread({
     }
   }
 
-  const latestInHistory = latest &&
+  const latestInHistory =
+    latest &&
     history.data?.messages.some(
       (item) =>
         item.request_id === latest.requestId &&
         item.state === 'completed',
     );
 
-  return (
-    <div className="nv-stack">
-      <div className="nv-heading">
-        <div>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={onBack}
-          >
-            Back to conversations
-          </button>
+  function fillQuestion(question: string) {
+    setMessage(question);
 
-          <h2 className="nv-thread-title">{title}</h2>
+    window.setTimeout(() => {
+      document.getElementById('nerve-question')?.focus();
+    }, 0);
+  }
+
+  return (
+    <section className="nv-thread">
+      <header className="nv-thread__header">
+        <div>
+          <p className="nv-kicker">Conversation</p>
+          <h2>{title}</h2>
         </div>
 
-        <div className="nv-buttons">
+        <div className="nv-thread__actions">
           <button
             type="button"
-            className="secondary"
+            className="nv-icon-button"
+            title="Refresh saved history"
+            aria-label="Refresh saved history"
             disabled={busy || history.loading}
             onClick={history.reload}
           >
-            Check saved history
+            ↻
           </button>
 
           <button
             type="button"
-            className="secondary"
+            className="nv-text-button"
             disabled={busy}
             onClick={() => setConfirmDelete(true)}
           >
-            Delete conversation
+            Delete
           </button>
         </div>
-      </div>
+      </header>
 
       {confirmDelete && (
-        <section className="nv-note">
-          <h3>Delete this conversation?</h3>
-          <p>
-            Its saved exchanges will also be deleted.
-            This does not reset usage limits.
-          </p>
+        <section className="nv-confirm">
+          <div>
+            <strong>Delete this conversation?</strong>
+            <p>Its saved exchanges will be permanently removed.</p>
+          </div>
 
           <div className="nv-buttons">
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={() => void deleteConversation()}
-            >
-              Confirm deletion
-            </button>
-
             <button
               type="button"
               className="secondary"
               disabled={busy}
               onClick={() => setConfirmDelete(false)}
             >
-              Cancel
+              Keep conversation
+            </button>
+
+            <button
+              type="button"
+              className="nv-danger-button"
+              disabled={busy}
+              onClick={() => void deleteConversation()}
+            >
+              Delete conversation
             </button>
           </div>
         </section>
       )}
 
-      {history.loading && <Loading />}
       <Failure error={history.error} />
+      <Failure error={error} />
 
-      {history.data && (
-        <>
-          {history.data.messages.length === 0 && (
-            <section className="nv-card">
-              <h3>Start with a business question</h3>
+      <div className="nv-thread__body">
+        <div className="nv-chat">
+          <div
+  ref={messagesRef}
+  className="nv-thread__messages"
+>
+            {history.loading && <Loading />}
+
+            {history.data?.messages.length === 0 && (
+              <EmptyThread onSuggestion={fillQuestion} />
+            )}
+
+            {history.data?.messages.map((item) => {
+              const leaseActive =
+                item.state === 'pending' &&
+                Date.parse(item.lease_until) > now;
+
+              return (
+                <article
+                  className="nv-message"
+                  key={item.ai_interaction_id}
+                >
+                  <div className="nv-message__question">
+                    <span>
+                      {item.interaction_type === 'briefing'
+                        ? 'Business briefing'
+                        : 'You'}
+                    </span>
+
+                    <p>{item.prompt_summary}</p>
+                  </div>
+
+                  {item.state === 'completed' && item.result ? (
+                    <Answer result={item.result} />
+                  ) : (
+                    <div className="nv-message__status">
+                      <strong>
+                        {item.state === 'pending'
+                          ? 'Your request is still being processed.'
+                          : 'This request was not completed.'}
+                      </strong>
+
+                      <p>
+                        {leaseActive
+                          ? 'Please wait a moment, then refresh the conversation history.'
+                          : 'Check saved history before you retry this request.'}
+                      </p>
+
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={
+                          unavailable ||
+                          leaseActive ||
+                          (
+                            item.interaction_type === 'briefing' &&
+                            !canBrief
+                          )
+                        }
+                        onClick={() =>
+                          void send({
+                            request_id: item.request_id,
+                            kind: item.interaction_type,
+                            message: item.prompt_summary,
+                          })
+                        }
+                      >
+                        Retry request
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+
+            {latest && !latestInHistory && !history.error && (
+              <article className="nv-message">
+                <Answer result={latest.result} />
+              </article>
+            )}
+          </div>
+
+          {history.data && (
+            <Pager
+              offset={history.data.offset}
+              limit={history.data.limit}
+              total={history.data.total}
+              disabled={busy}
+              onChange={setOffset}
+            />
+          )}
+
+          {waitSeconds > 0 && (
+            <p className="nv-retry-message" role="status">
+              You can retry in approximately {waitSeconds} seconds.
+            </p>
+          )}
+
+          {retryInput && !busy && (
+            <section className="nv-retry-card">
+              <strong>Your previous request was not confirmed.</strong>
+
               <p>
-                For example: "What compliance and overdue work
-                needs attention?"
+                Check saved history first. If the answer is not there,
+                you can safely retry the same request.
               </p>
+
+              <div className="nv-buttons">
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={unavailable}
+                  onClick={() => void send(retryInput)}
+                >
+                  Retry same request
+                </button>
+
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setRetryInput(null)}
+                >
+                  Write another question
+                </button>
+              </div>
             </section>
           )}
 
-          {history.data.messages.map((item) => {
-            const leaseActive =
-              item.state === 'pending' &&
-              Date.parse(item.lease_until) > now;
+          <form
+            className="nv-composer"
+            onSubmit={(event) => {
+              event.preventDefault();
 
-            return (
-              <article
-                className="nv-card"
-                key={item.ai_interaction_id}
-              >
-                <p className="eyebrow">
-                  {item.interaction_type === 'briefing'
-                    ? 'Business briefing'
-                    : 'Your question'}
-                  {' · '}
-                  {nerveDate(item.created_at)}
-                </p>
+              if (!message.trim() || retryInput) return;
 
-                <p className="nv-prose">{item.prompt_summary}</p>
-
-                {item.state === 'completed' && item.result ? (
-                  <>
-                    <hr />
-                    <h3>THE NERVE</h3>
-                    <Answer result={item.result} />
-                  </>
-                ) : (
-                  <div className="nv-note">
-                    <p>
-                      {item.state === 'pending'
-                        ? 'This request has not been recorded as completed.'
-                        : 'This request failed before a completed answer was saved.'}
-                    </p>
-
-                    {leaseActive && (
-                      <p>
-                        It may still be processing. Check saved history
-                        before retrying.
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={
-                        unavailable ||
-                        leaseActive ||
-                        (item.interaction_type === 'briefing' && !canBrief)
-                      }
-                      onClick={() => void send({
-                        request_id: item.request_id,
-                        kind: item.interaction_type,
-                        message: item.prompt_summary,
-                      })}
-                    >
-                      Retry original request
-                    </button>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-
-          <Pager
-            offset={history.data.offset}
-            limit={history.data.limit}
-            total={history.data.total}
-            disabled={busy}
-            onChange={setOffset}
-          />
-        </>
-      )}
-
-      {latest && !latestInHistory && !history.error && (
-        <section className="nv-card">
-          <h3>Latest saved answer</h3>
-          <Answer result={latest.result} />
-        </section>
-      )}
-
-      <Failure error={error} />
-
-      {waitSeconds > 0 && (
-        <p role="status">
-          You can retry in approximately {waitSeconds} seconds.
-          No automatic retry will be sent.
-        </p>
-      )}
-
-      {retryInput && !busy && (
-        <section className="nv-note">
-          <p>
-            The original request ID has been kept.
-            Check saved history if the outcome is uncertain.
-          </p>
-
-          <div className="nv-buttons">
-            <button
-              type="button"
-              className="primary"
-              disabled={unavailable}
-              onClick={() => void send(retryInput)}
-            >
-              Retry same request
-            </button>
-
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setRetryInput(null)}
-            >
-              Set aside and write another question
-            </button>
-          </div>
-
-          <p className="nv-small muted">
-            Setting it aside does not cancel a request already
-            processing on the server.
-          </p>
-        </section>
-      )}
-
-      {!enabled && (
-        <p className="nv-note">
-          AI processing is disabled. The business owner can enable it
-          in NERVE's AI settings. Saved history remains available.
-        </p>
-      )}
-
-      <form
-        className="nv-card"
-        onSubmit={(event) => {
-          event.preventDefault();
-
-          if (!message.trim() || retryInput) return;
-
-          void send({
-            request_id: crypto.randomUUID(),
-            kind: 'chat',
-            message: message.trim(),
-          });
-        }}
-      >
-        <label htmlFor="nerve-question">
-          Ask THE NERVE
-        </label>
-
-        <textarea
-          id="nerve-question"
-          rows={4}
-          maxLength={4000}
-          value={message}
-          disabled={busy || retryInput !== null || !enabled}
-          onChange={(event) => setMessage(event.target.value)}
-          placeholder="What needs my attention in this business?"
-        />
-
-        <p className="muted nv-small">
-          {message.length}/4,000 characters.
-          Answers use your authorised records and may contain mistakes.
-        </p>
-
-        <div className="nv-buttons">
-          <button
-            type="submit"
-            className="primary"
-            disabled={
-              unavailable ||
-              retryInput !== null ||
-              !message.trim()
-            }
-          >
-            {busy ? 'Working…' : 'Send question'}
-          </button>
-
-          {canBrief && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={unavailable || retryInput !== null}
-              onClick={() => void send({
+              void send({
                 request_id: crypto.randomUUID(),
-                kind: 'briefing',
-                message: 'Generate my business briefing.',
-              })}
-            >
-              Generate briefing
-            </button>
-          )}
+                kind: 'chat',
+                message: message.trim(),
+              });
+            }}
+          >
+            <label className="sr-only" htmlFor="nerve-question">
+              Ask THE NERVE
+            </label>
+
+            <div className="nv-composer__box">
+              <textarea
+                id="nerve-question"
+                rows={2}
+                maxLength={4000}
+                value={message}
+                disabled={busy || retryInput !== null || !enabled}
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder="Ask about your business…"
+              />
+
+              <button
+                type="submit"
+                className="nv-send-button"
+                aria-label="Send question"
+                disabled={
+                  unavailable ||
+                  retryInput !== null ||
+                  !message.trim()
+                }
+              >
+                {busy ? '…' : '↑'}
+              </button>
+            </div>
+
+            <div className="nv-composer__footer">
+              <p>
+                {message.length}/4,000 · Uses only records you are
+                authorised to access.
+              </p>
+
+              {canBrief && (
+                <button
+                  type="button"
+                  className="nv-briefing-button"
+                  disabled={unavailable || retryInput !== null}
+                  onClick={() =>
+                    void send({
+                      request_id: crypto.randomUUID(),
+                      kind: 'briefing',
+                      message: 'Generate my business briefing.',
+                    })
+                  }
+                >
+                  Generate briefing
+                </button>
+              )}
+            </div>
+          </form>
         </div>
 
-        {busy && (
-          <p role="status" className="nv-note">
-            Preparing and saving your answer. This may take up to a
-            minute. Stay on this screen; do not submit it again.
-          </p>
-        )}
-      </form>
-    </div>
+        <ContextPanel result={contextResult} />
+      </div>
+    </section>
   );
 }
 
@@ -639,27 +816,39 @@ function Conversations({
 }) {
   const [offset, setOffset] = useState(0);
   const [title, setTitle] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] =
+    useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const [selected, setSelected] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
+  const [selected, setSelected] =
+    useState<SelectedConversation | null>(null);
 
   const [createInput, setCreateInput] = useState<{
     conversation_id: string;
     title: string;
   } | null>(null);
 
+  const [initialMessage, setInitialMessage] = useState('');
   const locked = useRef(false);
 
   const list = useNerveQuery(
-    selected ? null : `/conversations?offset=${offset}`,
+    `/conversations?offset=${offset}`,
     nerveConversationsSchema,
   );
 
-  async function create() {
+  function titleFromQuestion(question: string) {
+    const value = question.toLowerCase();
+
+    if (value.includes('briefing')) return 'Business briefing';
+    if (value.includes('compliance')) return 'Compliance priorities';
+    if (value.includes('attention')) return 'Business priorities';
+
+    return 'Business conversation';
+  }
+
+  async function create(question?: string) {
     if (locked.current || !enabled) return;
 
     locked.current = true;
@@ -668,7 +857,9 @@ function Conversations({
 
     const input = createInput ?? {
       conversation_id: crypto.randomUUID(),
-      title: title.trim() || 'Business conversation',
+      title: question
+        ? titleFromQuestion(question)
+        : title.trim() || 'Business conversation',
     };
 
     setCreateInput(input);
@@ -685,11 +876,15 @@ function Conversations({
 
       setCreateInput(null);
       setTitle('');
+      setShowCreate(false);
+      setInitialMessage(question ?? '');
 
       setSelected({
         id: data.conversation.conversation_id,
         title: data.conversation.title,
       });
+
+      list.reload();
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -702,119 +897,143 @@ function Conversations({
     }
   }
 
-  if (selected) {
-    return (
-      <ChatThread
-        key={selected.id}
-        id={selected.id}
-        title={selected.title}
-        enabled={enabled}
-        canBrief={canBrief}
-        onBack={() => {
-          setSelected(null);
-          list.reload();
-        }}
-        onDeleted={() => {
-          setSelected(null);
-          setOffset(0);
-          list.reload();
-        }}
-      />
-    );
-  }
-
   return (
-    <div className="nv-stack">
-      <div className="nv-heading">
-        <div>
-          <h2>Your conversations</h2>
-          <p className="muted">
-            Conversations are private to your account.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="secondary"
-          onClick={list.reload}
-          disabled={busy || list.loading}
-        >
-          Refresh list
-        </button>
-      </div>
-
-      <form
-        className="nv-card nv-search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void create();
-        }}
-      >
-        <label>
-          Conversation title
-          <input
-            value={title}
-            maxLength={120}
-            disabled={busy || createInput !== null}
-            placeholder="Business priorities"
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
-
-        <button
-          type="submit"
-          className="primary"
-          disabled={busy || !enabled}
-        >
-          {busy
-            ? 'Creating…'
-            : error && createInput
-              ? 'Retry creation'
-              : 'New conversation'}
-        </button>
-      </form>
-
-      {!enabled && (
-        <p className="nv-note">
-          AI is disabled. You can read your saved conversations.
-          Ask the business owner to enable AI before starting a chat.
-        </p>
-      )}
-
-      <Failure error={error} />
-      <Failure error={list.error} />
-      {list.loading && <Loading />}
-
-      {list.data && (
-        <>
-          {list.data.conversations.length === 0 && (
-            <p>No accessible conversations on this page.</p>
-          )}
-
-          <div className="nv-conversations">
-            {list.data.conversations.map((conversation) => (
-              <button
-                type="button"
-                className="nv-conversation"
-                key={conversation.conversation_id}
-                disabled={busy}
-                onClick={() =>
-                  setSelected({
-                    id: conversation.conversation_id,
-                    title: conversation.title,
-                  })
-                }
-              >
-                <span>
-                  <strong>{conversation.title}</strong>
-                  <span className="muted nv-small">
-                    {nerveDate(conversation.created_at)}
-                  </span>
-                </span>
-              </button>
-            ))}
+    <div
+      className={
+        sidebarCollapsed
+          ? 'nv-workspace is-sidebar-collapsed'
+          : 'nv-workspace'
+      }
+    >
+      <aside className="nv-sidebar">
+        <div className="nv-sidebar__top">
+          <div className="nv-sidebar__heading">
+            <p className="nv-kicker">Private workspace</p>
+            <h2>Conversations</h2>
           </div>
 
+          <div className="nv-sidebar__tools">
+            <button
+              type="button"
+              className="nv-sidebar__toggle"
+              title={
+                sidebarCollapsed
+                  ? 'Expand conversations'
+                  : 'Collapse conversations'
+              }
+              aria-label={
+                sidebarCollapsed
+                  ? 'Expand conversations'
+                  : 'Collapse conversations'
+              }
+              onClick={() =>
+                setSidebarCollapsed((value) => !value)
+              }
+            >
+              {sidebarCollapsed ? '›' : '‹'}
+            </button>
+
+            <button
+              type="button"
+              className="nv-new-conversation"
+              disabled={busy || !enabled}
+              onClick={() => setShowCreate((value) => !value)}
+            >
+              <span>+</span>
+              <span className="nv-new-conversation__label">
+                New chat
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {showCreate && (
+          <form
+            className="nv-create-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create();
+            }}
+          >
+            <label htmlFor="conversation-title">
+              Conversation title
+            </label>
+
+            <input
+              id="conversation-title"
+              value={title}
+              maxLength={120}
+              disabled={busy || createInput !== null}
+              placeholder="e.g. October priorities"
+              onChange={(event) => setTitle(event.target.value)}
+            />
+
+            <div className="nv-create-form__actions">
+              <button
+                type="button"
+                className="nv-text-button"
+                disabled={busy}
+                onClick={() => {
+                  setShowCreate(false);
+                  setTitle('');
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="primary"
+                disabled={busy || !enabled}
+              >
+                {busy
+                  ? 'Creating…'
+                  : error && createInput
+                    ? 'Retry'
+                    : 'Create'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <Failure error={error} />
+        <Failure error={list.error} />
+
+        <div className="nv-conversation-list">
+          {list.loading && <Loading />}
+
+          {list.data?.conversations.length === 0 && (
+            <p className="nv-sidebar__empty">
+              Your saved conversations will appear here.
+            </p>
+          )}
+
+          {list.data?.conversations.map((conversation) => (
+            <button
+              type="button"
+              className={
+                selected?.id === conversation.conversation_id
+                  ? 'nv-conversation is-active'
+                  : 'nv-conversation'
+              }
+              key={conversation.conversation_id}
+              disabled={busy}
+              onClick={() => {
+                setInitialMessage('');
+
+                setSelected({
+                  id: conversation.conversation_id,
+                  title: conversation.title,
+                });
+              }}
+            >
+              <strong>{conversation.title}</strong>
+              <span>{nerveDate(conversation.created_at)}</span>
+            </button>
+          ))}
+        </div>
+
+        {list.data && (
           <Pager
             offset={list.data.offset}
             limit={list.data.limit}
@@ -822,8 +1041,39 @@ function Conversations({
             disabled={busy}
             onChange={setOffset}
           />
-        </>
-      )}
+        )}
+      </aside>
+
+      <main className="nv-main">
+        {selected ? (
+          <ChatThread
+            key={`${selected.id}:${initialMessage}`}
+            id={selected.id}
+            title={selected.title}
+            enabled={enabled}
+            canBrief={canBrief}
+            initialMessage={initialMessage}
+            onDeleted={() => {
+              setInitialMessage('');
+              setSelected(null);
+              setOffset(0);
+              list.reload();
+            }}
+          />
+        ) : (
+          <div className="nv-main__empty">
+            <div className="nv-start-layout">
+              <EmptyThread
+                onSuggestion={(question) => {
+                  void create(question);
+                }}
+              />
+
+              <ContextPanel />
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
@@ -835,5 +1085,10 @@ export function AiConversation({
   enabled: boolean;
   canBrief: boolean;
 }) {
-  return <Conversations enabled={enabled} canBrief={canBrief} />;
+  return (
+    <Conversations
+      enabled={enabled}
+      canBrief={canBrief}
+    />
+  );
 }

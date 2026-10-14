@@ -27,7 +27,9 @@ export function SettingsTab({
     permissions.includes('nerve.manage');
 
   async function update(enabled: boolean) {
-    if (locked.current || !canManage) return;
+    if (locked.current || !canManage) {
+      return;
+    }
 
     locked.current = true;
     setBusy(true);
@@ -53,23 +55,15 @@ export function SettingsTab({
   }
 
   return (
-    <div className="nv-stack">
-      <div className="nv-heading">
-        <div>
-          <h2>AI settings</h2>
-          <p className="muted">
-            Control whether THE NERVE may send authorised business context
-            to the configured AI provider.
-          </p>
-        </div>
-
+    <div className="nv-settings">
+      <div className="nv-settings__toolbar">
         <button
           type="button"
           className="secondary"
           disabled={busy || settings.loading}
           onClick={settings.reload}
         >
-          Refresh setting
+          Refresh
         </button>
       </div>
 
@@ -88,21 +82,34 @@ export function SettingsTab({
       )}
 
       {settings.data && (
-        <section className="nv-card">
-          <h3>AI processing</h3>
+        <section className="nv-settings__card">
+          <div className="nv-settings__card-main">
+            <div className="nv-settings__icon" aria-hidden="true">
+              ✦
+            </div>
 
-          <p>
-            Current state:{' '}
-            <strong>
-              {settings.data.enabled ? 'Enabled' : 'Disabled'}
-            </strong>
-          </p>
+            <div>
+              <div className="nv-settings__title-row">
+                <h2>AI processing</h2>
 
-          <p className="muted">
-            The business pulse can still be viewed while AI processing is
-            disabled. AI questions and briefings require this setting to be
-            enabled.
-          </p>
+                <span
+                  className={`nv-settings__status ${
+                    settings.data.enabled
+                      ? 'nv-settings__status--enabled'
+                      : 'nv-settings__status--disabled'
+                  }`}
+                >
+                  <span aria-hidden="true" />
+                  {settings.data.enabled ? 'Enabled' : 'Disabled'}
+                </span>
+              </div>
+
+              <p>
+                Allow THE NERVE to analyse business records you are
+                authorised to access.
+              </p>
+            </div>
+          </div>
 
           {canManage ? (
             <button
