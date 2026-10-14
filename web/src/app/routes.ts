@@ -1,16 +1,17 @@
 import type { ComponentType } from 'react';
 
 import {
-  Home,
-  ShieldCheck,
-  ListChecks,
-  FolderKanban,
-  Sparkles,
   BarChart,
-  Wallet,
-  Users,
+  FileText,
+  FolderKanban,
+  Home,
+  ListChecks,
   ScrollText,
   Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Wallet,
 } from '../components/icons';
 
 export type RouteItem = {
@@ -102,6 +103,12 @@ export const mainRoutes: RouteGroup[] = [
   {
     group: 'Governance',
     items: [
+      {
+        path: '/verification-hub',
+        label: 'Verification Hub',
+        icon: FileText,
+        permission: 'verification_hub.read',
+      },
       {
         path: '/audit',
         label: 'Audit trail',

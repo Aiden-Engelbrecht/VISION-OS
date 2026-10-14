@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { Route, Routes, useNavigate } from 'react-router-dom';
+import {
+  Route,
+  Routes,
+  useNavigate,
+} from 'react-router-dom';
+
 import type { BusinessContext } from '../lib/businessApi';
 
 import Dashboard from '../features/business/Dashboard';
@@ -13,19 +18,29 @@ import SettingsPage from '../features/settings/SettingsPage';
 
 import { ComplianceLayout } from
   '../features/compliance/ComplianceLayout';
+
 import { OverviewPage } from
   '../features/compliance/OverviewPage';
+
 import { FrameworksPage } from
   '../features/compliance/FrameworksPage';
+
 import { RemindersPage } from
   '../features/compliance/RemindersPage';
 
 import NotificationsPage from
   '../features/compliance-completion/NotificationsPage';
 
-import { ModuleAccessDenied } from '../features/business/ModuleAccessDenied';
+import VerificationHubPage from
+  '../features/verification/VerificationHubPage';
+
+import { ModuleAccessDenied } from
+  '../features/business/ModuleAccessDenied';
+
 import { NotFound } from './NotFound';
-import { ActionsPage } from '../features/corrective-actions/ActionsPage';
+
+import { ActionsPage } from
+  '../features/corrective-actions/ActionsPage';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -38,6 +53,7 @@ export function AppRouter({
   context: ReadyContext;
 }) {
   const navigate = useNavigate();
+
   const businessId = context.business.business_id;
   const businessName = context.business.business_name;
   const currentUserId = context.user.user_id;
@@ -48,8 +64,13 @@ export function AppRouter({
     moduleName: string,
     render: () => ReactNode,
   ) => {
-    if (permission && !permissions.includes(permission)) {
-      return <ModuleAccessDenied moduleName={moduleName} />;
+    if (
+      permission &&
+      !permissions.includes(permission)
+    ) {
+      return (
+        <ModuleAccessDenied moduleName={moduleName} />
+      );
     }
 
     return render();
@@ -84,22 +105,38 @@ export function AppRouter({
 
         <Route
           path="frameworks"
-          element={<FrameworksPage permissions={permissions} />}
+          element={
+            <FrameworksPage
+              permissions={permissions}
+            />
+          }
         />
 
         <Route
           path="frameworks/:frameworkId"
-          element={<FrameworksPage permissions={permissions} />}
+          element={
+            <FrameworksPage
+              permissions={permissions}
+            />
+          }
         />
 
         <Route
           path="frameworks/:frameworkId/requirements/:requirementId"
-          element={<FrameworksPage permissions={permissions} />}
+          element={
+            <FrameworksPage
+              permissions={permissions}
+            />
+          }
         />
 
         <Route
           path="reminders"
-          element={<RemindersPage permissions={permissions} />}
+          element={
+            <RemindersPage
+              permissions={permissions}
+            />
+          }
         />
       </Route>
 
@@ -135,89 +172,133 @@ export function AppRouter({
       {/* ── Projects ────────────────────────────────────────── */}
       <Route
         path="/projects/*"
-        element={guard('projects.read', 'Projects', () => (
-          <ProjectsPage
-            key={`${businessId}:${currentUserId}`}
-            businessId={businessId}
-            currentUserId={currentUserId}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'projects.read',
+          'Projects',
+          () => (
+            <ProjectsPage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       {/* ── THE NERVE ───────────────────────────────────────── */}
       <Route
         path="/nerve"
-        element={guard('nerve.read', 'THE NERVE', () => (
-          <NervePage
-            key={`${businessId}:${currentUserId}`}
-            businessId={businessId}
-            currentUserId={currentUserId}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'nerve.read',
+          'THE NERVE',
+          () => (
+            <NervePage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       <Route
         path="/nerve/frameworks/:versionId"
-        element={guard('nerve.read', 'THE NERVE', () => (
-          <NervePage
-            key={`${businessId}:${currentUserId}`}
-            businessId={businessId}
-            currentUserId={currentUserId}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'nerve.read',
+          'THE NERVE',
+          () => (
+            <NervePage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       {/* ── Reports ─────────────────────────────────────────── */}
       <Route
         path="/reports/*"
-        element={guard('reports.read', 'Reports', () => (
-          <ReportsPage
-            key={`${businessId}:${currentUserId}`}
-            businessId={businessId}
-            currentUserId={currentUserId}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'reports.read',
+          'Reports',
+          () => (
+            <ReportsPage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              currentUserId={currentUserId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       {/* ── Finance ─────────────────────────────────────────── */}
       <Route
         path="/finance/*"
-        element={guard('finance.read', 'Finance', () => (
-          <FinancePage
-            key={`${businessId}:${currentUserId}`}
-            businessId={businessId}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'finance.read',
+          'Finance',
+          () => (
+            <FinancePage
+              key={`${businessId}:${currentUserId}`}
+              businessId={businessId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       {/* ── CRM ─────────────────────────────────────────────── */}
       <Route
         path="/crm/*"
-        element={guard('crm.read', 'CRM', () => (
-          <CrmPage
-            key={businessId}
-            businessId={businessId}
-            businessName={businessName}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'crm.read',
+          'CRM',
+          () => (
+            <CrmPage
+              key={businessId}
+              businessId={businessId}
+              businessName={businessName}
+              permissions={permissions}
+            />
+          ),
+        )}
+      />
+
+      {/* ── Verification Hub ───────────────────────────────── */}
+      <Route
+        path="/verification-hub"
+        element={guard(
+          'verification_hub.read',
+          'Verification Hub',
+          () => (
+            <VerificationHubPage
+              key={businessId}
+              businessId={businessId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       {/* ── Audit trail ─────────────────────────────────────── */}
       <Route
         path="/audit"
-        element={guard('audit.read', 'Audit trail', () => (
-          <AuditTrailPage
-            key={businessId}
-            businessId={businessId}
-            permissions={permissions}
-          />
-        ))}
+        element={guard(
+          'audit.read',
+          'Audit trail',
+          () => (
+            <AuditTrailPage
+              key={businessId}
+              businessId={businessId}
+              permissions={permissions}
+            />
+          ),
+        )}
       />
 
       {/* ── Settings ────────────────────────────────────────── */}
@@ -243,8 +324,12 @@ export function AppRouter({
               key={`${businessId}:${currentUserId}`}
               businessId={businessId}
               permissions={permissions}
-              onOpenCompliance={() => navigate('/compliance')}
-              onOpenActions={() => navigate('/actions')}
+              onOpenCompliance={() =>
+                navigate('/compliance')
+              }
+              onOpenActions={() =>
+                navigate('/actions')
+              }
             />
           ),
         )}
