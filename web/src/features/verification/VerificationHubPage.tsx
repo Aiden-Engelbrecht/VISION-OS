@@ -25,19 +25,24 @@ import {
   createVerificationScheme,
   createVerificationSubmission,
   formatVerificationDate,
+  getVerificationFeedback,
   getVerificationReadiness,
   getVerificationSubmission,
   listVerificationSchemes,
   listVerificationSubmissions,
+  resubmitVerificationSubmission,
   submitVerificationSubmission,
+  updateVerificationCorrectiveAction,
   verificationHubMessage,
 } from '../../lib/verificationHubApi';
 
 import type {
+  VerificationCorrectiveAction,
   VerificationReadiness,
   VerificationScheme,
   VerificationSubmission,
   VerificationSubmissionDetail,
+  VerificationReviewFeedback,
 } from '../../lib/verificationHubApi';
 
 import './verification.css';
@@ -64,6 +69,15 @@ type SchemeSetup = {
   description: string;
 };
 
+type FeedbackState =
+  | { kind: 'loading' }
+  | {
+      kind: 'ready';
+      review: VerificationReviewFeedback;
+      action: VerificationCorrectiveAction;
+    }
+  | { kind: 'error'; message: string };
+
 const emptySchemeSetup: SchemeSetup = {
   frameworkId: '',
   schemeName: '',
@@ -74,9 +88,10 @@ const emptySchemeSetup: SchemeSetup = {
     'A simulated external verification route managed in VISION-OS.',
 };
 
-function readableStatus(
-  value: string,
-): string {
+const defaultDeclaration =
+  'I confirm that the information and evidence submitted for this simulated external verification are accurate and complete to the best of my knowledge.';
+
+function readableStatus(value: string): string {
   return value.replaceAll('_', ' ');
 }
 
@@ -100,6 +115,18 @@ function statusClass(status: string): string {
   }
 
   return 'vh__status';
+}
+
+function actionStatusLabel(status: string): string {
+  if (status === 'in_progress') {
+    return 'In progress';
+  }
+
+  if (status === 'completed') {
+    return 'Completed';
+  }
+
+  return 'Open';
 }
 
 function SchemeReadinessCard({
@@ -165,20 +192,6 @@ function SchemeReadinessCard({
     }
   }
 
-  const requirementSummary =
-    state.kind === 'ready'
-      ? `${state.readiness.compliant_requirement_count} of ${state.readiness.requirement_count} requirements internally compliant`
-      : 'Checking internal readiness…';
-
-  const evidenceSummary =
-    state.kind === 'ready'
-      ? `${state.readiness.evidence_document_count} evidence document${
-          state.readiness.evidence_document_count === 1
-            ? ''
-            : 's'
-        } included`
-      : '';
-
   const ready =
     state.kind === 'ready' &&
     state.readiness.ready_to_submit;
@@ -231,13 +244,22 @@ function SchemeReadinessCard({
                   : 'Self-assessment incomplete'}
               </strong>
 
-              <p>{requirementSummary}</p>
+              <p>
+                {state.kind === 'ready'
+                  ? `${state.readiness.compliant_requirement_count} of ${state.readiness.requirement_count} requirements internally compliant`
+                  : 'Checking internal readiness…'}
+              </p>
             </div>
           </div>
 
-          {evidenceSummary && (
+          {state.kind === 'ready' && (
             <p className="vh__evidence-summary">
-              {evidenceSummary}
+              {state.readiness.evidence_document_count}{' '}
+              evidence document
+              {state.readiness.evidence_document_count === 1
+                ? ''
+                : 's'}{' '}
+              included
             </p>
           )}
         </div>
@@ -250,9 +272,7 @@ function SchemeReadinessCard({
               {readableStatus(activeSubmission.status)}
             </span>
 
-            <p>
-              {activeSubmission.submission_reference}
-            </p>
+            <p>{activeSubmission.submission_reference}</p>
           </div>
 
           <span className="vh__muted">
@@ -286,10 +306,249 @@ function SchemeReadinessCard({
   );
 }
 
+function ReturnedForActionPanel({
+  submissionId,
+  feedback,
+  onChanged,
+}: {
+  submissionId: number;
+  feedback: Extract<FeedbackState, { kind: 'ready' }>;
+  onChanged: () => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [resubmitting, setResubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const [declaration, setDeclaration] = useState(
+    defaultDeclaration,
+  );
+
+  const review = feedback.review;
+  const action = feedback.action;
+
+  if (!review || !action) {
+    return (
+      <Panel
+        title="Reviewer feedback"
+        subtitle="The returned-for-action record is loading."
+      >
+        <p className="vh__muted">
+          Refresh this submission if the feedback does not appear.
+        </p>
+      </Panel>
+    );
+  }
+
+  const correctiveActionId =
+    action.verification_corrective_action_id;
+
+  const currentActionStatus = action.status;
+
+  async function updateAction(
+    nextStatus: 'in_progress' | 'completed',
+  ) {
+    try {
+      setSaving(true);
+      setError('');
+
+      await updateVerificationCorrectiveAction(
+        correctiveActionId,
+        nextStatus,
+        currentActionStatus,
+      );
+
+      await onChanged();
+    } catch (nextError) {
+      setError(verificationHubMessage(nextError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function resubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+
+    try {
+      setResubmitting(true);
+      setError('');
+
+      await resubmitVerificationSubmission(
+        submissionId,
+        declaration.trim(),
+      );
+
+      await onChanged();
+    } catch (nextError) {
+      setError(verificationHubMessage(nextError));
+    } finally {
+      setResubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <Panel
+        title="Reviewer feedback"
+        subtitle="The simulated reviewer returned this package for action before another review can begin."
+        className="vh__feedback-panel"
+      >
+        <dl className="vh__summary-list">
+          <div>
+            <dt>Reviewed by</dt>
+            <dd>{review.reviewer_name}</dd>
+          </div>
+
+          <div>
+            <dt>Resubmission deadline</dt>
+            <dd>
+              {review.resubmission_due_date ??
+                'Not available'}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Decision</dt>
+            <dd>Returned for action</dd>
+          </div>
+        </dl>
+
+        <div className="vh__feedback-comment">
+          <strong>What needs attention</strong>
+
+          <p>
+            {review.decision_comment ??
+              'The reviewer did not provide additional comments.'}
+          </p>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Linked corrective action"
+        subtitle="This action was created automatically from the reviewer’s return. Complete it before resubmitting."
+        className="vh__corrective-panel"
+      >
+        {error && (
+          <p className="vh__error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="vh__corrective-head">
+          <div>
+            <h3>{action.action_title}</h3>
+
+            <p className="vh__muted">
+              Due {action.due_date}
+            </p>
+          </div>
+
+          <span
+            className={
+              action.status === 'completed'
+                ? 'vh__status vh__status--success'
+                : action.status === 'in_progress'
+                  ? 'vh__status vh__status--warning'
+                  : 'vh__status'
+            }
+          >
+            {actionStatusLabel(action.status)}
+          </span>
+        </div>
+
+        <p className="vh__corrective-description">
+          {action.description}
+        </p>
+
+        {action.status !== 'completed' && (
+          <div className="vh__form-actions">
+            {action.status === 'open' && (
+              <Button
+                variant="secondary"
+                loading={saving}
+                onClick={() =>
+                  void updateAction('in_progress')
+                }
+              >
+                Start action
+              </Button>
+            )}
+
+            <Button
+              variant="primary"
+              loading={saving}
+              onClick={() =>
+                void updateAction('completed')
+              }
+            >
+              Mark action complete
+            </Button>
+          </div>
+        )}
+
+        {action.status === 'completed' && (
+          <p className="vh__success-note">
+            Completed{' '}
+            {formatVerificationDate(action.completed_at)}.
+            You can now submit a new immutable version for
+            simulated review.
+          </p>
+        )}
+      </Panel>
+
+      {action.status === 'completed' && (
+        <Panel
+          title="Resubmit for simulated review"
+          subtitle="This creates a new frozen version. The previous reviewer feedback and completed action remain in the timeline."
+          className="vh__declaration-panel"
+        >
+          <form onSubmit={(event) => void resubmit(event)}>
+            <label
+              className="vh__field"
+              htmlFor="verification-resubmission-declaration"
+            >
+              <span>Owner declaration</span>
+
+              <textarea
+                id="verification-resubmission-declaration"
+                value={declaration}
+                minLength={20}
+                maxLength={5000}
+                required
+                onChange={(event) =>
+                  setDeclaration(event.target.value)
+                }
+              />
+            </label>
+
+            <p className="vh__field-note">
+              Resubmission captures the latest readiness and
+              evidence snapshot as a separate version.
+            </p>
+
+            <div className="vh__form-actions">
+              <Button
+                type="submit"
+                variant="primary"
+                loading={resubmitting}
+                disabled={declaration.trim().length < 20}
+              >
+                Resubmit for simulated review
+              </Button>
+            </div>
+          </form>
+        </Panel>
+      )}
+    </>
+  );
+}
+
 function SubmissionDetail({
   detail,
   submitting,
   onSubmit,
+  onChanged,
   onClose,
 }: {
   detail: VerificationSubmissionDetail;
@@ -298,14 +557,65 @@ function SubmissionDetail({
     submissionId: number,
     declaration: string,
   ) => Promise<void>;
+  onChanged: () => Promise<void>;
   onClose: () => void;
 }) {
   const [declaration, setDeclaration] = useState(
-    detail.submission.declaration ??
-      'I confirm that the information and evidence submitted for this simulated external verification are accurate and complete to the best of my knowledge.',
+    detail.submission.declaration ?? defaultDeclaration,
   );
 
+  const [feedbackState, setFeedbackState] =
+    useState<FeedbackState>({ kind: 'loading' });
+
   const isDraft = detail.submission.status === 'draft';
+
+  useEffect(() => {
+    if (isDraft) {
+      setFeedbackState({
+        kind: 'ready',
+        review: null,
+        action: null,
+      });
+
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadFeedback() {
+      try {
+        setFeedbackState({ kind: 'loading' });
+
+        const result = await getVerificationFeedback(
+          detail.submission.verification_submission_id,
+          controller.signal,
+        );
+
+        if (!controller.signal.aborted) {
+          setFeedbackState({
+            kind: 'ready',
+            review: result.review,
+            action: result.action,
+          });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setFeedbackState({
+            kind: 'error',
+            message: verificationHubMessage(error),
+          });
+        }
+      }
+    }
+
+    void loadFeedback();
+
+    return () => controller.abort();
+  }, [
+    detail.submission.current_version,
+    detail.submission.verification_submission_id,
+    isDraft,
+  ]);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -334,9 +644,7 @@ function SubmissionDetail({
             {detail.submission.scheme.authority_name}
           </p>
 
-          <h2>
-            {detail.submission.submission_reference}
-          </h2>
+          <h2>{detail.submission.submission_reference}</h2>
 
           <p className="vh__muted">
             {detail.submission.scheme.scheme_name}
@@ -410,12 +718,14 @@ function SubmissionDetail({
       ) : (
         <Panel
           title="Submission status"
-          subtitle="The submitted package is now frozen. Reviewer decisions are added in the next phase."
+          subtitle="Your submitted package is frozen. Its external verification outcome remains separate from your internal self-assessment."
         >
           <dl className="vh__summary-list">
             <div>
               <dt>Submission version</dt>
-              <dd>Version {detail.submission.current_version}</dd>
+              <dd>
+                Version {detail.submission.current_version}
+              </dd>
             </div>
 
             <div>
@@ -439,9 +749,79 @@ function SubmissionDetail({
         </Panel>
       )}
 
+      {detail.submission.status ===
+        'returned_for_action' && (
+        <>
+          {feedbackState.kind === 'loading' && (
+            <Panel title="Loading reviewer feedback">
+              <p className="vh__muted">
+                Loading the linked corrective action…
+              </p>
+            </Panel>
+          )}
+
+          {feedbackState.kind === 'error' && (
+            <Panel title="Reviewer feedback unavailable">
+              <p className="vh__error" role="alert">
+                {feedbackState.message}
+              </p>
+
+              <Button
+                variant="secondary"
+                onClick={() => void onChanged()}
+              >
+                Refresh submission
+              </Button>
+            </Panel>
+          )}
+
+          {feedbackState.kind === 'ready' && (
+            <ReturnedForActionPanel
+              submissionId={
+                detail.submission.verification_submission_id
+              }
+              feedback={feedbackState}
+              onChanged={onChanged}
+            />
+          )}
+        </>
+      )}
+
+      {detail.submission.status === 'verified' &&
+        feedbackState.kind === 'ready' &&
+        feedbackState.review && (
+          <Panel
+            title="Verification outcome"
+            subtitle="This is a simulated verification record."
+          >
+            <dl className="vh__summary-list">
+              <div>
+                <dt>Reviewer</dt>
+                <dd>{feedbackState.review.reviewer_name}</dd>
+              </div>
+
+              <div>
+                <dt>Reference</dt>
+                <dd>
+                  {feedbackState.review
+                    .verification_reference ?? 'Not available'}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Valid until</dt>
+                <dd>
+                  {feedbackState.review.valid_until ??
+                    'Not available'}
+                </dd>
+              </div>
+            </dl>
+          </Panel>
+        )}
+
       <Panel
         title="Process timeline"
-        subtitle="Each important event is recorded and retained."
+        subtitle="Each important event is retained, including reviewer feedback, corrective action progress, and resubmissions."
       >
         {detail.events.length === 0 ? (
           <p className="vh__muted">
@@ -476,8 +856,8 @@ function SubmissionDetail({
 
       {detail.versions.length > 0 && (
         <Panel
-          title="Frozen submission package"
-          subtitle="This package cannot be changed after submission."
+          title="Frozen submission packages"
+          subtitle="Each submission and resubmission keeps its own immutable readiness and evidence snapshot."
         >
           <div className="vh__version-list">
             {detail.versions.map((version) => {
@@ -513,14 +893,12 @@ function SubmissionDetail({
                       {readiness?.compliant_requirement_count ??
                         0}
                       /
-                      {readiness?.requirement_count ??
-                        0}{' '}
+                      {readiness?.requirement_count ?? 0}{' '}
                       requirements compliant
                     </span>
 
                     <span>
-                      {readiness?.evidence_document_count ??
-                        0}{' '}
+                      {readiness?.evidence_document_count ?? 0}{' '}
                       evidence documents
                     </span>
                   </div>
@@ -571,9 +949,8 @@ export default function VerificationHubPage({
     VerificationSubmissionDetail | null
   >(null);
 
-  const [detailState, setDetailState] = useState<LoadState>({
-    kind: 'ready',
-  });
+  const [detailState, setDetailState] =
+    useState<LoadState>({ kind: 'ready' });
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -615,12 +992,39 @@ export default function VerificationHubPage({
     }
   }, []);
 
-  useEffect(() => {
-    if (!canRead) {
-      return;
-    }
+  const loadDetail = useCallback(
+    async (
+      submissionId: number,
+      signal?: AbortSignal,
+    ) => {
+      try {
+        setDetailState({ kind: 'loading' });
 
-    void load();
+        const result = await getVerificationSubmission(
+          submissionId,
+          signal,
+        );
+
+        if (!signal?.aborted) {
+          setDetail(result);
+          setDetailState({ kind: 'ready' });
+        }
+      } catch (error) {
+        if (!signal?.aborted) {
+          setDetailState({
+            kind: 'error',
+            message: verificationHubMessage(error),
+          });
+        }
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (canRead) {
+      void load();
+    }
   }, [businessId, canRead, load]);
 
   useEffect(() => {
@@ -629,37 +1033,19 @@ export default function VerificationHubPage({
       return;
     }
 
-    const submissionId = selectedSubmissionId;
-
     const controller = new AbortController();
 
-    async function loadDetail() {
-      try {
-        setDetailState({ kind: 'loading' });
-
-        const result = await getVerificationSubmission(
-          submissionId,
-          controller.signal,
-        );
-
-        if (!controller.signal.aborted) {
-          setDetail(result);
-          setDetailState({ kind: 'ready' });
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setDetailState({
-            kind: 'error',
-            message: verificationHubMessage(error),
-          });
-        }
-      }
-    }
-
-    void loadDetail();
+    void loadDetail(
+      selectedSubmissionId,
+      controller.signal,
+    );
 
     return () => controller.abort();
-  }, [selectedSubmissionId, submissions]);
+  }, [
+    selectedSubmissionId,
+    submissions,
+    loadDetail,
+  ]);
 
   const availableFrameworks = useMemo(
     () =>
@@ -751,6 +1137,7 @@ export default function VerificationHubPage({
 
       setSetup(emptySchemeSetup);
       setSetupOpen(false);
+
       await load();
     } catch (error) {
       setActionError(verificationHubMessage(error));
@@ -798,6 +1185,17 @@ export default function VerificationHubPage({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function refreshSelectedSubmission() {
+    if (selectedSubmissionId === null) {
+      return;
+    }
+
+    await Promise.all([
+      load(),
+      loadDetail(selectedSubmissionId),
+    ]);
   }
 
   if (!canRead) {
@@ -855,6 +1253,7 @@ export default function VerificationHubPage({
             detail={detail}
             submitting={submitting}
             onSubmit={handleSubmit}
+            onChanged={refreshSelectedSubmission}
             onClose={() => setSelectedSubmissionId(null)}
           />
         )}
@@ -913,7 +1312,11 @@ export default function VerificationHubPage({
           subtitle="Link one existing framework to a simulated authority review process."
           className="vh__setup-panel"
         >
-          <form onSubmit={(event) => void handleSchemeCreate(event)}>
+          <form
+            onSubmit={(event) =>
+              void handleSchemeCreate(event)
+            }
+          >
             <div className="vh__form-grid">
               <label className="vh__field">
                 <span>Adopted framework</span>

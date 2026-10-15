@@ -18,6 +18,7 @@ import { notificationsRouter } from './routes/notifications.routes.js';
 import { projectsRouter } from './routes/projects.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
+import { verificationCorrectiveRouter } from './routes/verificationCorrective.routes.js';
 import { verificationHubRouter } from './routes/verificationHub.routes.js';
 import { verificationReviewerRouter } from './routes/verificationReviewer.routes.js';
 
@@ -49,6 +50,11 @@ app.use(
 app.use(
   '/api/verification-hub',
   verificationHubRouter,
+);
+
+app.use(
+  '/api/verification-hub',
+  verificationCorrectiveRouter,
 );
 
 app.use(
