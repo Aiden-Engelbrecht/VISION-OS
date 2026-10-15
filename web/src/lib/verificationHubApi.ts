@@ -182,6 +182,71 @@ export type VerificationSubmissionDetail = z.infer<
   typeof VerificationSubmissionDetailSchema
 >;
 
+export const VerificationReviewFeedbackSchema = z
+  .object({
+    verification_review_id: id,
+    reviewer_name: z.string(),
+    review_status: z.enum([
+      'in_review',
+      'returned_for_action',
+      'verified',
+      'not_verified',
+    ]),
+    decision_comment: z.string().nullable(),
+    resubmission_due_date: z.string().nullable(),
+    verification_reference: z.string().nullable(),
+    valid_from: z.string().nullable(),
+    valid_until: z.string().nullable(),
+    conditions: z.array(z.string()),
+    started_at: timestamp,
+    decided_at: timestamp.nullable(),
+  })
+  .nullable();
+
+export type VerificationReviewFeedback = z.infer<
+  typeof VerificationReviewFeedbackSchema
+>;
+
+export const VerificationCorrectiveActionSchema = z
+  .object({
+    verification_corrective_action_id: id,
+    action_title: z.string(),
+    description: z.string(),
+    due_date: z.string(),
+    status: z.enum([
+      'open',
+      'in_progress',
+      'completed',
+    ]),
+    completed_at: timestamp.nullable(),
+    created_at: timestamp,
+    updated_at: timestamp,
+  })
+  .nullable();
+
+export type VerificationCorrectiveAction = z.infer<
+  typeof VerificationCorrectiveActionSchema
+>;
+
+export const VerificationFeedbackResultSchema = z.object({
+  review: VerificationReviewFeedbackSchema,
+  action: VerificationCorrectiveActionSchema,
+});
+
+export const VerificationCorrectiveActionResultSchema =
+  z.object({
+    action: z.object({
+      verification_corrective_action_id: id,
+      status: z.enum([
+        'open',
+        'in_progress',
+        'completed',
+      ]),
+      completed_at: timestamp.nullable(),
+      updated_at: timestamp,
+    }),
+  });
+
 export class VerificationHubApiError extends Error {
   constructor(
     readonly status: number,
@@ -194,7 +259,7 @@ export class VerificationHubApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH';
   body?: unknown;
   signal?: AbortSignal;
 };
@@ -440,6 +505,72 @@ export async function submitVerificationSubmission(
 }> {
   return request(
     `${VERIFICATION_HUB_BASE}/submissions/${submissionId}/submit`,
+    z.object({
+      submission: z.object({
+        verification_submission_id: id,
+        submission_reference: z.string(),
+        status: SubmissionStatusSchema,
+        current_version: z.number().int().nonnegative(),
+        submitted_at: timestamp,
+      }),
+    }),
+    {
+      method: 'POST',
+      body: {
+        declaration,
+      },
+    },
+  );
+}
+
+export async function getVerificationFeedback(
+  submissionId: number,
+  signal?: AbortSignal,
+): Promise<
+  z.output<typeof VerificationFeedbackResultSchema>
+> {
+  return request(
+    `${VERIFICATION_HUB_BASE}/submissions/${submissionId}/feedback`,
+    VerificationFeedbackResultSchema,
+    { signal },
+  );
+}
+
+export async function updateVerificationCorrectiveAction(
+  actionId: number,
+  status: 'open' | 'in_progress' | 'completed',
+  expectedStatus: 'open' | 'in_progress' | 'completed',
+): Promise<
+  z.output<typeof VerificationCorrectiveActionResultSchema>
+> {
+  return request(
+    `${VERIFICATION_HUB_BASE}/corrective-actions/${actionId}`,
+    VerificationCorrectiveActionResultSchema,
+    {
+      method: 'PATCH',
+      body: {
+        status,
+        expected_status: expectedStatus,
+      },
+    },
+  );
+}
+
+export async function resubmitVerificationSubmission(
+  submissionId: number,
+  declaration: string,
+): Promise<{
+  submission: Pick<
+    VerificationSubmission,
+    | 'verification_submission_id'
+    | 'submission_reference'
+    | 'status'
+    | 'current_version'
+    | 'submitted_at'
+  >;
+}> {
+  return request(
+    `${VERIFICATION_HUB_BASE}/submissions/${submissionId}/resubmit`,
     z.object({
       submission: z.object({
         verification_submission_id: id,
