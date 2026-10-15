@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
+
 import { Signet } from '../components/brand/Signet';
-import { ChevronDown, LogOut } from '../components/icons';
+
+import {
+  ChevronDown,
+  FileText,
+  LogOut,
+} from '../components/icons';
+
 import { Tooltip } from '../components/ui';
 import { bottomRoutes, visibleGroups } from './routes';
 
@@ -21,7 +28,12 @@ export function Sidebar({
   onSignOut: () => void | Promise<void>;
 }) {
   const groups = visibleGroups(permissions);
+
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  const canOpenReviewerConsole = permissions.includes(
+    'verification_hub.review',
+  );
 
   const initials = userName
     .split(' ')
@@ -39,7 +51,11 @@ export function Sidebar({
 
         <div className="shell__brand-text">
           <span className="shell__brand-name">VISION-OS</span>
-          <span className="shell__brand-business" title={businessName}>
+
+          <span
+            className="shell__brand-business"
+            title={businessName}
+          >
             {businessName}
           </span>
         </div>
@@ -47,9 +63,14 @@ export function Sidebar({
 
       <nav className="shell__nav" aria-label="Main">
         {groups.map((group, index) => (
-          <div className="shell__group" key={group.group ?? `g-${index}`}>
+          <div
+            className="shell__group"
+            key={group.group ?? `g-${index}`}
+          >
             {group.group && (
-              <div className="shell__group-label">{group.group}</div>
+              <div className="shell__group-label">
+                {group.group}
+              </div>
             )}
 
             {group.items.map((item) => {
@@ -59,18 +80,28 @@ export function Sidebar({
                 <NavLink
                   to={item.path}
                   className={({ isActive }) =>
-                    isActive ? 'shell__item is-active' : 'shell__item'
+                    isActive
+                      ? 'shell__item is-active'
+                      : 'shell__item'
                   }
                 >
                   {Icon && <Icon size={18} />}
-                  <span className="shell__item-label">{item.label}</span>
+
+                  <span className="shell__item-label">
+                    {item.label}
+                  </span>
                 </NavLink>
               );
 
               return (
-                <div className="shell__item-wrap" key={item.path}>
+                <div
+                  className="shell__item-wrap"
+                  key={item.path}
+                >
                   {collapsed ? (
-                    <Tooltip label={item.label}>{link}</Tooltip>
+                    <Tooltip label={item.label}>
+                      {link}
+                    </Tooltip>
                   ) : (
                     link
                   )}
@@ -89,18 +120,28 @@ export function Sidebar({
             <NavLink
               to={item.path}
               className={({ isActive }) =>
-                isActive ? 'shell__item is-active' : 'shell__item'
+                isActive
+                  ? 'shell__item is-active'
+                  : 'shell__item'
               }
             >
               {Icon && <Icon size={18} />}
-              <span className="shell__item-label">{item.label}</span>
+
+              <span className="shell__item-label">
+                {item.label}
+              </span>
             </NavLink>
           );
 
           return (
-            <div className="shell__item-wrap" key={item.path}>
+            <div
+              className="shell__item-wrap"
+              key={item.path}
+            >
               {collapsed ? (
-                <Tooltip label={item.label}>{link}</Tooltip>
+                <Tooltip label={item.label}>
+                  {link}
+                </Tooltip>
               ) : (
                 link
               )}
@@ -116,11 +157,18 @@ export function Sidebar({
             aria-expanded={userMenuOpen}
             onClick={() => setUserMenuOpen((open) => !open)}
           >
-            <span className="shell__user-avatar">{initials}</span>
+            <span className="shell__user-avatar">
+              {initials}
+            </span>
 
             <span className="shell__user-text">
-              <span className="shell__user-name">{userName}</span>
-              <span className="shell__user-role">{userRole}</span>
+              <span className="shell__user-name">
+                {userName}
+              </span>
+
+              <span className="shell__user-role">
+                {userRole}
+              </span>
             </span>
 
             <ChevronDown size={14} />
@@ -130,8 +178,32 @@ export function Sidebar({
             <div className="user-menu__panel" role="menu">
               <div className="user-menu__identity">
                 <strong>{userName}</strong>
+
                 <span>{userRole}</span>
               </div>
+
+              {canOpenReviewerConsole && (
+                <>
+                  <div className="user-menu__section-label">
+                    Simulation mode
+                  </div>
+
+                  <NavLink
+                    to="/verification-reviewer"
+                    className="user-menu__reviewer"
+                    role="menuitem"
+                    onClick={() => setUserMenuOpen(false)}
+                  >
+                    <FileText size={16} />
+
+                    <span>
+                      Open Reviewer Console
+                    </span>
+                  </NavLink>
+
+                  <div className="user-menu__divider" />
+                </>
+              )}
 
               <button
                 type="button"
@@ -143,6 +215,7 @@ export function Sidebar({
                 }}
               >
                 <LogOut size={16} />
+
                 <span>Sign out</span>
               </button>
             </div>
