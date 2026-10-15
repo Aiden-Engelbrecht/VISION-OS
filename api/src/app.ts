@@ -19,6 +19,7 @@ import { projectsRouter } from './routes/projects.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 import { verificationHubRouter } from './routes/verificationHub.routes.js';
+import { verificationReviewerRouter } from './routes/verificationReviewer.routes.js';
 
 const app = express();
 
@@ -48,6 +49,11 @@ app.use(
 app.use(
   '/api/verification-hub',
   verificationHubRouter,
+);
+
+app.use(
+  '/api/verification-reviewer',
+  verificationReviewerRouter,
 );
 
 app.use('/api/project-workspace', projectsRouter);

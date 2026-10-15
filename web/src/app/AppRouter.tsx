@@ -34,6 +34,9 @@ import NotificationsPage from
 import VerificationHubPage from
   '../features/verification/VerificationHubPage';
 
+import VerificationReviewerConsolePage from
+  '../features/verification/VerificationReviewerConsolePage';
+
 import { ModuleAccessDenied } from
   '../features/business/ModuleAccessDenied';
 
@@ -277,6 +280,22 @@ export function AppRouter({
           'Verification Hub',
           () => (
             <VerificationHubPage
+              key={businessId}
+              businessId={businessId}
+              permissions={permissions}
+            />
+          ),
+        )}
+      />
+
+      {/* ── Reviewer Console — Simulation only ─────────────── */}
+      <Route
+        path="/verification-reviewer"
+        element={guard(
+          'verification_hub.review',
+          'Reviewer console',
+          () => (
+            <VerificationReviewerConsolePage
               key={businessId}
               businessId={businessId}
               permissions={permissions}
