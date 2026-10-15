@@ -49,7 +49,10 @@ function Failure({
 
       {error instanceof NerveApiError &&
         error.status === 403 && (
-          <p>Your access may have changed. Return to the workspace and try again.</p>
+          <p>
+            Your access may have changed. Return to the workspace
+            and try again.
+          </p>
         )}
     </div>
   );
@@ -108,8 +111,7 @@ function Pager({
 }
 
 function friendlySourceLabel(sourceId: unknown) {
-  const parts = String(sourceId ?? '').split(':');
-  const kind = parts[parts.length - 1];
+  const [kind] = String(sourceId ?? '').split(':');
 
   if (
     kind &&
@@ -286,10 +288,13 @@ function ContextPanel({
         <p className="nv-kicker">Using context</p>
 
         <div className="nv-context__chips">
-          <span>Compliance</span>
-          <span>Tasks</span>
-          <span>Finance</span>
-          <span>THE NERVE</span>
+          {sources.length > 0 ? (
+            sources.map((source) => (
+              <span key={source}>{source}</span>
+            ))
+          ) : (
+            <span>THE NERVE</span>
+          )}
         </div>
       </div>
 
@@ -314,6 +319,17 @@ function ContextPanel({
           without your confirmation.
         </p>
       </div>
+
+      {sources.includes('Verification Hub') && (
+        <div className="nv-verification-notice">
+          <strong>Simulated verification record</strong>
+          <p>
+            Verification Hub outcomes shown here are simulated workflow
+            records. They are not real authority approval or proof of
+            legal compliance.
+          </p>
+        </div>
+      )}
     </aside>
   );
 }
@@ -393,24 +409,25 @@ function ChatThread({
     `/conversations/${id}/messages?offset=${offset}`,
     nerveMessagesSchema,
   );
+
   useEffect(() => {
-  const messageArea = messagesRef.current;
+    const messageArea = messagesRef.current;
 
-  if (!messageArea) return;
+    if (!messageArea) return;
 
-  const frame = window.requestAnimationFrame(() => {
-    messageArea.scrollTo({
-      top: messageArea.scrollHeight,
-      behavior: 'smooth',
+    const frame = window.requestAnimationFrame(() => {
+      messageArea.scrollTo({
+        top: messageArea.scrollHeight,
+        behavior: 'smooth',
+      });
     });
-  });
 
-  return () => window.cancelAnimationFrame(frame);
-}, [
-  busy,
-  latest?.requestId,
-  history.data?.messages.length,
-]);
+    return () => window.cancelAnimationFrame(frame);
+  }, [
+    busy,
+    latest?.requestId,
+    history.data?.messages.length,
+  ]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -607,9 +624,9 @@ function ChatThread({
       <div className="nv-thread__body">
         <div className="nv-chat">
           <div
-  ref={messagesRef}
-  className="nv-thread__messages"
->
+            ref={messagesRef}
+            className="nv-thread__messages"
+          >
             {history.loading && <Loading />}
 
             {history.data?.messages.length === 0 && (

@@ -866,6 +866,18 @@
   gap: var(--space-3);
 }
 
+.nv-simulation-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
 .nv-answer-card {
   padding: var(--space-5);
   border: 1px solid var(--border);

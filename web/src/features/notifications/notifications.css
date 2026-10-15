@@ -327,3 +327,12 @@
     transition: none;
   }
 }
+.notifications__simulation-note {
+  margin: 7px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  line-height: 1.4;
+  text-transform: uppercase;
+}

@@ -45,6 +45,7 @@ const categoryLabels = {
   finance: 'Finance',
   crm: 'CRM',
   administration: 'Administration',
+  verification: 'Verification Hub',
   system: 'System',
 } as const;
 
@@ -103,6 +104,9 @@ function NotificationRow({
           notification.reminder_stage
         ];
 
+  const isVerification =
+    notification.category === 'verification';
+
   return (
     <article
       className={[
@@ -150,6 +154,12 @@ function NotificationRow({
       <p className="notifications__message">
         {notification.message}
       </p>
+
+      {isVerification ? (
+        <p className="notifications__simulation-note">
+          Simulated Verification Hub workflow record
+        </p>
+      ) : null}
 
       {notification.due_date ? (
         <p className="notifications__due">
@@ -200,9 +210,7 @@ export function NotificationsDrawer({
   const [revision, setRevision] = useState(0);
 
   const [state, setState] =
-    useState<LoadState>({
-      kind: 'loading',
-    });
+    useState<LoadState>({ kind: 'loading' });
 
   const [busyId, setBusyId] =
     useState<number | null>(null);
@@ -483,18 +491,14 @@ export function NotificationsDrawer({
             {state.data.notifications.map(
               (notification) => (
                 <NotificationRow
-                  key={
-                    notification.notification_id
-                  }
+                  key={notification.notification_id}
                   notification={notification}
                   busy={
                     busyId ===
                     notification.notification_id
                   }
                   onOpen={(selected) => {
-                    void openNotification(
-                      selected,
-                    );
+                    void openNotification(selected);
                   }}
                   onToggleRead={(selected) => {
                     void toggleRead(selected);

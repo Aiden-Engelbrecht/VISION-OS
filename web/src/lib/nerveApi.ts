@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { supabase } from './supabase';
 
 export class NerveApiError extends Error {
@@ -12,6 +13,7 @@ export class NerveApiError extends Error {
     options?: ErrorOptions,
   ) {
     super(message, options);
+
     this.name = 'NerveApiError';
     this.status = status;
     this.retryAt = retryAt;
@@ -25,6 +27,7 @@ export const nerveKinds = [
   'tasks',
   'compliance',
   'actions',
+  'verification',
   'customers',
   'interactions',
 ] as const;
@@ -38,31 +41,36 @@ export const nerveLabels: Record<NerveKind, string> = {
   tasks: 'Tasks',
   compliance: 'Compliance',
   actions: 'Corrective actions',
-  customers: 'Customers',
-  interactions: 'Customer interactions',
+  verification: 'Verification Hub',
+  customers: 'Clients',
+  interactions: 'Client interactions',
 };
 
-const sourceSchema = z.record(z.string(), z.unknown());
+const sourceSchema = z.record(
+  z.string(),
+  z.unknown(),
+);
 
 export const nerveAnswerSchema = z.object({
   answer: z.string(),
+
   source_ids: z.array(z.string()),
 
   recommendations: z.array(
-  z.object({
-    title: z.string(),
-    reason: z.string(),
-    source_ids: z.array(z.string()),
+    z.object({
+      title: z.string(),
+      reason: z.string(),
+      source_ids: z.array(z.string()),
 
-    action: z.object({
-      label: z.string(),
+      action: z.object({
+        label: z.string(),
 
-      path: z.string().regex(
-        /^\/(?:compliance\/frameworks\/\d+\/requirements\/\d+|actions\/\d+|projects\?(?:project|task)=\d+)$/,
-      ),
-    }).optional(),
-  }),
-),
+        path: z.string().regex(
+          /^\/(?:compliance\/frameworks\/\d+\/requirements\/\d+|actions\/\d+|projects\?(?:project|task)=\d+|verification-hub)$/,
+        ),
+      }).optional(),
+    }),
+  ),
 
   limitations: z.array(z.string()),
   sources: z.array(sourceSchema),
@@ -78,7 +86,9 @@ export const nerveAnswerSchema = z.object({
   }).optional(),
 });
 
-export type NerveAnswer = z.infer<typeof nerveAnswerSchema>;
+export type NerveAnswer = z.infer<
+  typeof nerveAnswerSchema
+>;
 
 export const nerveDatasetSchema = z.object({
   kind: z.enum(nerveKinds),
@@ -100,7 +110,10 @@ export const nervePulseSchema = z.object({
   as_of: z.string(),
   timezone: z.string(),
   coverage: z.record(z.string(), z.string()),
-  modules: z.record(z.string(), nerveDatasetSchema),
+  modules: z.record(
+    z.string(),
+    nerveDatasetSchema,
+  ),
 
   signals: z.array(
     z.object({
@@ -144,10 +157,17 @@ export const nerveMessagesSchema = z.object({
     z.object({
       ai_interaction_id: z.string(),
       request_id: z.string().uuid(),
-      interaction_type: z.enum(['chat', 'briefing']),
+      interaction_type: z.enum([
+        'chat',
+        'briefing',
+      ]),
       prompt_summary: z.string(),
       response_summary: z.string().nullable(),
-      state: z.enum(['pending', 'completed', 'failed']),
+      state: z.enum([
+        'pending',
+        'completed',
+        'failed',
+      ]),
       created_at: z.string(),
       completed_at: z.string().nullable(),
       lease_until: z.string(),
@@ -185,7 +205,9 @@ export function nerveDate(value: string) {
 }
 
 export function nerveText(value: unknown): string {
-  if (value === null || value === undefined) return '—';
+  if (value === null || value === undefined) {
+    return '—';
+  }
 
   if (typeof value === 'boolean') {
     return value ? 'Yes' : 'No';
@@ -222,7 +244,10 @@ export async function nerveRequest<T>(
   }
 
   if (!session) {
-    throw new NerveApiError(401, 'Please sign in again.');
+    throw new NerveApiError(
+      401,
+      'Please sign in again.',
+    );
   }
 
   options.signal?.throwIfAborted();
@@ -231,28 +256,45 @@ export async function nerveRequest<T>(
 
   const abort = () => controller.abort();
 
-  options.signal?.addEventListener('abort', abort, {
-    once: true,
-  });
+  options.signal?.addEventListener(
+    'abort',
+    abort,
+    { once: true },
+  );
 
-  const timer = window.setTimeout(abort, 75000);
+  const timer = window.setTimeout(
+    abort,
+    75000,
+  );
 
   try {
-    const response = await fetch(`/api/nerve${path}`, {
-      method: options.method ?? 'GET',
-      signal: controller.signal,
+    const response = await fetch(
+      `/api/nerve${path}`,
+      {
+        method: options.method ?? 'GET',
+        signal: controller.signal,
 
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
+        headers: {
+          Authorization:
+            `Bearer ${session.access_token}`,
+
+          ...(options.body === undefined
+            ? {}
+            : {
+                'Content-Type':
+                  'application/json',
+              }),
+        },
+
         ...(options.body === undefined
           ? {}
-          : { 'Content-Type': 'application/json' }),
+          : {
+              body: JSON.stringify(
+                options.body,
+              ),
+            }),
       },
-
-      ...(options.body === undefined
-        ? {}
-        : { body: JSON.stringify(options.body) }),
-    });
+    );
 
     const raw = await response.text();
 
@@ -280,15 +322,23 @@ export async function nerveRequest<T>(
         ? failure.data.retry_after_seconds
         : undefined;
 
-      const header = response.headers.get('Retry-After');
+      const header = response.headers.get(
+        'Retry-After',
+      );
+
       let seconds = bodySeconds;
 
-      if (seconds === undefined && header !== null) {
+      if (
+        seconds === undefined &&
+        header !== null
+      ) {
         const numeric = Number(header);
 
         seconds = Number.isFinite(numeric)
           ? numeric
-          : (Date.parse(header) - Date.now()) / 1000;
+          : (
+              Date.parse(header) - Date.now()
+            ) / 1000;
       }
 
       const retryAt =
@@ -301,7 +351,8 @@ export async function nerveRequest<T>(
       throw new NerveApiError(
         response.status,
         failure.success
-          ? failure.data.error ?? 'NERVE request failed.'
+          ? failure.data.error ??
+              'NERVE request failed.'
           : 'NERVE request failed.',
         retryAt,
       );
@@ -321,18 +372,26 @@ export async function nerveRequest<T>(
 
     return parsed.data;
   } catch (cause) {
-    if (cause instanceof NerveApiError) throw cause;
+    if (cause instanceof NerveApiError) {
+      throw cause;
+    }
 
     throw new NerveApiError(
       0,
       controller.signal.aborted
-        ? 'The request stopped or timed out. Check saved history before retrying.'
-        : 'Could not reach the API. Check your connection and saved history.',
+        ? 'The request stopped or timed out. ' +
+            'Check saved history before retrying.'
+        : 'Could not reach the API. Check your connection ' +
+            'and saved history.',
       null,
       { cause },
     );
   } finally {
     window.clearTimeout(timer);
-    options.signal?.removeEventListener('abort', abort);
+
+    options.signal?.removeEventListener(
+      'abort',
+      abort,
+    );
   }
 }
