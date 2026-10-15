@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -30,6 +31,7 @@ const kinds = [
   'tasks',
   'compliance',
   'actions',
+  'verification',
   'customers',
   'interactions',
 ] as const;
@@ -134,6 +136,13 @@ function actionForSource(
       path:
         `/compliance/frameworks/${frameworkId}` +
         `/requirements/${recordId}`,
+    };
+  }
+
+  if (kind === 'verification') {
+    return {
+      label: 'Open Verification Hub',
+      path: '/verification-hub',
     };
   }
 
@@ -393,6 +402,30 @@ function fail(res: Response, error: unknown) {
   });
 }
 
+function statusCount(
+  dataset: Dataset,
+  status: string,
+): number {
+  const byStatus = dataset.summary.by_status;
+
+  if (
+    typeof byStatus !== 'object' ||
+    byStatus === null ||
+    Array.isArray(byStatus)
+  ) {
+    return 0;
+  }
+
+  const value = (
+    byStatus as Record<string, unknown>
+  )[status];
+
+  return typeof value === 'number' &&
+    Number.isFinite(value)
+    ? value
+    : 0;
+}
+
 function signals(context: Context) {
   const output: {
     code: string;
@@ -418,6 +451,22 @@ function signals(context: Context) {
         });
       }
     };
+
+    if (kind === 'verification') {
+      add(
+        'verification_returned_for_action',
+        statusCount(dataset, 'returned_for_action'),
+        'high',
+      );
+
+      add(
+        'verification_expiring_soon',
+        dataset.summary.due_next_14_days,
+        'medium',
+      );
+
+      continue;
+    }
 
     add('overdue', dataset.summary.overdue, 'high');
 
@@ -513,6 +562,11 @@ Do not invent causal links across modules.
 Money is ZAR decimal strings; use supplied totals.
 Cash movement is not profit, a bank balance or a forecast.
 Compliance is the latest recorded assessment, not legal certification.
+Verification Hub records are simulated workflow records, not confirmation
+from a real authority or proof of legal compliance.
+A verified simulated record must always be described as simulated.
+When recommending a specific verification submission, cite its exact
+verification source ID so VISION-OS can provide a verified navigation button.
 No combined compliance score is defined.
 An absent ready upload means evidence is absent from this system,
 not that the business broke a law.
@@ -723,6 +777,8 @@ async function generate(
     tasks: /task|work|deadline/i,
     compliance: /compliance|framework|requirement|evidence/i,
     actions: /corrective|action/i,
+    verification:
+      /verification|verified|review|resubmit|authority|expiry|expire|approval/i,
     customers: /customer|client|crm/i,
     interactions: /interaction|communication|contact/i,
   };
@@ -736,6 +792,7 @@ async function generate(
     : Object.values(context.modules).filter(
         (dataset) => [
           'compliance',
+          'verification',
           'tasks',
           'actions',
           'invoices',

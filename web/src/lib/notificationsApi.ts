@@ -12,6 +12,7 @@ export const NotificationCategorySchema = z.enum([
   'finance',
   'crm',
   'administration',
+  'verification',
   'system',
 ]);
 
@@ -37,6 +38,8 @@ export const NotificationEntitySchema = z.enum([
   'financial_transaction',
   'customer',
   'system_user',
+  'verification_submission',
+  'verification_corrective_action',
 ]);
 
 export const NotificationStageSchema = z.enum([
