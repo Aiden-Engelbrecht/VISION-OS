@@ -3,18 +3,25 @@ import {
   useState,
 } from 'react';
 
-import { useNavigate } from 'react-router-dom';
+import {
+  useNavigate,
+} from 'react-router-dom';
 
-import { Button } from '../../components/ui/Button';
-import { Drawer } from '../../components/ui/Drawer';
+import {
+  Button,
+  Drawer,
+} from '../../components/ui';
 
 import {
   listNotifications,
   markAllNotificationsRead,
   setNotificationRead,
-  type AppNotification,
-  type NotificationList,
-  type NotificationStatus,
+} from '../../lib/notificationsApi';
+
+import type {
+  AppNotification,
+  NotificationList,
+  NotificationStatus,
 } from '../../lib/notificationsApi';
 
 import './notifications.css';
@@ -35,53 +42,106 @@ type LoadState =
 type NotificationsDrawerProps = {
   open: boolean;
   onClose: () => void;
-  onUnreadCountChanged: () => void;
+  onUnreadCountChanged:
+    () => void;
 };
 
 const categoryLabels = {
-  compliance: 'Compliance',
-  actions: 'Corrective action',
-  projects: 'Projects',
-  finance: 'Finance',
-  crm: 'CRM',
-  administration: 'Administration',
-  verification: 'Verification Hub',
-  system: 'System',
+  compliance:
+    'Compliance',
+  actions:
+    'Corrective action',
+  projects:
+    'Projects',
+  finance:
+    'Finance',
+  crm:
+    'CRM',
+  administration:
+    'Administration',
+  verification:
+    'Verification Hub',
+  system:
+    'System',
 } as const;
 
 const stageLabels = {
-  upcoming: 'Upcoming',
-  due: 'Due today',
-  overdue: 'Overdue',
+  upcoming:
+    'Upcoming',
+  due:
+    'Due today',
+  overdue:
+    'Overdue',
 } as const;
 
-function formatDate(value: string): string {
-  const date = new Date(`${value}T00:00:00`);
+function formatDate(
+  value: string,
+): string {
+  const date =
+    new Date(
+      `${value}T00:00:00`,
+    );
 
-  if (Number.isNaN(date.getTime())) {
+  if (
+    Number.isNaN(
+      date.getTime(),
+    )
+  ) {
     return value;
   }
 
-  return new Intl.DateTimeFormat('en-ZA', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  return new Intl.DateTimeFormat(
+    'en-ZA',
+    {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    },
+  ).format(date);
 }
 
-function formatTime(value: string): string {
-  const date = new Date(value);
+function formatTime(
+  value: string,
+): string {
+  const date =
+    new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
+  if (
+    Number.isNaN(
+      date.getTime(),
+    )
+  ) {
     return value;
   }
 
-  return new Intl.DateTimeFormat('en-ZA', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
+  return new Intl.DateTimeFormat(
+    'en-ZA',
+    {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    },
+  ).format(date);
+}
+
+function notificationDestination(
+  notification:
+    AppNotification,
+): string | null {
+  if (
+    notification.category ===
+      'verification' &&
+    notification.entity_name ===
+      'verification_submission'
+  ) {
+    return `/actions?source=verification&submission=${notification.entity_id}`;
+  }
+
+  return (
+    notification.action_path ??
+    null
+  );
 }
 
 function NotificationRow({
@@ -90,22 +150,34 @@ function NotificationRow({
   onOpen,
   onToggleRead,
 }: {
-  notification: AppNotification;
+  notification:
+    AppNotification;
   busy: boolean;
-  onOpen: (notification: AppNotification) => void;
+  onOpen: (
+    notification:
+      AppNotification,
+  ) => void;
   onToggleRead: (
-    notification: AppNotification,
+    notification:
+      AppNotification,
   ) => void;
 }) {
   const stageLabel =
-    notification.reminder_stage === null
+    notification.reminder_stage ===
+    null
       ? null
       : stageLabels[
           notification.reminder_stage
         ];
 
   const isVerification =
-    notification.category === 'verification';
+    notification.category ===
+    'verification';
+
+  const destination =
+    notificationDestination(
+      notification,
+    );
 
   return (
     <article
@@ -118,18 +190,22 @@ function NotificationRow({
     >
       <div className="notifications__item-topline">
         <div className="notifications__labels">
-          {!notification.is_read ? (
+          {!notification.is_read && (
             <span
               className="notifications__unread-dot"
               aria-label="Unread"
             />
-          ) : null}
+          )}
 
           <span className="notifications__category">
-            {categoryLabels[notification.category]}
+            {
+              categoryLabels[
+                notification.category
+              ]
+            }
           </span>
 
-          {stageLabel ? (
+          {stageLabel && (
             <span
               className={[
                 'notifications__stage',
@@ -138,53 +214,71 @@ function NotificationRow({
             >
               {stageLabel}
             </span>
-          ) : null}
+          )}
         </div>
 
         <time
           className="notifications__received"
-          dateTime={notification.sent_at}
+          dateTime={
+            notification.sent_at
+          }
         >
-          {formatTime(notification.sent_at)}
+          {formatTime(
+            notification.sent_at,
+          )}
         </time>
       </div>
 
-      <h3>{notification.title}</h3>
+      <h3>
+        {notification.title}
+      </h3>
 
       <p className="notifications__message">
         {notification.message}
       </p>
 
-      {isVerification ? (
+      {isVerification && (
         <p className="notifications__simulation-note">
-          Simulated Verification Hub workflow record
+          Simulated Verification
+          Hub workflow record
         </p>
-      ) : null}
+      )}
 
-      {notification.due_date ? (
+      {notification.due_date && (
         <p className="notifications__due">
-          Due {formatDate(notification.due_date)}
+          Due{' '}
+          {formatDate(
+            notification.due_date,
+          )}
         </p>
-      ) : null}
+      )}
 
       <div className="notifications__item-actions">
-        {notification.action_path ? (
+        {destination && (
           <Button
             variant="secondary"
             size="sm"
             disabled={busy}
-            onClick={() => onOpen(notification)}
+            onClick={() =>
+              onOpen(
+                notification,
+              )
+            }
           >
-            Open
+            {isVerification
+              ? 'Open action'
+              : 'Open'}
           </Button>
-        ) : null}
+        )}
 
         <Button
           variant="ghost"
           size="sm"
           loading={busy}
           onClick={() =>
-            onToggleRead(notification)
+            onToggleRead(
+              notification,
+            )
           }
         >
           {notification.is_read
@@ -201,86 +295,149 @@ export function NotificationsDrawer({
   onClose,
   onUnreadCountChanged,
 }: NotificationsDrawerProps) {
-  const navigate = useNavigate();
+  const navigate =
+    useNavigate();
 
-  const [status, setStatus] =
-    useState<NotificationStatus>('all');
+  const [
+    status,
+    setStatus,
+  ] =
+    useState<NotificationStatus>(
+      'all',
+    );
 
-  const [offset, setOffset] = useState(0);
-  const [revision, setRevision] = useState(0);
+  const [
+    offset,
+    setOffset,
+  ] = useState(0);
 
-  const [state, setState] =
-    useState<LoadState>({ kind: 'loading' });
+  const [
+    revision,
+    setRevision,
+  ] = useState(0);
 
-  const [busyId, setBusyId] =
-    useState<number | null>(null);
+  const [
+    state,
+    setState,
+  ] = useState<LoadState>({
+    kind: 'loading',
+  });
 
-  const [markingAll, setMarkingAll] =
-    useState(false);
+  const [
+    busyId,
+    setBusyId,
+  ] = useState<
+    number | null
+  >(null);
 
-  const [actionError, setActionError] =
-    useState('');
+  const [
+    markingAll,
+    setMarkingAll,
+  ] = useState(false);
+
+  const [
+    actionError,
+    setActionError,
+  ] = useState('');
 
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    const controller = new AbortController();
+    const controller =
+      new AbortController();
 
     listNotifications({
       status,
       limit: 20,
       offset,
-      signal: controller.signal,
+      signal:
+        controller.signal,
     })
       .then((data) => {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal
+            .aborted
+        ) {
           setState({
             kind: 'ready',
             data,
           });
         }
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setState({
-            kind: 'error',
-            message:
-              error instanceof Error
-                ? error.message
-                : 'Notifications could not be loaded.',
-          });
-        }
-      });
+      .catch(
+        (
+          error: unknown,
+        ) => {
+          if (
+            !controller.signal
+              .aborted
+          ) {
+            setState({
+              kind: 'error',
+              message:
+                error instanceof
+                Error
+                  ? error.message
+                  : 'Notifications could not be loaded.',
+            });
+          }
+        },
+      );
 
     return () => {
       controller.abort();
     };
-  }, [open, offset, revision, status]);
+  }, [
+    open,
+    offset,
+    revision,
+    status,
+  ]);
 
   function refresh() {
     setActionError('');
-    setState({ kind: 'loading' });
-    setRevision((current) => current + 1);
+    setState({
+      kind: 'loading',
+    });
+
+    setRevision(
+      (current) =>
+        current + 1,
+    );
   }
 
   function changeStatus(
-    nextStatus: NotificationStatus,
+    nextStatus:
+      NotificationStatus,
   ) {
-    if (nextStatus === status) {
+    if (
+      nextStatus ===
+      status
+    ) {
       return;
     }
 
-    setStatus(nextStatus);
+    setStatus(
+      nextStatus,
+    );
+
     setOffset(0);
-    setState({ kind: 'loading' });
+
+    setState({
+      kind: 'loading',
+    });
   }
 
   async function toggleRead(
-    notification: AppNotification,
+    notification:
+      AppNotification,
   ) {
-    setBusyId(notification.notification_id);
+    setBusyId(
+      notification.notification_id,
+    );
+
     setActionError('');
 
     try {
@@ -303,13 +460,19 @@ export function NotificationsDrawer({
   }
 
   async function openNotification(
-    notification: AppNotification,
+    notification:
+      AppNotification,
   ) {
-    setBusyId(notification.notification_id);
+    setBusyId(
+      notification.notification_id,
+    );
+
     setActionError('');
 
     try {
-      if (!notification.is_read) {
+      if (
+        !notification.is_read
+      ) {
         await setNotificationRead(
           notification.notification_id,
           true,
@@ -318,9 +481,16 @@ export function NotificationsDrawer({
         onUnreadCountChanged();
       }
 
-      if (notification.action_path) {
+      const destination =
+        notificationDestination(
+          notification,
+        );
+
+      if (destination) {
         onClose();
-        navigate(notification.action_path);
+        navigate(
+          destination,
+        );
       }
     } catch (error) {
       setActionError(
@@ -358,30 +528,37 @@ export function NotificationsDrawer({
       : 0;
 
   const footer =
-    state.kind === 'ready' ? (
-      <div className="notifications__footer">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={refresh}
-        >
-          Refresh
-        </Button>
+    state.kind === 'ready'
+      ? (
+          <div className="notifications__footer">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={
+                refresh
+              }
+            >
+              Refresh
+            </Button>
 
-        {unreadCount > 0 ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={markingAll}
-            onClick={() => {
-              void markAllRead();
-            }}
-          >
-            Mark all read
-          </Button>
-        ) : null}
-      </div>
-    ) : undefined;
+            {unreadCount >
+              0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={
+                  markingAll
+                }
+                onClick={() =>
+                  void markAllRead()
+                }
+              >
+                Mark all read
+              </Button>
+            )}
+          </div>
+        )
+      : undefined;
 
   return (
     <Drawer
@@ -393,7 +570,9 @@ export function NotificationsDrawer({
           : 'Your business alerts and assigned work'
       }
       footer={footer}
-      locked={markingAll}
+      locked={
+        markingAll
+      }
       className="notifications-drawer"
       onClose={onClose}
     >
@@ -409,8 +588,14 @@ export function NotificationsDrawer({
                 ? 'is-active'
                 : ''
             }
-            aria-pressed={status === 'all'}
-            onClick={() => changeStatus('all')}
+            aria-pressed={
+              status === 'all'
+            }
+            onClick={() =>
+              changeStatus(
+                'all',
+              )
+            }
           >
             All
           </button>
@@ -418,147 +603,206 @@ export function NotificationsDrawer({
           <button
             type="button"
             className={
-              status === 'unread'
+              status ===
+              'unread'
                 ? 'is-active'
                 : ''
             }
-            aria-pressed={status === 'unread'}
+            aria-pressed={
+              status ===
+              'unread'
+            }
             onClick={() =>
-              changeStatus('unread')
+              changeStatus(
+                'unread',
+              )
             }
           >
             Unread
           </button>
         </div>
 
-        {actionError ? (
+        {actionError && (
           <p
             className="notifications__error"
             role="alert"
           >
             {actionError}
           </p>
-        ) : null}
+        )}
 
-        {state.kind === 'loading' ? (
+        {state.kind ===
+          'loading' && (
           <div
             className="notifications__loading"
             role="status"
           >
-            Loading notifications…
+            Loading
+            notifications…
           </div>
-        ) : null}
+        )}
 
-        {state.kind === 'error' ? (
+        {state.kind ===
+          'error' && (
           <div className="notifications__empty">
-            <h3>Notifications unavailable</h3>
+            <h3>
+              Notifications
+              unavailable
+            </h3>
 
-            <p>{state.message}</p>
+            <p>
+              {state.message}
+            </p>
 
             <Button
               variant="secondary"
               size="sm"
-              onClick={refresh}
+              onClick={
+                refresh
+              }
             >
               Try again
             </Button>
           </div>
-        ) : null}
+        )}
 
-        {state.kind === 'ready' &&
-        state.data.notifications.length === 0 ? (
-          <div className="notifications__empty">
-            <div
-              className="notifications__empty-mark"
-              aria-hidden="true"
-            >
-              ✓
+        {state.kind ===
+          'ready' &&
+          state.data
+            .notifications
+            .length === 0 && (
+            <div className="notifications__empty">
+              <div
+                className="notifications__empty-mark"
+                aria-hidden="true"
+              >
+                ✓
+              </div>
+
+              <h3>
+                You’re all caught
+                up
+              </h3>
+
+              <p>
+                {status ===
+                'unread'
+                  ? 'There are no unread notifications.'
+                  : 'There are no notifications to display.'}
+              </p>
             </div>
+          )}
 
-            <h3>You’re all caught up</h3>
+        {state.kind ===
+          'ready' &&
+          state.data
+            .notifications
+            .length > 0 && (
+            <div className="notifications__list">
+              {state.data.notifications.map(
+                (
+                  notification,
+                ) => (
+                  <NotificationRow
+                    key={
+                      notification.notification_id
+                    }
+                    notification={
+                      notification
+                    }
+                    busy={
+                      busyId ===
+                      notification.notification_id
+                    }
+                    onOpen={(
+                      selected,
+                    ) => {
+                      void openNotification(
+                        selected,
+                      );
+                    }}
+                    onToggleRead={(
+                      selected,
+                    ) => {
+                      void toggleRead(
+                        selected,
+                      );
+                    }}
+                  />
+                ),
+              )}
+            </div>
+          )}
 
-            <p>
-              {status === 'unread'
-                ? 'There are no unread notifications.'
-                : 'There are no notifications to display.'}
-            </p>
-          </div>
-        ) : null}
+        {state.kind ===
+          'ready' &&
+          state.data
+            .pagination
+            .total > 20 && (
+            <div className="notifications__pagination">
+              <span>
+                {state.data
+                  .pagination
+                  .offset + 1}
+                –
+                {Math.min(
+                  state.data
+                    .pagination
+                    .offset +
+                    state.data
+                      .pagination
+                      .limit,
+                  state.data
+                    .pagination
+                    .total,
+                )}{' '}
+                of{' '}
+                {
+                  state.data
+                    .pagination
+                    .total
+                }
+              </span>
 
-        {state.kind === 'ready' &&
-        state.data.notifications.length > 0 ? (
-          <div className="notifications__list">
-            {state.data.notifications.map(
-              (notification) => (
-                <NotificationRow
-                  key={notification.notification_id}
-                  notification={notification}
-                  busy={
-                    busyId ===
-                    notification.notification_id
+              <div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={
+                    offset === 0
                   }
-                  onOpen={(selected) => {
-                    void openNotification(selected);
-                  }}
-                  onToggleRead={(selected) => {
-                    void toggleRead(selected);
-                  }}
-                />
-              ),
-            )}
-          </div>
-        ) : null}
+                  onClick={() =>
+                    setOffset(
+                      Math.max(
+                        0,
+                        offset - 20,
+                      ),
+                    )
+                  }
+                >
+                  Previous
+                </Button>
 
-        {state.kind === 'ready' &&
-        state.data.pagination.total > 20 ? (
-          <div className="notifications__pagination">
-            <span>
-              {state.data.pagination.offset + 1}–
-              {Math.min(
-                state.data.pagination.offset +
-                  state.data.pagination.limit,
-                state.data.pagination.total,
-              )}{' '}
-              of {state.data.pagination.total}
-            </span>
-
-            <div>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={
-                  state.data.pagination.offset === 0
-                }
-                onClick={() => {
-                  setState({ kind: 'loading' });
-                  setOffset((current) =>
-                    Math.max(0, current - 20),
-                  );
-                }}
-              >
-                Previous
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={
-                  state.data.pagination.offset +
-                    state.data.pagination.limit >=
-                  state.data.pagination.total
-                }
-                onClick={() => {
-                  setState({ kind: 'loading' });
-                  setOffset(
-                    (current) => current + 20,
-                  );
-                }}
-              >
-                Next
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={
+                    offset + 20 >=
+                    state.data
+                      .pagination
+                      .total
+                  }
+                  onClick={() =>
+                    setOffset(
+                      offset + 20,
+                    )
+                  }
+                >
+                  Next
+                </Button>
+              </div>
             </div>
-          </div>
-        ) : null}
+          )}
       </div>
     </Drawer>
   );
