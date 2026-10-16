@@ -9,6 +9,12 @@
   padding: 28px;
 }
 
+.employees__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .employees__header,
 .employees__detail-heading,
 .employees__documents-heading,
@@ -344,6 +350,11 @@
   .employees__documents-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .employees__header-actions {
+    width: 100%;
+    flex-wrap: wrap;
   }
 
   .employees__fields,

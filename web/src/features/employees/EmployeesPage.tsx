@@ -72,6 +72,62 @@ function fileType(file: File): string | null {
   return null;
 }
 
+function csvCell(value: string | null | undefined): string {
+  let text = value ?? '';
+
+  // Prevent spreadsheet formula execution for untrusted directory fields.
+  if (/^[\t\r ]*[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
+
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function downloadEmployeeCsv(employees: Employee[]): void {
+  const headers = [
+    'First name',
+    'Last name',
+    'Work email',
+    'Phone',
+    'Job title',
+    'Department',
+    'Employment status',
+    'Start date',
+    'Manager',
+  ];
+
+  const rows = employees.map((employee) => [
+    employee.first_name,
+    employee.last_name,
+    employee.email ?? '',
+    employee.phone ?? '',
+    employee.job_title ?? '',
+    employee.department ?? '',
+    statusLabel(employee.employment_status),
+    employee.start_date ?? '',
+    employee.manager_name ?? '',
+  ]);
+
+  const csv = [
+    headers.map(csvCell).join(','),
+    ...rows.map((row) => row.map(csvCell).join(',')),
+  ].join('\r\n');
+
+  // UTF-8 BOM helps Excel recognise accented and international characters.
+  const blob = new Blob([`\uFEFF${csv}`], {
+    type: 'text/csv;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = window.document.createElement('a');
+
+  link.href = url;
+  link.download = `employee-directory-${new Date().toISOString().slice(0, 10)}.csv`;
+  window.document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function statusLabel(status: Employee['employment_status']): string {
   if (status === 'on_leave') return 'On leave';
   if (status === 'terminated') return 'Former';
@@ -83,6 +139,7 @@ export default function EmployeesPage({
   permissions,
 }: Props) {
   const canManage = permissions.includes('employees.manage');
+  const isOwner = permissions.includes('settings.business.manage');
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [managers, setManagers] = useState<
@@ -95,6 +152,7 @@ export default function EmployeesPage({
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<EmployeeFormValues>(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -136,7 +194,7 @@ export default function EmployeesPage({
       try {
         const [people, managerList] = await Promise.all([
           listEmployees(search),
-          canManage ? listManagers() : Promise.resolve([]),
+          isOwner ? listManagers() : Promise.resolve([]),
         ]);
 
         if (!active) return;
@@ -161,7 +219,7 @@ export default function EmployeesPage({
     return () => {
       active = false;
     };
-  }, [canManage, search]);
+  }, [canManage, isOwner, search]);
 
   useEffect(() => {
     if (!selected) {
@@ -258,6 +316,26 @@ export default function EmployeesPage({
     }
   }
 
+  async function exportDirectory() {
+    setExporting(true);
+    setError(null);
+
+    try {
+      // The API applies the caller's employee-directory scope:
+      // owners receive the business directory; managers receive their permitted team.
+      const directory = await listEmployees('');
+      downloadEmployeeCsv(directory);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The employee directory could not be exported.',
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function download(document: EmployeeDocument) {
     if (!selected) return;
     setError(null);
@@ -279,13 +357,24 @@ export default function EmployeesPage({
         </div>
 
         {canManage && (
-          <button
-            type="button"
-            className="employees__primary"
-            onClick={startCreate}
-          >
-            Add employee
-          </button>
+          <div className="employees__header-actions">
+            <button
+              type="button"
+              className="employees__secondary"
+              disabled={loading || exporting}
+              onClick={() => void exportDirectory()}
+              title="Export employees you are permitted to view as a CSV file that opens in Excel"
+            >
+              {exporting ? 'Preparing…' : 'Export spreadsheet'}
+            </button>
+            <button
+              type="button"
+              className="employees__primary"
+              onClick={startCreate}
+            >
+              Add employee
+            </button>
+          </div>
         )}
       </header>
 
@@ -451,7 +540,7 @@ export default function EmployeesPage({
                   </select>
                 </label>
 
-                {canManage && (
+                {isOwner && (
                   <label className="employees__field-wide">
                     Manager
                     <select
