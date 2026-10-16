@@ -76,7 +76,7 @@ function csvCell(value: string | null | undefined): string {
   let text = value ?? '';
 
   // Prevent spreadsheet formula execution for untrusted directory fields.
-  if (/^[\\t\\r ]*[=+\\-@]/.test(text)) {
+  if (/^[\t\r ]*[=+\-@]/.test(text)) {
     text = `'${text}`;
   }
 
@@ -111,10 +111,10 @@ function downloadEmployeeCsv(employees: Employee[]): void {
   const csv = [
     headers.map(csvCell).join(','),
     ...rows.map((row) => row.map(csvCell).join(',')),
-  ].join('\\r\\n');
+  ].join('\r\n');
 
   // UTF-8 BOM helps Excel recognise accented and international characters.
-  const blob = new Blob([`\\uFEFF${csv}`], {
+  const blob = new Blob([`\uFEFF${csv}`], {
     type: 'text/csv;charset=utf-8',
   });
   const url = URL.createObjectURL(blob);
