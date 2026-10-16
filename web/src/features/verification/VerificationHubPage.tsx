@@ -39,11 +39,14 @@ import {
 import type {
   VerificationCorrectiveAction,
   VerificationReadiness,
+  VerificationReviewFeedback,
   VerificationScheme,
   VerificationSubmission,
   VerificationSubmissionDetail,
-  VerificationReviewFeedback,
 } from '../../lib/verificationHubApi';
+
+import { SubmissionJourneyPanel } from './SubmissionJourneyPanel';
+import { SubmissionPackagePanel } from './SubmissionPackagePanel';
 
 import './verification.css';
 
@@ -51,7 +54,6 @@ type Props = {
   businessId: number;
   permissions: string[];
 };
-import { SubmissionPackagePanel } from './SubmissionPackagePanel';
 
 type LoadState =
   | { kind: 'loading' }
@@ -74,8 +76,8 @@ type FeedbackState =
   | { kind: 'loading' }
   | {
       kind: 'ready';
-      review: VerificationReviewFeedback;
-      action: VerificationCorrectiveAction;
+      review: VerificationReviewFeedback | null;
+      action: VerificationCorrectiveAction | null;
     }
   | { kind: 'error'; message: string };
 
@@ -97,7 +99,10 @@ function readableStatus(value: string): string {
 }
 
 function statusClass(status: string): string {
-  if (status === 'verified') {
+  if (
+    status === 'verified' ||
+    status === 'completed'
+  ) {
     return 'vh__status vh__status--success';
   }
 
@@ -110,24 +115,13 @@ function statusClass(status: string): string {
 
   if (
     status === 'submitted' ||
-    status === 'under_review'
+    status === 'under_review' ||
+    status === 'in_progress'
   ) {
     return 'vh__status vh__status--warning';
   }
 
   return 'vh__status';
-}
-
-function actionStatusLabel(status: string): string {
-  if (status === 'in_progress') {
-    return 'In progress';
-  }
-
-  if (status === 'completed') {
-    return 'Completed';
-  }
-
-  return 'Open';
 }
 
 function SchemeReadinessCard({
@@ -269,7 +263,11 @@ function SchemeReadinessCard({
       {activeSubmission ? (
         <div className="vh__active-submission">
           <div>
-            <span className={statusClass(activeSubmission.status)}>
+            <span
+              className={statusClass(
+                activeSubmission.status,
+              )}
+            >
               {readableStatus(activeSubmission.status)}
             </span>
 
@@ -318,7 +316,7 @@ function ReturnedForActionPanel({
 }) {
   const [saving, setSaving] = useState(false);
   const [resubmitting, setResubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   const [declaration, setDeclaration] = useState(
     defaultDeclaration,
@@ -331,10 +329,11 @@ function ReturnedForActionPanel({
     return (
       <Panel
         title="Reviewer feedback"
-        subtitle="The returned-for-action record is loading."
+        subtitle="The reviewer returned this submission, but the feedback details are not available yet."
       >
         <p className="vh__muted">
-          Refresh this submission if the feedback does not appear.
+          Refresh the submission to try loading the feedback
+          again.
         </p>
       </Panel>
     );
@@ -348,10 +347,10 @@ function ReturnedForActionPanel({
   async function updateAction(
     nextStatus: 'in_progress' | 'completed',
   ) {
-    try {
-      setSaving(true);
-      setError('');
+    setSaving(true);
+    setError(null);
 
+    try {
       await updateVerificationCorrectiveAction(
         correctiveActionId,
         nextStatus,
@@ -359,8 +358,8 @@ function ReturnedForActionPanel({
       );
 
       await onChanged();
-    } catch (nextError) {
-      setError(verificationHubMessage(nextError));
+    } catch (updateError) {
+      setError(verificationHubMessage(updateError));
     } finally {
       setSaving(false);
     }
@@ -371,162 +370,176 @@ function ReturnedForActionPanel({
   ) {
     event.preventDefault();
 
-    try {
-      setResubmitting(true);
-      setError('');
+    const confirmation = declaration.trim();
 
+    if (confirmation.length < 20) {
+      setError(
+        'Please provide an owner confirmation of at least 20 characters before resubmitting.',
+      );
+      return;
+    }
+
+    setResubmitting(true);
+    setError(null);
+
+    try {
       await resubmitVerificationSubmission(
         submissionId,
-        declaration.trim(),
+        confirmation,
       );
 
       await onChanged();
-    } catch (nextError) {
-      setError(verificationHubMessage(nextError));
+    } catch (resubmitError) {
+      setError(verificationHubMessage(resubmitError));
     } finally {
       setResubmitting(false);
     }
   }
 
+  const isCompleted = action.status === 'completed';
+
   return (
     <>
       <Panel
-        title="Reviewer feedback"
-        subtitle="The simulated reviewer returned this package for action before another review can begin."
-        className="vh__feedback-panel"
+        title="What needs your attention"
+        subtitle="Reviewer feedback and the corrective action are kept together here."
+        className="vh__action-workspace"
       >
-        <dl className="vh__summary-list">
-          <div>
-            <dt>Reviewed by</dt>
-            <dd>{review.reviewer_name}</dd>
-          </div>
-
-          <div>
-            <dt>Resubmission deadline</dt>
-            <dd>
-              {review.resubmission_due_date ??
-                'Not available'}
-            </dd>
-          </div>
-
-          <div>
-            <dt>Decision</dt>
-            <dd>Returned for action</dd>
-          </div>
-        </dl>
-
-        <div className="vh__feedback-comment">
-          <strong>What needs attention</strong>
-
-          <p>
-            {review.decision_comment ??
-              'The reviewer did not provide additional comments.'}
-          </p>
-        </div>
-      </Panel>
-
-      <Panel
-        title="Linked corrective action"
-        subtitle="This action was created automatically from the reviewer’s return. Complete it before resubmitting."
-        className="vh__corrective-panel"
-      >
-        {error && (
+        {error ? (
           <p className="vh__error" role="alert">
             {error}
           </p>
-        )}
+        ) : null}
 
-        <div className="vh__corrective-head">
+        <div className="vh__action-workspace-head">
           <div>
+            <p className="vh__eyebrow">
+              Returned for action
+            </p>
+
             <h3>{action.action_title}</h3>
 
             <p className="vh__muted">
-              Due {action.due_date}
+              Due{' '}
+              {formatVerificationDate(action.due_date)}
             </p>
           </div>
 
-          <span
-            className={
-              action.status === 'completed'
-                ? 'vh__status vh__status--success'
-                : action.status === 'in_progress'
-                  ? 'vh__status vh__status--warning'
-                  : 'vh__status'
-            }
-          >
-            {actionStatusLabel(action.status)}
+          <span className={statusClass(action.status)}>
+            {readableStatus(action.status)}
           </span>
         </div>
 
-        <p className="vh__corrective-description">
-          {action.description}
-        </p>
+        <div className="vh__action-workspace-grid">
+          <section className="vh__action-feedback">
+            <p className="vh__eyebrow">
+              Reviewer feedback
+            </p>
 
-        {action.status !== 'completed' && (
-          <div className="vh__form-actions">
-            {action.status === 'open' && (
+            <p>
+              {review.decision_comment ??
+                'The reviewer did not leave a written comment.'}
+            </p>
+          </section>
+
+          <dl className="vh__action-facts">
+            <div>
+              <dt>Reviewed by</dt>
+              <dd>{review.reviewer_name}</dd>
+            </div>
+
+            <div>
+              <dt>Review decision</dt>
+              <dd>Returned for action</dd>
+            </div>
+
+            <div>
+              <dt>Action deadline</dt>
+              <dd>
+                {formatVerificationDate(action.due_date)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="vh__action-description">
+          <p className="vh__eyebrow">
+            Corrective action
+          </p>
+
+          <p>{action.description}</p>
+        </div>
+
+        {!isCompleted ? (
+          <div className="vh__action-buttons">
+            {action.status === 'open' ? (
               <Button
-                variant="secondary"
+                type="button"
+                variant="primary"
                 loading={saving}
-                onClick={() =>
-                  void updateAction('in_progress')
-                }
+                onClick={() => {
+                  void updateAction('in_progress');
+                }}
               >
                 Start action
               </Button>
-            )}
+            ) : null}
 
-            <Button
-              variant="primary"
-              loading={saving}
-              onClick={() =>
-                void updateAction('completed')
-              }
-            >
-              Mark action complete
-            </Button>
+            {action.status === 'in_progress' ? (
+              <Button
+                type="button"
+                variant="primary"
+                loading={saving}
+                onClick={() => {
+                  void updateAction('completed');
+                }}
+              >
+                Mark action complete
+              </Button>
+            ) : null}
           </div>
-        )}
-
-        {action.status === 'completed' && (
+        ) : (
           <p className="vh__success-note">
-            Completed{' '}
-            {formatVerificationDate(action.completed_at)}.
-            You can now submit a new immutable version for
-            simulated review.
+            Corrective action completed. You can now
+            resubmit this verification.
           </p>
         )}
       </Panel>
 
-      {action.status === 'completed' && (
+      {isCompleted ? (
         <Panel
-          title="Resubmit for simulated review"
-          subtitle="This creates a new frozen version. The previous reviewer feedback and completed action remain in the timeline."
-          className="vh__declaration-panel"
+          title="Resubmit for review"
+          subtitle="Confirm the work completed before creating the next frozen submission version."
+          className="vh__resubmit-panel"
         >
-          <form onSubmit={(event) => void resubmit(event)}>
+          <form
+            className="vh__resubmit-form"
+            onSubmit={(event) => void resubmit(event)}
+          >
             <label
               className="vh__field"
-              htmlFor="verification-resubmission-declaration"
+              htmlFor="verification-resubmission-confirmation"
             >
-              <span>Owner declaration</span>
+              <span>Owner confirmation</span>
 
               <textarea
-                id="verification-resubmission-declaration"
+                id="verification-resubmission-confirmation"
                 value={declaration}
                 minLength={20}
                 maxLength={5000}
+                rows={4}
                 required
-                onChange={(event) =>
-                  setDeclaration(event.target.value)
-                }
+                onChange={(event) => {
+                  setDeclaration(event.target.value);
+                  setError(null);
+                }}
               />
-            </label>
 
-            <p className="vh__field-note">
-              Resubmission captures the latest readiness and
-              evidence snapshot as a separate version.
-            </p>
+              <small>
+                Briefly confirm what was corrected and whether
+                updated evidence was provided.
+              </small>
+            </label>
 
             <div className="vh__form-actions">
               <Button
@@ -535,12 +548,12 @@ function ReturnedForActionPanel({
                 loading={resubmitting}
                 disabled={declaration.trim().length < 20}
               >
-                Resubmit for simulated review
+                Resubmit verification
               </Button>
             </div>
           </form>
         </Panel>
-      )}
+      ) : null}
     </>
   );
 }
@@ -562,13 +575,15 @@ function SubmissionDetail({
   onClose: () => void;
 }) {
   const [declaration, setDeclaration] = useState(
-    detail.submission.declaration ?? defaultDeclaration,
+    detail.submission.declaration ??
+      defaultDeclaration,
   );
 
   const [feedbackState, setFeedbackState] =
     useState<FeedbackState>({ kind: 'loading' });
 
-  const isDraft = detail.submission.status === 'draft';
+  const isDraft =
+    detail.submission.status === 'draft';
 
   useEffect(() => {
     if (isDraft) {
@@ -645,7 +660,9 @@ function SubmissionDetail({
             {detail.submission.scheme.authority_name}
           </p>
 
-          <h2>{detail.submission.submission_reference}</h2>
+          <h2>
+            {detail.submission.submission_reference}
+          </h2>
 
           <p className="vh__muted">
             {detail.submission.scheme.scheme_name}
@@ -662,18 +679,27 @@ function SubmissionDetail({
       </div>
 
       <div className="vh__simulation-notice">
-        <strong>Simulation mode.</strong> This is a VISION-OS
-        demonstration of an external verification process. It is
-        not a real authority submission or legal confirmation.
+        <strong>Simulation mode.</strong>{' '}
+        This is a VISION-OS demonstration of an external
+        verification process. It is not a real authority
+        submission or legal confirmation.
       </div>
 
-           {isDraft ? (
+      <SubmissionJourneyPanel
+        status={detail.submission.status}
+      />
+
+      {isDraft ? (
         <Panel
           title="Owner declaration"
           subtitle="Confirm the accuracy of the frozen compliance and evidence package before it is submitted."
           className="vh__declaration-panel"
         >
-          <form onSubmit={(event) => void handleSubmit(event)}>
+          <form
+            onSubmit={(event) =>
+              void handleSubmit(event)
+            }
+          >
             <label
               className="vh__field"
               htmlFor="verification-declaration"
@@ -693,8 +719,9 @@ function SubmissionDetail({
             </label>
 
             <p className="vh__field-note">
-              Submitting creates an immutable version of the
-              current internal readiness and evidence snapshot.
+              Once sent, this version and its attached
+              evidence are kept as the record the reviewer
+              receives.
             </p>
 
             <div className="vh__form-actions">
@@ -702,12 +729,15 @@ function SubmissionDetail({
                 type="submit"
                 variant="primary"
                 loading={submitting}
-                disabled={declaration.trim().length < 20}
+                disabled={
+                  declaration.trim().length < 20
+                }
               >
                 Submit for simulated review
               </Button>
 
               <Button
+                type="button"
                 variant="secondary"
                 onClick={onClose}
               >
@@ -717,86 +747,54 @@ function SubmissionDetail({
           </form>
         </Panel>
       ) : (
-        <Panel
-          title="Submission status"
-          subtitle="Your submitted package is frozen. Its external verification outcome remains separate from your internal self-assessment."
-        >
-          <dl className="vh__summary-list">
-            <div>
-              <dt>Submission version</dt>
-              <dd>
-                Version {detail.submission.current_version}
-              </dd>
-            </div>
+        <div className="vh__submission-overview">
+          <Panel
+            title="Submission status"
+            subtitle="The submitted version and its declaration are frozen."
+            className="vh__status-panel"
+          >
+            <dl className="vh__summary-list vh__summary-list--stacked">
+              <div>
+                <dt>Version</dt>
+                <dd>
+                  Version{' '}
+                  {detail.submission.current_version}
+                </dd>
+              </div>
 
-            <div>
-              <dt>Submitted</dt>
-              <dd>
-                {formatVerificationDate(
-                  detail.submission.submitted_at,
-                )}
-              </dd>
-            </div>
+              <div>
+                <dt>Submitted</dt>
+                <dd>
+                  {formatVerificationDate(
+                    detail.submission.submitted_at,
+                  )}
+                </dd>
+              </div>
 
-            <div>
-              <dt>Declaration recorded</dt>
-              <dd>
-                {formatVerificationDate(
-                  detail.submission.declared_at,
-                )}
-              </dd>
-            </div>
-          </dl>
-        </Panel>
-      )}
+              <div>
+                <dt>Declaration recorded</dt>
+                <dd>
+                  {formatVerificationDate(
+                    detail.submission.declared_at,
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </Panel>
 
-      {!isDraft && (
-        <SubmissionPackagePanel
-          submissionId={
-            detail.submission.verification_submission_id
-          }
-          submissionReference={
-            detail.submission.submission_reference
-          }
-          version={detail.submission.current_version}
-        />
-      )}
-
-        
-        {detail.submission.status ===
-            'returned_for_action' && (
-              
-        <Panel
-          title="Submission status"
-          subtitle="Your submitted package is frozen. Its external verification outcome remains separate from your internal self-assessment."
-        >
-          <dl className="vh__summary-list">
-            <div>
-              <dt>Submission version</dt>
-              <dd>
-                Version {detail.submission.current_version}
-              </dd>
-            </div>
-
-            <div>
-              <dt>Submitted</dt>
-              <dd>
-                {formatVerificationDate(
-                  detail.submission.submitted_at,
-                )}
-              </dd>
-            </div>
-
-            <div>
-              <dt>Declaration recorded</dt>
-              <dd>
-                {formatVerificationDate(
-                  detail.submission.declared_at,
-                )}
-              </dd>
-            </div>
-          </dl>
-        </Panel>
+          <SubmissionPackagePanel
+            submissionId={
+              detail.submission
+                .verification_submission_id
+            }
+            submissionReference={
+              detail.submission.submission_reference
+            }
+            version={
+              detail.submission.current_version
+            }
+          />
+        </div>
       )}
 
       {detail.submission.status ===
@@ -812,7 +810,10 @@ function SubmissionDetail({
 
           {feedbackState.kind === 'error' && (
             <Panel title="Reviewer feedback unavailable">
-              <p className="vh__error" role="alert">
+              <p
+                className="vh__error"
+                role="alert"
+              >
                 {feedbackState.message}
               </p>
 
@@ -828,7 +829,8 @@ function SubmissionDetail({
           {feedbackState.kind === 'ready' && (
             <ReturnedForActionPanel
               submissionId={
-                detail.submission.verification_submission_id
+                detail.submission
+                  .verification_submission_id
               }
               feedback={feedbackState}
               onChanged={onChanged}
@@ -847,14 +849,17 @@ function SubmissionDetail({
             <dl className="vh__summary-list">
               <div>
                 <dt>Reviewer</dt>
-                <dd>{feedbackState.review.reviewer_name}</dd>
+                <dd>
+                  {feedbackState.review.reviewer_name}
+                </dd>
               </div>
 
               <div>
                 <dt>Reference</dt>
                 <dd>
                   {feedbackState.review
-                    .verification_reference ?? 'Not available'}
+                    .verification_reference ??
+                    'Not available'}
                 </dd>
               </div>
 
@@ -869,95 +874,149 @@ function SubmissionDetail({
           </Panel>
         )}
 
-      <Panel
-        title="Process timeline"
-        subtitle="Each important event is retained, including reviewer feedback, corrective action progress, and resubmissions."
-      >
-        {detail.events.length === 0 ? (
-          <p className="vh__muted">
-            No timeline events are available yet.
-          </p>
-        ) : (
-          <ol className="vh__timeline">
-            {detail.events.map((event, index) => (
-              <li
-                key={`${event.event_type}:${event.created_at}:${index}`}
-              >
-                <span className="vh__timeline-marker" />
+      <div className="vh__records">
+        <details className="vh__disclosure">
+          <summary>
+            <span className="vh__disclosure-title">
+              <strong>Process timeline</strong>
 
-                <div>
-                  <strong>
-                    {readableStatus(event.event_type)}
-                  </strong>
+              <small>
+                {detail.events.length}{' '}
+                {detail.events.length === 1
+                  ? 'event'
+                  : 'events'}{' '}
+                recorded
+              </small>
+            </span>
 
-                  <p>{event.event_summary}</p>
+            <span
+              className="vh__disclosure-icon"
+              aria-hidden="true"
+            >
+             ⌄
+            </span>
+          </summary>
 
-                  <time>
-                    {formatVerificationDate(
-                      event.created_at,
-                    )}
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Panel>
+          <div className="vh__disclosure-content">
+            {detail.events.length === 0 ? (
+              <p className="vh__muted">
+                No timeline events are available yet.
+              </p>
+            ) : (
+              <ol className="vh__timeline">
+                {detail.events.map(
+                  (event, index) => (
+                    <li
+                      key={`${event.event_type}:${event.created_at}:${index}`}
+                    >
+                      <span className="vh__timeline-marker" />
 
-      {detail.versions.length > 0 && (
-        <Panel
-          title="Frozen submission packages"
-          subtitle="Each submission and resubmission keeps its own immutable readiness and evidence snapshot."
-        >
-          <div className="vh__version-list">
-            {detail.versions.map((version) => {
-              const readiness = version.snapshot
-                .readiness as
-                | {
-                    requirement_count?: number;
-                    compliant_requirement_count?: number;
-                    evidence_document_count?: number;
-                  }
-                | undefined;
+                      <div>
+                        <strong>
+                          {readableStatus(
+                            event.event_type,
+                          )}
+                        </strong>
 
-              return (
-                <article
-                  key={version.version_number}
-                  className="vh__version"
-                >
-                  <div>
-                    <strong>
-                      Version {version.version_number}
-                    </strong>
+                        <p>{event.event_summary}</p>
 
-                    <p className="vh__muted">
-                      Captured{' '}
-                      {formatVerificationDate(
-                        version.created_at,
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="vh__version-stats">
-                    <span>
-                      {readiness?.compliant_requirement_count ??
-                        0}
-                      /
-                      {readiness?.requirement_count ?? 0}{' '}
-                      requirements compliant
-                    </span>
-
-                    <span>
-                      {readiness?.evidence_document_count ?? 0}{' '}
-                      evidence documents
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
+                        <time>
+                          {formatVerificationDate(
+                            event.created_at,
+                          )}
+                        </time>
+                      </div>
+                    </li>
+                  ),
+                )}
+              </ol>
+            )}
           </div>
-        </Panel>
-      )}
+        </details>
+
+        {detail.versions.length > 0 && (
+          <details className="vh__disclosure">
+            <summary>
+              <span className="vh__disclosure-title">
+                <strong>
+                  Frozen submission packages
+                </strong>
+
+                <small>
+                  {detail.versions.length}{' '}
+                  {detail.versions.length === 1
+                    ? 'version'
+                    : 'versions'}{' '}
+                  retained
+                </small>
+              </span>
+
+              <span
+                className="vh__disclosure-icon"
+                aria-hidden="true"
+              >
+               ⌄
+              </span>
+            </summary>
+
+            <div className="vh__disclosure-content">
+              <div className="vh__version-list">
+                {detail.versions.map((version) => {
+                  const readiness = version.snapshot
+                    .readiness as
+                    | {
+                        requirement_count?: number;
+                        compliant_requirement_count?: number;
+                        evidence_document_count?: number;
+                      }
+                    | undefined;
+
+                  return (
+                    <article
+                      key={version.version_number}
+                      className="vh__version"
+                    >
+                      <div>
+                        <strong>
+                          Version{' '}
+                          {version.version_number}
+                        </strong>
+
+                        <p className="vh__muted">
+                          Captured{' '}
+                          {formatVerificationDate(
+                            version.created_at,
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="vh__version-stats">
+                        <span>
+                          {readiness
+                            ?.compliant_requirement_count ??
+                            0}
+                          /
+                          {readiness
+                            ?.requirement_count ??
+                            0}{' '}
+                          requirements compliant
+                        </span>
+
+                        <span>
+                          {readiness
+                            ?.evidence_document_count ??
+                            0}{' '}
+                          evidence documents
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </details>
+        )}
+      </div>
     </section>
   );
 }
@@ -978,26 +1037,29 @@ export default function VerificationHubPage({
     VerificationSubmission[]
   >([]);
 
-  const [frameworks, setFrameworks] = useState<Framework[]>(
-    [],
-  );
+  const [frameworks, setFrameworks] = useState<
+    Framework[]
+  >([]);
 
   const [setupOpen, setSetupOpen] = useState(false);
 
-  const [setup, setSetup] = useState<SchemeSetup>(
-    emptySchemeSetup,
-  );
+  const [setup, setSetup] =
+    useState<SchemeSetup>(emptySchemeSetup);
 
-  const [savingScheme, setSavingScheme] = useState(false);
+  const [savingScheme, setSavingScheme] =
+    useState(false);
 
   const [actionError, setActionError] = useState('');
 
-  const [selectedSubmissionId, setSelectedSubmissionId] =
-    useState<number | null>(null);
+  const [
+    selectedSubmissionId,
+    setSelectedSubmissionId,
+  ] = useState<number | null>(null);
 
-  const [detail, setDetail] = useState<
-    VerificationSubmissionDetail | null
-  >(null);
+  const [detail, setDetail] =
+    useState<VerificationSubmissionDetail | null>(
+      null,
+    );
 
   const [detailState, setDetailState] =
     useState<LoadState>({ kind: 'ready' });
@@ -1050,10 +1112,11 @@ export default function VerificationHubPage({
       try {
         setDetailState({ kind: 'loading' });
 
-        const result = await getVerificationSubmission(
-          submissionId,
-          signal,
-        );
+        const result =
+          await getVerificationSubmission(
+            submissionId,
+            signal,
+          );
 
         if (!signal?.aborted) {
           setDetail(result);
@@ -1178,11 +1241,14 @@ export default function VerificationHubPage({
         framework_id: Number(setup.frameworkId),
         scheme_name: setup.schemeName,
         authority_name: setup.authorityName,
-        verification_mode: setup.verificationMode,
-        reference_prefix: setup.referencePrefix
-          .trim()
-          .toUpperCase(),
-        description: setup.description.trim() || undefined,
+        verification_mode:
+          setup.verificationMode,
+        reference_prefix:
+          setup.referencePrefix
+            .trim()
+            .toUpperCase(),
+        description:
+          setup.description.trim() || undefined,
       });
 
       setSetup(emptySchemeSetup);
@@ -1190,7 +1256,9 @@ export default function VerificationHubPage({
 
       await load();
     } catch (error) {
-      setActionError(verificationHubMessage(error));
+      setActionError(
+        verificationHubMessage(error),
+      );
     } finally {
       setSavingScheme(false);
     }
@@ -1202,17 +1270,21 @@ export default function VerificationHubPage({
     try {
       setActionError('');
 
-      const result = await createVerificationSubmission(
-        schemeId,
-      );
+      const result =
+        await createVerificationSubmission(
+          schemeId,
+        );
 
       await load();
 
       setSelectedSubmissionId(
-        result.submission.verification_submission_id,
+        result.submission
+          .verification_submission_id,
       );
     } catch (error) {
-      setActionError(verificationHubMessage(error));
+      setActionError(
+        verificationHubMessage(error),
+      );
     }
   }
 
@@ -1231,7 +1303,9 @@ export default function VerificationHubPage({
 
       await load();
     } catch (error) {
-      setActionError(verificationHubMessage(error));
+      setActionError(
+        verificationHubMessage(error),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -1258,8 +1332,8 @@ export default function VerificationHubPage({
 
         <Panel title="Access unavailable">
           <p className="vh__muted">
-            Verification Hub is available to the Business Owner
-            only.
+            Verification Hub is available to the
+            Business Owner only.
           </p>
         </Panel>
       </section>
@@ -1291,22 +1365,29 @@ export default function VerificationHubPage({
 
             <Button
               variant="secondary"
-              onClick={() => setSelectedSubmissionId(null)}
+              onClick={() =>
+                setSelectedSubmissionId(null)
+              }
             >
               Back to Verification Hub
             </Button>
           </Panel>
         )}
 
-        {detail && detailState.kind === 'ready' && (
-          <SubmissionDetail
-            detail={detail}
-            submitting={submitting}
-            onSubmit={handleSubmit}
-            onChanged={refreshSelectedSubmission}
-            onClose={() => setSelectedSubmissionId(null)}
-          />
-        )}
+        {detail &&
+          detailState.kind === 'ready' && (
+            <SubmissionDetail
+              detail={detail}
+              submitting={submitting}
+              onSubmit={handleSubmit}
+              onChanged={
+                refreshSelectedSubmission
+              }
+              onClose={() =>
+                setSelectedSubmissionId(null)
+              }
+            />
+          )}
       </section>
     );
   }
@@ -1344,10 +1425,11 @@ export default function VerificationHubPage({
       />
 
       <div className="vh__simulation-notice">
-        <strong>Simulation mode.</strong> VISION-OS records a
-        demonstration of an external review process. It does not
-        submit information to a real authority or legally confirm
-        compliance.
+        <strong>Simulation mode.</strong>{' '}
+        VISION-OS records a demonstration of an
+        external review process. It does not submit
+        information to a real authority or legally
+        confirm compliance.
       </div>
 
       {actionError && (
@@ -1375,26 +1457,38 @@ export default function VerificationHubPage({
                   value={setup.frameworkId}
                   required
                   onChange={(event) =>
-                    selectFramework(event.target.value)
+                    selectFramework(
+                      event.target.value,
+                    )
                   }
                 >
                   <option value="">
                     Select a framework
                   </option>
 
-                  {availableFrameworks.map((framework) => (
-                    <option
-                      key={framework.framework_id}
-                      value={framework.framework_id}
-                    >
-                      {framework.framework_name}
-                    </option>
-                  ))}
+                  {availableFrameworks.map(
+                    (framework) => (
+                      <option
+                        key={
+                          framework.framework_id
+                        }
+                        value={
+                          framework.framework_id
+                        }
+                      >
+                        {
+                          framework.framework_name
+                        }
+                      </option>
+                    ),
+                  )}
                 </select>
               </label>
 
               <label className="vh__field">
-                <span>Verification route name</span>
+                <span>
+                  Verification route name
+                </span>
 
                 <input
                   value={setup.schemeName}
@@ -1410,7 +1504,9 @@ export default function VerificationHubPage({
               </label>
 
               <label className="vh__field">
-                <span>Authority / reviewer label</span>
+                <span>
+                  Authority / reviewer label
+                </span>
 
                 <input
                   value={setup.authorityName}
@@ -1468,7 +1564,8 @@ export default function VerificationHubPage({
                 />
 
                 <small>
-                  Example: <strong>VOS-SARS</strong>
+                  Example:{' '}
+                  <strong>VOS-SARS</strong>
                 </small>
               </label>
 
@@ -1498,8 +1595,11 @@ export default function VerificationHubPage({
               </Button>
 
               <Button
+                type="button"
                 variant="secondary"
-                onClick={() => setSetupOpen(false)}
+                onClick={() =>
+                  setSetupOpen(false)
+                }
               >
                 Cancel
               </Button>
@@ -1511,7 +1611,8 @@ export default function VerificationHubPage({
       {state.kind === 'loading' && (
         <Panel title="Loading Verification Hub">
           <p className="vh__muted">
-            Loading your verification routes and submissions…
+            Loading your verification routes and
+            submissions…
           </p>
         </Panel>
       )}
@@ -1540,28 +1641,34 @@ export default function VerificationHubPage({
               className="vh__empty"
             >
               <p>
-                First complete your normal compliance work. Then
-                create a route such as{' '}
+                First complete your normal compliance
+                work. Then create a route such as{' '}
                 <strong>
-                  SARS Employer Tax Review — Simulation
+                  SARS Employer Tax Review —
+                  Simulation
                 </strong>
                 .
               </p>
 
               {canManage &&
-                availableFrameworks.length > 0 && (
+                availableFrameworks.length >
+                  0 && (
                   <Button
                     variant="primary"
-                    onClick={() => setSetupOpen(true)}
+                    onClick={() =>
+                      setSetupOpen(true)
+                    }
                   >
                     Add verification route
                   </Button>
                 )}
 
-              {availableFrameworks.length === 0 && (
+              {availableFrameworks.length ===
+                0 && (
                 <p className="vh__muted">
-                  Add an active compliance framework first, or
-                  wait until an existing framework is available.
+                  Add an active compliance framework
+                  first, or wait until an existing
+                  framework is available.
                 </p>
               )}
             </Panel>
@@ -1569,11 +1676,15 @@ export default function VerificationHubPage({
             <div className="vh__scheme-grid">
               {schemes.map((scheme) => (
                 <SchemeReadinessCard
-                  key={scheme.verification_scheme_id}
+                  key={
+                    scheme.verification_scheme_id
+                  }
                   scheme={scheme}
-                  activeSubmission={activeSubmissionsByScheme.get(
-                    scheme.verification_scheme_id,
-                  )}
+                  activeSubmission={
+                    activeSubmissionsByScheme.get(
+                      scheme.verification_scheme_id,
+                    )
+                  }
                   onCreateSubmission={
                     handleCreateSubmission
                   }
@@ -1589,54 +1700,61 @@ export default function VerificationHubPage({
           >
             {submissions.length === 0 ? (
               <p className="vh__muted">
-                No verification submissions have been created yet.
+                No verification submissions have been
+                created yet.
               </p>
             ) : (
               <div className="vh__submission-list">
-                {submissions.map((submission) => (
-                  <button
-                    key={
-                      submission.verification_submission_id
-                    }
-                    type="button"
-                    className="vh__submission-row"
-                    onClick={() =>
-                      setSelectedSubmissionId(
-                        submission.verification_submission_id,
-                      )
-                    }
-                  >
-                    <span>
-                      <strong>
-                        {submission.submission_reference}
-                      </strong>
+                {submissions.map(
+                  (submission) => (
+                    <button
+                      key={
+                        submission
+                          .verification_submission_id
+                      }
+                      type="button"
+                      className="vh__submission-row"
+                      onClick={() =>
+                        setSelectedSubmissionId(
+                          submission
+                            .verification_submission_id,
+                        )
+                      }
+                    >
+                      <span>
+                        <strong>
+                          {
+                            submission.submission_reference
+                          }
+                        </strong>
 
-                      <small>
-                        {submission.scheme_name ??
-                          'Verification submission'}
-                      </small>
-                    </span>
-
-                    <span className="vh__submission-row-meta">
-                      <span
-                        className={statusClass(
-                          submission.status,
-                        )}
-                      >
-                        {readableStatus(
-                          submission.status,
-                        )}
+                        <small>
+                          {submission.scheme_name ??
+                            'Verification submission'}
+                        </small>
                       </span>
 
-                      <small>
-                        {formatVerificationDate(
-                          submission.submitted_at ??
-                            submission.created_at,
-                        )}
-                      </small>
-                    </span>
-                  </button>
-                ))}
+                      <span className="vh__submission-row-meta">
+                        <span
+                          className={statusClass(
+                            submission.status,
+                          )}
+                        >
+                          {readableStatus(
+                            submission.status,
+                          )}
+                        </span>
+
+                        <small>
+                          {formatVerificationDate(
+                            submission.submitted_at ??
+                              submission.created_at,
+                          )}
+                        </small>
+                      </span>
+                    </button>
+                  ),
+                )}
               </div>
             )}
           </Panel>
