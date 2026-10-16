@@ -1,5 +1,10 @@
-import { supabaseAdmin } from '../lib/supabaseAdmin.js';
-import { supabaseForUser } from '../lib/supabaseForUser.js';
+import {
+  supabaseAdmin,
+} from '../lib/supabaseAdmin.js';
+
+import {
+  supabaseForUser,
+} from '../lib/supabaseForUser.js';
 
 const EVIDENCE_BUCKET =
   'vision-compliance-evidence';
@@ -7,29 +12,48 @@ const EVIDENCE_BUCKET =
 const database =
   supabaseAdmin as any;
 
+type DatabaseRow =
+  Record<
+    string,
+    unknown
+  >;
+
 export type ReviewerEvidenceItem = {
-  verification_submission_evidence_id: number;
-  document_id: number;
-  requirement_id: number;
-  requirement_title: string;
-  file_name: string;
-  file_type: string;
-  document_version_number: number;
-  uploaded_at: string;
-  captured_at: string;
+  verification_submission_evidence_id:
+    number;
+  document_id:
+    number;
+  requirement_id:
+    number;
+  requirement_title:
+    string;
+  file_name:
+    string;
+  file_type:
+    string;
+  document_version_number:
+    number;
+  uploaded_at:
+    string;
+  captured_at:
+    string;
 };
 
 export type ReviewerEvidenceDownload = {
-  evidence: ReviewerEvidenceItem;
-  bytes: Buffer;
+  evidence:
+    ReviewerEvidenceItem;
+  bytes:
+    Buffer;
 };
 
-export class ReviewerEvidenceError extends Error {
+export class ReviewerEvidenceError
+  extends Error {
   constructor(
     readonly status: number,
     message: string,
   ) {
     super(message);
+
     this.name =
       'ReviewerEvidenceError';
   }
@@ -39,11 +63,14 @@ function record(
   value: unknown,
   message =
     'The frozen evidence data is unavailable.',
-): Record<string, unknown> {
+): DatabaseRow {
   if (
-    typeof value !== 'object' ||
+    typeof value !==
+      'object' ||
     value === null ||
-    Array.isArray(value)
+    Array.isArray(
+      value,
+    )
   ) {
     throw new ReviewerEvidenceError(
       502,
@@ -51,10 +78,7 @@ function record(
     );
   }
 
-  return value as Record<
-    string,
-    unknown
-  >;
+  return value as DatabaseRow;
 }
 
 function positiveInteger(
@@ -62,8 +86,11 @@ function positiveInteger(
   message: string,
 ): number {
   if (
-    typeof value !== 'number' ||
-    !Number.isInteger(value) ||
+    typeof value !==
+      'number' ||
+    !Number.isInteger(
+      value,
+    ) ||
     value < 1
   ) {
     throw new ReviewerEvidenceError(
@@ -80,8 +107,10 @@ function requiredText(
   message: string,
 ): string {
   if (
-    typeof value !== 'string' ||
-    value.trim().length === 0
+    typeof value !==
+      'string' ||
+    value.trim().length ===
+      0
   ) {
     throw new ReviewerEvidenceError(
       502,
@@ -93,7 +122,9 @@ function requiredText(
 }
 
 function statusFor(
-  code: string | undefined,
+  code:
+    | string
+    | undefined,
 ): number {
   if (
     code === 'PT400' ||
@@ -106,7 +137,9 @@ function statusFor(
     return 400;
   }
 
-  if (code === 'PT401') {
+  if (
+    code === 'PT401'
+  ) {
     return 401;
   }
 
@@ -117,7 +150,9 @@ function statusFor(
     return 403;
   }
 
-  if (code === 'PT404') {
+  if (
+    code === 'PT404'
+  ) {
     return 404;
   }
 
@@ -135,7 +170,8 @@ async function authorizeReviewer(
   accessToken: string,
   submissionId: number,
 ): Promise<{
-  submissionVersion: number;
+  submissionVersion:
+    number;
 }> {
   const client =
     supabaseForUser(
@@ -145,20 +181,24 @@ async function authorizeReviewer(
   const {
     data,
     error,
-  } = await client.rpc(
-    'verification_reviewer_workspace',
-    {
-      p_operation:
-        'submission.get',
-      p_input: {
-        id: submissionId,
+  } =
+    await client.rpc(
+      'verification_reviewer_workspace',
+      {
+        p_operation:
+          'submission.get',
+        p_input: {
+          id:
+            submissionId,
+        },
       },
-    },
-  );
+    );
 
   if (error) {
     throw new ReviewerEvidenceError(
-      statusFor(error.code),
+      statusFor(
+        error.code,
+      ),
       error.code?.startsWith(
         'PT',
       )
@@ -207,10 +247,16 @@ async function authorizeReviewer(
 }
 
 async function requirementTitles(
-  requirementIds: number[],
-): Promise<Map<number, string>> {
+  requirementIds:
+    number[],
+): Promise<
+  Map<number, string>
+> {
   const titles =
-    new Map<number, string>();
+    new Map<
+      number,
+      string
+    >();
 
   if (
     requirementIds.length ===
@@ -222,20 +268,21 @@ async function requirementTitles(
   const {
     data,
     error,
-  } = await database
-    .from(
-      'compliance_requirement',
-    )
-    .select(
-      [
+  } =
+    await database
+      .from(
+        'compliance_requirement',
+      )
+      .select(
+        [
+          'requirement_id',
+          'requirement_title',
+        ].join(','),
+      )
+      .in(
         'requirement_id',
-        'requirement_title',
-      ].join(','),
-    )
-    .in(
-      'requirement_id',
-      requirementIds,
-    );
+        requirementIds,
+      );
 
   if (error) {
     throw new ReviewerEvidenceError(
@@ -244,9 +291,13 @@ async function requirementTitles(
     );
   }
 
+  const rows:
+    DatabaseRow[] =
+    (data ?? []) as
+      DatabaseRow[];
+
   for (
-    const item of
-    data ?? []
+    const item of rows
   ) {
     const requirementId =
       positiveInteger(
@@ -289,38 +340,46 @@ function evidenceItem(
         item.verification_submission_evidence_id,
         'The frozen evidence ID is invalid.',
       ),
+
     document_id:
       positiveInteger(
         item.document_id,
         'The source document ID is invalid.',
       ),
+
     requirement_id:
       requirementId,
+
     requirement_title:
       titles.get(
         requirementId,
       ) ??
       `Requirement #${requirementId}`,
+
     file_name:
       requiredText(
         item.file_name,
         'The evidence file name is unavailable.',
       ),
+
     file_type:
       requiredText(
         item.file_type,
         'The evidence file type is unavailable.',
       ),
+
     document_version_number:
       positiveInteger(
         item.document_version_number,
         'The evidence document version is invalid.',
       ),
+
     uploaded_at:
       requiredText(
         item.uploaded_at,
         'The evidence upload date is unavailable.',
       ),
+
     captured_at:
       requiredText(
         item.captured_at,
@@ -333,8 +392,10 @@ export async function listReviewerEvidence(
   accessToken: string,
   submissionId: number,
 ): Promise<{
-  submission_version: number;
-  evidence: ReviewerEvidenceItem[];
+  submission_version:
+    number;
+  evidence:
+    ReviewerEvidenceItem[];
 }> {
   const authorization =
     await authorizeReviewer(
@@ -345,42 +406,46 @@ export async function listReviewerEvidence(
   const {
     data,
     error,
-  } = await database
-    .from(
-      'verification_submission_evidence',
-    )
-    .select(
-      [
-        'verification_submission_evidence_id',
-        'document_id',
+  } =
+    await database
+      .from(
+        'verification_submission_evidence',
+      )
+      .select(
+        [
+          'verification_submission_evidence_id',
+          'document_id',
+          'requirement_id',
+          'file_name',
+          'file_type',
+          'document_version_number',
+          'uploaded_at',
+          'captured_at',
+        ].join(','),
+      )
+      .eq(
+        'verification_submission_id',
+        submissionId,
+      )
+      .eq(
+        'submission_version',
+        authorization
+          .submissionVersion,
+      )
+      .order(
         'requirement_id',
+        {
+          ascending:
+            true,
+        },
+      )
+      .order(
         'file_name',
-        'file_type',
-        'document_version_number',
-        'uploaded_at',
-        'captured_at',
-      ].join(','),
-    )
-    .eq(
-      'verification_submission_id',
-      submissionId,
-    )
-    .eq(
-      'submission_version',
-      authorization.submissionVersion,
-    )
-    .order(
-      'requirement_id',
-      {
-        ascending: true,
-      },
-    )
-    .order(
-      'file_name',
-      {
-        ascending: true,
-      },
-    );
+        {
+          ascending:
+            true,
+        },
+      );
 
   if (error) {
     throw new ReviewerEvidenceError(
@@ -389,25 +454,26 @@ export async function listReviewerEvidence(
     );
   }
 
-  const rows =
-    data ?? [];
+  const rows:
+    DatabaseRow[] =
+    (data ?? []) as
+      DatabaseRow[];
 
-  const requirementIds = [
-    ...new Set(
-      rows.map(
-        (
-          item: Record<
-            string,
-            unknown
-          >,
-        ) =>
-          positiveInteger(
-            item.requirement_id,
-            'An evidence requirement ID is invalid.',
-          ),
+  const requirementIds:
+    number[] = [
+      ...new Set<number>(
+        rows.map(
+          (
+            item:
+              DatabaseRow,
+          ): number =>
+            positiveInteger(
+              item.requirement_id,
+              'An evidence requirement ID is invalid.',
+            ),
+        ),
       ),
-    ),
-  ];
+    ];
 
   const titles =
     await requirementTitles(
@@ -416,11 +482,14 @@ export async function listReviewerEvidence(
 
   return {
     submission_version:
-      authorization.submissionVersion,
+      authorization
+        .submissionVersion,
+
     evidence:
       rows.map(
         (
-          item: unknown,
+          item:
+            DatabaseRow,
         ) =>
           evidenceItem(
             item,
@@ -434,7 +503,9 @@ export async function downloadReviewerEvidence(
   accessToken: string,
   submissionId: number,
   evidenceId: number,
-): Promise<ReviewerEvidenceDownload> {
+): Promise<
+  ReviewerEvidenceDownload
+> {
   const authorization =
     await authorizeReviewer(
       accessToken,
@@ -444,36 +515,38 @@ export async function downloadReviewerEvidence(
   const {
     data,
     error,
-  } = await database
-    .from(
-      'verification_submission_evidence',
-    )
-    .select(
-      [
+  } =
+    await database
+      .from(
+        'verification_submission_evidence',
+      )
+      .select(
+        [
+          'verification_submission_evidence_id',
+          'document_id',
+          'requirement_id',
+          'file_name',
+          'file_type',
+          'storage_path',
+          'document_version_number',
+          'uploaded_at',
+          'captured_at',
+        ].join(','),
+      )
+      .eq(
         'verification_submission_evidence_id',
-        'document_id',
-        'requirement_id',
-        'file_name',
-        'file_type',
-        'storage_path',
-        'document_version_number',
-        'uploaded_at',
-        'captured_at',
-      ].join(','),
-    )
-    .eq(
-      'verification_submission_evidence_id',
-      evidenceId,
-    )
-    .eq(
-      'verification_submission_id',
-      submissionId,
-    )
-    .eq(
-      'submission_version',
-      authorization.submissionVersion,
-    )
-    .maybeSingle();
+        evidenceId,
+      )
+      .eq(
+        'verification_submission_id',
+        submissionId,
+      )
+      .eq(
+        'submission_version',
+        authorization
+          .submissionVersion,
+      )
+      .maybeSingle();
 
   if (error) {
     throw new ReviewerEvidenceError(
@@ -489,26 +562,31 @@ export async function downloadReviewerEvidence(
     );
   }
 
+  const row =
+    data as DatabaseRow;
+
   const requirementId =
     positiveInteger(
-      data.requirement_id,
+      row.requirement_id,
       'The evidence requirement ID is invalid.',
     );
 
   const titles =
-    await requirementTitles([
-      requirementId,
-    ]);
+    await requirementTitles(
+      [
+        requirementId,
+      ],
+    );
 
   const evidence =
     evidenceItem(
-      data,
+      row,
       titles,
     );
 
   const storagePath =
     requiredText(
-      data.storage_path,
+      row.storage_path,
       'The frozen evidence storage path is unavailable.',
     );
 
@@ -516,14 +594,15 @@ export async function downloadReviewerEvidence(
     data: storedFile,
     error:
       downloadError,
-  } = await database
-    .storage
-    .from(
-      EVIDENCE_BUCKET,
-    )
-    .download(
-      storagePath,
-    );
+  } =
+    await database
+      .storage
+      .from(
+        EVIDENCE_BUCKET,
+      )
+      .download(
+        storagePath,
+      );
 
   if (
     downloadError ||
@@ -537,9 +616,11 @@ export async function downloadReviewerEvidence(
 
   return {
     evidence,
+
     bytes:
       Buffer.from(
-        await storedFile.arrayBuffer(),
+        await storedFile
+          .arrayBuffer(),
       ),
   };
 }

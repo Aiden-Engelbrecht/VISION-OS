@@ -1,0 +1,207 @@
+.verification-evidence {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.verification-evidence__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.verification-evidence__heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: var(--weight-semibold);
+}
+
+.verification-evidence__heading p {
+  max-width: 34rem;
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.verification-evidence__count {
+  flex: 0 0 auto;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: var(--weight-semibold);
+}
+
+.verification-evidence__form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.verification-evidence__field {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.verification-evidence__field input,
+.verification-evidence__field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-regular);
+}
+
+.verification-evidence__field textarea {
+  min-height: 6rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.verification-evidence__field input:focus,
+.verification-evidence__field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.verification-evidence__field small {
+  color: var(--text-tertiary);
+  font-weight: var(--weight-regular);
+  line-height: 1.45;
+}
+
+.verification-evidence__form-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.verification-evidence__empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  text-align: center;
+}
+
+.verification-evidence__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verification-evidence__item {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.verification-evidence__item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.verification-evidence__file {
+  min-width: 0;
+}
+
+.verification-evidence__file strong {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.verification-evidence__file small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+}
+
+.verification-evidence__note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.verification-evidence__nerve {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.verification-evidence__nerve strong {
+  color: var(--text);
+}
+
+.verification-evidence__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.verification-evidence__loading,
+.verification-evidence__error {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.verification-evidence__loading {
+  color: var(--text-secondary);
+}
+
+.verification-evidence__error {
+  color: var(--danger);
+}
+
+@media (max-width: 520px) {
+  .verification-evidence__heading,
+  .verification-evidence__item-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .verification-evidence__actions,
+  .verification-evidence__actions .btn,
+  .verification-evidence__form-actions,
+  .verification-evidence__form-actions .btn {
+    width: 100%;
+  }
+}
