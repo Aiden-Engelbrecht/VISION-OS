@@ -45,6 +45,9 @@ import { NotFound } from './NotFound';
 import { ActionsPage } from
   '../features/corrective-actions/ActionsPage';
 
+import EmployeesPage from '../features/employees/EmployeesPage';
+
+
 type ReadyContext = Extract<
   BusinessContext,
   { onboarding_required: false }
@@ -265,6 +268,21 @@ export function AppRouter({
             <CrmPage
               key={businessId}
               businessId={businessId}
+              businessName={businessName}
+              permissions={permissions}
+            />
+          ),
+        )}
+      />
+
+      <Route
+        path="/employees/*"
+        element={guard(
+          'employees.read',
+          'Employees',
+          () => (
+            <EmployeesPage
+              key={`${businessId}:${currentUserId}`}
               businessName={businessName}
               permissions={permissions}
             />
