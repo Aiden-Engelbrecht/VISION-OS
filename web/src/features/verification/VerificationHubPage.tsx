@@ -7,6 +7,10 @@ import {
 } from 'react';
 
 import {
+  useNavigate,
+} from 'react-router-dom';
+
+import {
   Button,
   PageHeader,
   Panel,
@@ -44,6 +48,15 @@ import type {
   VerificationSubmission,
   VerificationSubmissionDetail,
 } from '../../lib/verificationHubApi';
+
+import {
+  correctiveEvidenceMessage,
+  listCorrectiveEvidence,
+} from '../../lib/verificationCorrectiveEvidenceApi';
+
+import type {
+  CorrectiveEvidence,
+} from '../../lib/verificationCorrectiveEvidenceApi';
 
 import { SubmissionJourneyPanel } from './SubmissionJourneyPanel';
 import { SubmissionPackagePanel } from './SubmissionPackagePanel';
@@ -314,9 +327,24 @@ function ReturnedForActionPanel({
   feedback: Extract<FeedbackState, { kind: 'ready' }>;
   onChanged: () => Promise<void>;
 }) {
+  const navigate = useNavigate();
+
   const [saving, setSaving] = useState(false);
   const [resubmitting, setResubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [evidence, setEvidence] = useState<
+    CorrectiveEvidence[]
+  >([]);
+
+  const [evidenceLoading, setEvidenceLoading] =
+    useState(true);
+
+  const [evidenceError, setEvidenceError] =
+    useState<string | null>(null);
+
+  const [loadedActionId, setLoadedActionId] =
+    useState<number | null>(null);
 
   const [declaration, setDeclaration] = useState(
     defaultDeclaration,
@@ -324,6 +352,71 @@ function ReturnedForActionPanel({
 
   const review = feedback.review;
   const action = feedback.action;
+
+  const feedbackActionId =
+    action?.verification_corrective_action_id ?? null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setEvidence([]);
+    setLoadedActionId(null);
+    setEvidenceError(null);
+
+    if (
+      typeof feedbackActionId !==
+      'number'
+    ) {
+      setEvidenceLoading(false);
+      return () => controller.abort();
+    }
+
+    const actionId: number =
+      feedbackActionId;
+
+    setEvidenceLoading(true);
+
+    async function loadEvidence() {
+      try {
+        const items = await listCorrectiveEvidence(
+          actionId,
+          controller.signal,
+        );
+
+        if (!controller.signal.aborted) {
+          setEvidence(items);
+          setLoadedActionId(actionId);
+        }
+      } catch (loadError) {
+        if (!controller.signal.aborted) {
+          setEvidence([]);
+          setLoadedActionId(null);
+          setEvidenceError(
+            correctiveEvidenceMessage(loadError),
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setEvidenceLoading(false);
+        }
+      }
+    }
+
+    void loadEvidence();
+
+    return () => controller.abort();
+  }, [feedbackActionId]);
+
+  const workingEvidence =
+    feedbackActionId !== null &&
+    loadedActionId === feedbackActionId
+      ? evidence.filter(
+          (item) =>
+            item.verification_corrective_action_id ===
+              feedbackActionId &&
+            item.frozen_submission_version === null,
+        )
+      : [];
 
   if (!review || !action) {
     return (
@@ -347,6 +440,18 @@ function ReturnedForActionPanel({
   async function updateAction(
     nextStatus: 'in_progress' | 'completed',
   ) {
+    if (
+      nextStatus === 'completed' &&
+      (evidenceLoading || workingEvidence.length === 0)
+    ) {
+      setError(
+        evidenceLoading
+          ? 'Wait while VISION-OS checks the corrective evidence.'
+          : 'Attach at least one new corrective evidence file before completing this action.',
+      );
+      return;
+    }
+
     setSaving(true);
     setError(null);
 
@@ -408,6 +513,12 @@ function ReturnedForActionPanel({
         {error ? (
           <p className="vh__error" role="alert">
             {error}
+          </p>
+        ) : null}
+
+        {evidenceError ? (
+          <p className="vh__error" role="alert">
+            {evidenceError}
           </p>
         ) : null}
 
@@ -485,7 +596,16 @@ function ReturnedForActionPanel({
               </Button>
             ) : null}
 
-            {action.status === 'in_progress' ? (
+            {action.status === 'in_progress' &&
+            evidenceLoading ? (
+              <span className="vh__action-note">
+                Checking corrective evidence…
+              </span>
+            ) : null}
+
+            {action.status === 'in_progress' &&
+            !evidenceLoading &&
+            workingEvidence.length > 0 ? (
               <Button
                 type="button"
                 variant="primary"
@@ -496,6 +616,30 @@ function ReturnedForActionPanel({
               >
                 Mark action complete
               </Button>
+            ) : null}
+
+            {action.status === 'in_progress' &&
+            !evidenceLoading &&
+            workingEvidence.length === 0 ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={() => {
+                    navigate(
+                      `/actions?source=verification&action=${correctiveActionId}`,
+                    );
+                  }}
+                >
+                  Add corrective evidence
+                </Button>
+
+                <span className="vh__action-note">
+                  Add at least one new evidence file before
+                  completing this action.
+                </span>
+              </>
             ) : null}
           </div>
         ) : (

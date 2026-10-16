@@ -18,30 +18,83 @@ import { notificationsRouter } from './routes/notifications.routes.js';
 import { projectsRouter } from './routes/projects.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
-import { verificationCorrectiveRouter } from './routes/verificationCorrective.routes.js';
-import { verificationHubRouter } from './routes/verificationHub.routes.js';
-import { verificationPackagesRouter } from './routes/verificationPackages.routes.js';
-import { verificationReviewerRouter } from './routes/verificationReviewer.routes.js';
 
-const app = express();
+import {
+  verificationCorrectiveEvidenceRouter,
+} from './routes/verificationCorrectiveEvidence.routes.js';
 
-app.disable('x-powered-by');
+import {
+  verificationCorrectiveRouter,
+} from './routes/verificationCorrective.routes.js';
 
-app.use(express.json({ limit: '1mb' }));
+import {
+  verificationHubRouter,
+} from './routes/verificationHub.routes.js';
 
-app.get('/api/health', (_req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'VISION-OS API',
-  });
-});
+import {
+  verificationPackagesRouter,
+} from './routes/verificationPackages.routes.js';
 
-app.use('/api/auth', authRouter);
-app.use('/api/businesses', businessRouter);
-app.use('/api/compliance', complianceChecksRouter);
-app.use('/api/compliance', complianceRouter);
-app.use('/api/corrective-actions', correctiveActionsRouter);
-app.use('/api/audit', auditRouter);
+import {
+  verificationReviewerRouter,
+} from './routes/verificationReviewer.routes.js';
+
+const app =
+  express();
+
+app.disable(
+  'x-powered-by',
+);
+
+app.use(
+  express.json({
+    limit: '1mb',
+  }),
+);
+
+app.get(
+  '/api/health',
+  (
+    _req,
+    res,
+  ) => {
+    res.status(200).json({
+      status: 'ok',
+      service:
+        'VISION-OS API',
+    });
+  },
+);
+
+app.use(
+  '/api/auth',
+  authRouter,
+);
+
+app.use(
+  '/api/businesses',
+  businessRouter,
+);
+
+app.use(
+  '/api/compliance',
+  complianceChecksRouter,
+);
+
+app.use(
+  '/api/compliance',
+  complianceRouter,
+);
+
+app.use(
+  '/api/corrective-actions',
+  correctiveActionsRouter,
+);
+
+app.use(
+  '/api/audit',
+  auditRouter,
+);
 
 app.use(
   '/api/compliance-workspace',
@@ -59,6 +112,11 @@ app.use(
 );
 
 app.use(
+  '/api/verification-hub',
+  verificationCorrectiveEvidenceRouter,
+);
+
+app.use(
   '/api/verification-packages',
   verificationPackagesRouter,
 );
@@ -68,21 +126,59 @@ app.use(
   verificationReviewerRouter,
 );
 
-app.use('/api/project-workspace', projectsRouter);
-app.use('/api/crm', crmRouter);
-app.use('/api/crm', crmDocumentsRouter);
-app.use('/api/finance', financeRouter);
-app.use('/api/reports', reportsRouter);
-app.use('/api/nerve', nerveRouter);
-app.use('/api/calendar', calendarRouter);
+app.use(
+  '/api/project-workspace',
+  projectsRouter,
+);
+
+app.use(
+  '/api/crm',
+  crmRouter,
+);
+
+app.use(
+  '/api/crm',
+  crmDocumentsRouter,
+);
+
+app.use(
+  '/api/finance',
+  financeRouter,
+);
+
+app.use(
+  '/api/reports',
+  reportsRouter,
+);
+
+app.use(
+  '/api/nerve',
+  nerveRouter,
+);
+
+app.use(
+  '/api/calendar',
+  calendarRouter,
+);
 
 app.use(
   '/api/compliance-intelligence',
   complianceIntelligenceRouter,
 );
 
-app.use('/api/notifications', notificationsRouter);
-app.use('/api/settings', settingsRouter);
-app.use('/api/invitations', invitationsRouter);
+app.use(
+  '/api/notifications',
+  notificationsRouter,
+);
+
+app.use(
+  '/api/settings',
+  settingsRouter,
+);
+
+app.use(
+  '/api/invitations',
+  invitationsRouter,
+);
 
 export default app;

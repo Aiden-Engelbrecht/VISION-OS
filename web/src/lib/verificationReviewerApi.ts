@@ -38,8 +38,7 @@ export const ReviewerQueueItemSchema =
         'not_verified',
       ]),
     current_version:
-      z
-        .number()
+      z.number()
         .int()
         .positive(),
     scheme_name:
@@ -51,14 +50,12 @@ export const ReviewerQueueItemSchema =
     submitted_at:
       timestamp.nullable(),
     review_status:
-      z
-        .enum([
-          'in_review',
-          'returned_for_action',
-          'verified',
-          'not_verified',
-        ])
-        .nullable(),
+      z.enum([
+        'in_review',
+        'returned_for_action',
+        'verified',
+        'not_verified',
+      ]).nullable(),
     reviewer_name:
       z.string().nullable(),
     started_at:
@@ -86,19 +83,16 @@ export const ReviewerQueueSchema =
     pagination:
       z.object({
         limit:
-          z
-            .number()
+          z.number()
             .int()
             .min(1)
             .max(100),
         offset:
-          z
-            .number()
+          z.number()
             .int()
             .nonnegative(),
         total:
-          z
-            .number()
+          z.number()
             .int()
             .nonnegative(),
       }),
@@ -119,8 +113,7 @@ export const ReviewerEvidenceItemSchema =
     file_type:
       z.string(),
     document_version_number:
-      z
-        .number()
+      z.number()
         .int()
         .positive(),
     uploaded_at:
@@ -137,13 +130,61 @@ export type ReviewerEvidenceItem =
 export const ReviewerEvidenceResultSchema =
   z.object({
     submission_version:
-      z
-        .number()
+      z.number()
         .int()
         .positive(),
     evidence:
       z.array(
         ReviewerEvidenceItemSchema,
+      ),
+  });
+
+export const ReviewerCorrectiveEvidenceItemSchema =
+  z.object({
+    verification_corrective_evidence_id:
+      id,
+    verification_corrective_action_id:
+      id,
+    verification_submission_id:
+      id,
+    source_submission_version:
+      z.number()
+        .int()
+        .positive(),
+    frozen_submission_version:
+      z.number()
+        .int()
+        .positive(),
+    file_name:
+      z.string(),
+    file_type:
+      z.string(),
+    byte_size:
+      z.number()
+        .int()
+        .positive(),
+    correction_note:
+      z.string(),
+    nerve_summary:
+      z.string(),
+    uploaded_at:
+      timestamp,
+  });
+
+export type ReviewerCorrectiveEvidenceItem =
+  z.infer<
+    typeof ReviewerCorrectiveEvidenceItemSchema
+  >;
+
+export const ReviewerCorrectiveEvidenceResultSchema =
+  z.object({
+    submission_version:
+      z.number()
+        .int()
+        .positive(),
+    evidence:
+      z.array(
+        ReviewerCorrectiveEvidenceItemSchema,
       ),
   });
 
@@ -166,36 +207,29 @@ export const ReviewResultSchema =
         reviewer_name:
           z.string(),
         decision_comment:
-          z
-            .string()
+          z.string()
             .nullable()
             .optional(),
         resubmission_due_date:
-          z
-            .string()
+          z.string()
             .nullable()
             .optional(),
         verification_reference:
-          z
-            .string()
+          z.string()
             .nullable()
             .optional(),
         valid_from:
-          z
-            .string()
+          z.string()
             .nullable()
             .optional(),
         valid_until:
-          z
-            .string()
+          z.string()
             .nullable()
             .optional(),
         conditions:
-          z
-            .array(
-              z.string(),
-            )
-            .optional(),
+          z.array(
+            z.string(),
+          ).optional(),
         started_at:
           timestamp.optional(),
         decided_at:
@@ -205,7 +239,8 @@ export const ReviewResultSchema =
       }),
   });
 
-export class VerificationReviewerApiError extends Error {
+export class VerificationReviewerApiError
+  extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -248,18 +283,22 @@ async function authenticatedFetch(
       401,
       'Please sign out and sign in again.',
       error
-        ? { cause: error }
+        ? {
+            cause:
+              error,
+          }
         : undefined,
     );
   }
 
-  const headers: Record<
-    string,
-    string
-  > = {
-    Authorization:
-      `Bearer ${data.session.access_token}`,
-  };
+  const headers:
+    Record<
+      string,
+      string
+    > = {
+      Authorization:
+        `Bearer ${data.session.access_token}`,
+    };
 
   if (
     options.body !==
@@ -269,7 +308,8 @@ async function authenticatedFetch(
       'application/json';
   }
 
-  let response: Response;
+  let response:
+    Response;
 
   try {
     response =
@@ -304,12 +344,17 @@ async function authenticatedFetch(
     throw new VerificationReviewerApiError(
       0,
       'Cannot reach the backend. Check that Express is running, then refresh.',
-      { cause },
+      {
+        cause,
+      },
     );
   }
 
-  if (!response.ok) {
-    const payload: unknown =
+  if (
+    !response.ok
+  ) {
+    const payload:
+      unknown =
       await response
         .json()
         .catch(
@@ -317,14 +362,12 @@ async function authenticatedFetch(
         );
 
     const parsed =
-      z
-        .object({
-          error:
-            z.string(),
-        })
-        .safeParse(
-          payload,
-        );
+      z.object({
+        error:
+          z.string(),
+      }).safeParse(
+        payload,
+      );
 
     throw new VerificationReviewerApiError(
       response.status,
@@ -344,14 +387,17 @@ async function request<
   schema: S,
   options:
     RequestOptions = {},
-): Promise<z.output<S>> {
+): Promise<
+  z.output<S>
+> {
   const response =
     await authenticatedFetch(
       path,
       options,
     );
 
-  const payload: unknown =
+  const payload:
+    unknown =
     await response
       .json()
       .catch(
@@ -363,7 +409,9 @@ async function request<
       payload,
     );
 
-  if (!result.success) {
+  if (
+    !result.success
+  ) {
     throw new VerificationReviewerApiError(
       0,
       'The backend returned an unexpected response. Refresh and check whether the change was saved.',
@@ -384,7 +432,8 @@ function fileNameFromDisposition(
 ): string {
   const encodedMatch =
     /filename\*=UTF-8''([^;]+)/i.exec(
-      disposition ?? '',
+      disposition ??
+      '',
     );
 
   if (
@@ -401,7 +450,8 @@ function fileNameFromDisposition(
 
   const plainMatch =
     /filename="([^"]+)"/i.exec(
-      disposition ?? '',
+      disposition ??
+      '',
     );
 
   return (
@@ -413,7 +463,8 @@ function fileNameFromDisposition(
 export function reviewerMessage(
   error: unknown,
 ): string {
-  return error instanceof Error
+  return error instanceof
+    Error
     ? error.message
     : 'The reviewer action could not be completed.';
 }
@@ -431,12 +482,15 @@ export async function listReviewerQueue(
   return request(
     `${VERIFICATION_REVIEWER_BASE}/queue?queue=${queue}&limit=100&offset=0`,
     ReviewerQueueSchema,
-    { signal },
+    {
+      signal,
+    },
   );
 }
 
 export async function getReviewerSubmission(
-  submissionId: number,
+  submissionId:
+    number,
   signal?: AbortSignal,
 ): Promise<
   z.output<
@@ -446,12 +500,15 @@ export async function getReviewerSubmission(
   return request(
     `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}`,
     VerificationSubmissionDetailSchema,
-    { signal },
+    {
+      signal,
+    },
   );
 }
 
 export async function listReviewerEvidence(
-  submissionId: number,
+  submissionId:
+    number,
   signal?: AbortSignal,
 ): Promise<
   z.output<
@@ -461,12 +518,33 @@ export async function listReviewerEvidence(
   return request(
     `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/evidence`,
     ReviewerEvidenceResultSchema,
-    { signal },
+    {
+      signal,
+    },
+  );
+}
+
+export async function listReviewerCorrectiveEvidence(
+  submissionId:
+    number,
+  signal?: AbortSignal,
+): Promise<
+  z.output<
+    typeof ReviewerCorrectiveEvidenceResultSchema
+  >
+> {
+  return request(
+    `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/corrective-evidence`,
+    ReviewerCorrectiveEvidenceResultSchema,
+    {
+      signal,
+    },
   );
 }
 
 export async function downloadReviewerPackage(
-  submissionId: number,
+  submissionId:
+    number,
 ): Promise<{
   blob: Blob;
   fileName: string;
@@ -479,6 +557,7 @@ export async function downloadReviewerPackage(
   return {
     blob:
       await response.blob(),
+
     fileName:
       fileNameFromDisposition(
         response.headers.get(
@@ -490,8 +569,10 @@ export async function downloadReviewerPackage(
 }
 
 export async function downloadReviewerEvidence(
-  submissionId: number,
-  evidenceId: number,
+  submissionId:
+    number,
+  evidenceId:
+    number,
 ): Promise<{
   blob: Blob;
   fileName: string;
@@ -504,6 +585,7 @@ export async function downloadReviewerEvidence(
   return {
     blob:
       await response.blob(),
+
     fileName:
       fileNameFromDisposition(
         response.headers.get(
@@ -514,9 +596,39 @@ export async function downloadReviewerEvidence(
   };
 }
 
+export async function downloadReviewerCorrectiveEvidence(
+  submissionId:
+    number,
+  evidenceId:
+    number,
+): Promise<{
+  blob: Blob;
+  fileName: string;
+}> {
+  const response =
+    await authenticatedFetch(
+      `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/corrective-evidence/${evidenceId}/download`,
+    );
+
+  return {
+    blob:
+      await response.blob(),
+
+    fileName:
+      fileNameFromDisposition(
+        response.headers.get(
+          'Content-Disposition',
+        ),
+        'corrective-evidence',
+      ),
+  };
+}
+
 export async function startReviewerReview(
-  submissionId: number,
-  reviewerName: string,
+  submissionId:
+    number,
+  reviewerName:
+    string,
 ): Promise<
   z.output<
     typeof ReviewResultSchema
@@ -526,7 +638,8 @@ export async function startReviewerReview(
     `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/start`,
     ReviewResultSchema,
     {
-      method: 'POST',
+      method:
+        'POST',
       body: {
         reviewer_name:
           reviewerName,
@@ -537,17 +650,24 @@ export async function startReviewerReview(
 
 export async function decideReviewerSubmission(
   input: {
-    submissionId: number;
+    submissionId:
+      number;
     decision:
       | 'returned_for_action'
       | 'verified'
       | 'not_verified';
-    comment?: string;
-    resubmission_due_date?: string;
-    verification_reference?: string;
-    valid_from?: string;
-    valid_until?: string;
-    conditions?: string[];
+    comment?:
+      string;
+    resubmission_due_date?:
+      string;
+    verification_reference?:
+      string;
+    valid_from?:
+      string;
+    valid_until?:
+      string;
+    conditions?:
+      string[];
   },
 ): Promise<
   z.output<
@@ -557,13 +677,15 @@ export async function decideReviewerSubmission(
   const {
     submissionId,
     ...body
-  } = input;
+  } =
+    input;
 
   return request(
     `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/decision`,
     ReviewResultSchema,
     {
-      method: 'POST',
+      method:
+        'POST',
       body,
     },
   );

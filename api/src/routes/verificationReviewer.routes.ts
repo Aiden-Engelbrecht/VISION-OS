@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import {
+  Router,
+} from 'express';
 
 import type {
   NextFunction,
@@ -7,13 +9,24 @@ import type {
   Response,
 } from 'express';
 
-import { supabaseForUser } from '../lib/supabaseForUser.js';
-import { requireAuth } from '../middleware/requireAuth.js';
+import {
+  supabaseForUser,
+} from '../lib/supabaseForUser.js';
+
+import {
+  requireAuth,
+} from '../middleware/requireAuth.js';
 
 import {
   compileReviewerDecisionLetter,
   VerificationDecisionLetterError,
 } from '../services/verificationDecisionLetter.service.js';
+
+import {
+  downloadReviewerCorrectiveEvidence,
+  listReviewerCorrectiveEvidence,
+  ReviewerCorrectiveEvidenceError,
+} from '../services/reviewerCorrectiveEvidence.service.js';
 
 import {
   downloadReviewerEvidence,
@@ -29,12 +42,14 @@ import {
 export const verificationReviewerRouter =
   Router();
 
-class VerificationReviewerError extends Error {
+class VerificationReviewerError
+  extends Error {
   constructor(
     readonly status: number,
     message: string,
   ) {
     super(message);
+
     this.name =
       'VerificationReviewerError';
   }
@@ -42,11 +57,17 @@ class VerificationReviewerError extends Error {
 
 function object(
   value: unknown,
-): value is Record<string, unknown> {
+): value is Record<
+  string,
+  unknown
+> {
   return (
-    typeof value === 'object' &&
+    typeof value ===
+      'object' &&
     value !== null &&
-    !Array.isArray(value)
+    !Array.isArray(
+      value,
+    )
   );
 }
 
@@ -54,8 +75,9 @@ function token(
   req: Request,
 ): string {
   const value =
-    req.get('authorization') ??
-    '';
+    req.get(
+      'authorization',
+    ) ?? '';
 
   const match =
     /^Bearer\s+(\S+)$/i.exec(
@@ -90,8 +112,11 @@ function pathId(
     req.params[name];
 
   if (
-    typeof value !== 'string' ||
-    !/^[1-9]\d*$/.test(value) ||
+    typeof value !==
+      'string' ||
+    !/^[1-9]\d*$/.test(
+      value,
+    ) ||
     Number(value) >
       2147483647
   ) {
@@ -106,8 +131,15 @@ function pathId(
 
 function body(
   req: Request,
-): Record<string, unknown> {
-  if (!object(req.body)) {
+): Record<
+  string,
+  unknown
+> {
+  if (
+    !object(
+      req.body,
+    )
+  ) {
     throw new VerificationReviewerError(
       400,
       'Send a JSON object.',
@@ -119,11 +151,15 @@ function body(
 
 function query(
   req: Request,
-): Record<string, unknown> {
-  const output: Record<
-    string,
-    unknown
-  > = {};
+): Record<
+  string,
+  unknown
+> {
+  const output:
+    Record<
+      string,
+      unknown
+    > = {};
 
   for (
     const [
@@ -166,7 +202,9 @@ function noQuery(
 }
 
 function statusFor(
-  code: string | undefined,
+  code:
+    | string
+    | undefined,
 ): number {
   if (
     code === 'PT400' ||
@@ -179,7 +217,9 @@ function statusFor(
     return 400;
   }
 
-  if (code === 'PT401') {
+  if (
+    code === 'PT401'
+  ) {
     return 401;
   }
 
@@ -190,7 +230,9 @@ function statusFor(
     return 403;
   }
 
-  if (code === 'PT404') {
+  if (
+    code === 'PT404'
+  ) {
     return 404;
   }
 
@@ -208,24 +250,32 @@ async function rpc(
   req: Request,
   operation: string,
   input:
-    Record<string, unknown>,
+    Record<
+      string,
+      unknown
+    >,
 ): Promise<unknown> {
   const {
     data,
     error,
-  } = await client(req).rpc(
-    'verification_reviewer_workspace',
-    {
-      p_operation:
-        operation,
-      p_input:
-        input,
-    },
-  );
+  } =
+    await client(
+      req,
+    ).rpc(
+      'verification_reviewer_workspace',
+      {
+        p_operation:
+          operation,
+        p_input:
+          input,
+      },
+    );
 
   if (error) {
     throw new VerificationReviewerError(
-      statusFor(error.code),
+      statusFor(
+        error.code,
+      ),
       error.code?.startsWith(
         'PT',
       )
@@ -251,7 +301,9 @@ function endpoint(
     void handler(
       req,
       res,
-    ).catch(next);
+    ).catch(
+      next,
+    );
   };
 }
 
@@ -262,11 +314,52 @@ function contentDispositionFileName(
     name,
   ).replace(
     /[!'()*]/g,
-    (character) =>
+    (
+      character,
+    ) =>
       `%${character
-        .charCodeAt(0)
-        .toString(16)
+        .charCodeAt(
+          0,
+        )
+        .toString(
+          16,
+        )
         .toUpperCase()}`,
+  );
+}
+
+function sendDownload(
+  res: Response,
+  input: {
+    fileName:
+      string;
+    fileType:
+      string;
+    bytes:
+      Buffer;
+    fallbackName:
+      string;
+  },
+): void {
+  res.set(
+    'Content-Type',
+    input.fileType,
+  );
+
+  res.set(
+    'Content-Disposition',
+    `attachment; filename="${input.fallbackName}"; filename*=UTF-8''${contentDispositionFileName(
+      input.fileName,
+    )}`,
+  );
+
+  res.set(
+    'X-Content-Type-Options',
+    'nosniff',
+  );
+
+  res.send(
+    input.bytes,
   );
 }
 
@@ -351,26 +444,19 @@ verificationReviewerRouter.get(
           ),
         );
 
-      res.set(
-        'Content-Type',
-        'application/pdf',
-      );
-
-      res.set(
-        'Content-Disposition',
-        `attachment; filename="verification-package.pdf"; filename*=UTF-8''${contentDispositionFileName(
-          result.artifact
-            .file_name,
-        )}`,
-      );
-
-      res.set(
-        'X-Content-Type-Options',
-        'nosniff',
-      );
-
-      res.send(
-        result.bytes,
+      sendDownload(
+        res,
+        {
+          fileName:
+            result.artifact
+              .file_name,
+          fileType:
+            'application/pdf',
+          bytes:
+            result.bytes,
+          fallbackName:
+            'verification-package.pdf',
+        },
       );
     },
   ),
@@ -420,27 +506,83 @@ verificationReviewerRouter.get(
           ),
         );
 
-      res.set(
-        'Content-Type',
-        result.evidence
-          .file_type,
+      sendDownload(
+        res,
+        {
+          fileName:
+            result.evidence
+              .file_name,
+          fileType:
+            result.evidence
+              .file_type,
+          bytes:
+            result.bytes,
+          fallbackName:
+            'verification-evidence',
+        },
       );
+    },
+  ),
+);
 
-      res.set(
-        'Content-Disposition',
-        `attachment; filename="evidence"; filename*=UTF-8''${contentDispositionFileName(
-          result.evidence
-            .file_name,
-        )}`,
+verificationReviewerRouter.get(
+  '/submissions/:id/corrective-evidence',
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
+
+      res.json(
+        await listReviewerCorrectiveEvidence(
+          token(req),
+          pathId(
+            req,
+            'id',
+          ),
+        ),
       );
+    },
+  ),
+);
 
-      res.set(
-        'X-Content-Type-Options',
-        'nosniff',
-      );
+verificationReviewerRouter.get(
+  '/submissions/:id/corrective-evidence/:evidenceId/download',
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-      res.send(
-        result.bytes,
+      const result =
+        await downloadReviewerCorrectiveEvidence(
+          token(req),
+          pathId(
+            req,
+            'id',
+          ),
+          pathId(
+            req,
+            'evidenceId',
+          ),
+        );
+
+      sendDownload(
+        res,
+        {
+          fileName:
+            result.evidence
+              .file_name,
+          fileType:
+            result.evidence
+              .file_type,
+          bytes:
+            result.bytes,
+          fallbackName:
+            'corrective-evidence',
+        },
       );
     },
   ),
@@ -460,7 +602,9 @@ verificationReviewerRouter.post(
           req,
           'review.start',
           {
-            ...body(req),
+            ...body(
+              req,
+            ),
             id:
               pathId(
                 req,
@@ -493,13 +637,19 @@ verificationReviewerRouter.post(
           req,
           'review.decide',
           {
-            ...body(req),
+            ...body(
+              req,
+            ),
             id:
               submissionId,
           },
         );
 
-      if (!object(result)) {
+      if (
+        !object(
+          result,
+        )
+      ) {
         throw new VerificationReviewerError(
           502,
           'Reviewer Console returned an unexpected response.',
@@ -515,6 +665,7 @@ verificationReviewerRouter.post(
 
         res.json({
           ...result,
+
           decision_letter: {
             status:
               'ready',
@@ -528,16 +679,17 @@ verificationReviewerRouter.post(
             ? error.message
             : 'The decision was saved, but its document could not be prepared yet.';
 
-        res.status(
-          202,
-        ).json({
-          ...result,
-          decision_letter: {
-            status:
-              'unavailable',
-            message,
-          },
-        });
+        res
+          .status(202)
+          .json({
+            ...result,
+
+            decision_letter: {
+              status:
+                'unavailable',
+              message,
+            },
+          });
       }
     },
   ),
@@ -565,10 +717,14 @@ verificationReviewerRouter.use(
       error instanceof
         VerificationDecisionLetterError ||
       error instanceof
-        ReviewerEvidenceError
+        ReviewerEvidenceError ||
+      error instanceof
+        ReviewerCorrectiveEvidenceError
     ) {
       res
-        .status(error.status)
+        .status(
+          error.status,
+        )
         .json({
           error:
             error.message,
