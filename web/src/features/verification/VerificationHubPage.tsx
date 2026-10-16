@@ -63,6 +63,7 @@ import { SubmissionPackagePanel } from './SubmissionPackagePanel';
 import { VerificationWithdrawalPanel } from './VerificationWithdrawalPanel';
 
 import './verification.css';
+import { VerificationHistoryPanel } from './VerificationHistoryPanel';
 
 type Props = {
   businessId: number;
@@ -1890,71 +1891,14 @@ export default function VerificationHubPage({
             </div>
           )}
 
-          <Panel
-            title="Submission history"
-            subtitle="Your business keeps its self-assessment separate from the simulated external verification outcome."
-            className="vh__history-panel"
-          >
-            {submissions.length === 0 ? (
-              <p className="vh__muted">
-                No verification submissions have been
-                created yet.
-              </p>
-            ) : (
-              <div className="vh__submission-list">
-                {submissions.map(
-                  (submission) => (
-                    <button
-                      key={
-                        submission
-                          .verification_submission_id
-                      }
-                      type="button"
-                      className="vh__submission-row"
-                      onClick={() =>
-                        setSelectedSubmissionId(
-                          submission
-                            .verification_submission_id,
-                        )
-                      }
-                    >
-                      <span>
-                        <strong>
-                          {
-                            submission.submission_reference
-                          }
-                        </strong>
-
-                        <small>
-                          {submission.scheme_name ??
-                            'Verification submission'}
-                        </small>
-                      </span>
-
-                      <span className="vh__submission-row-meta">
-                        <span
-                          className={statusClass(
-                            submission.status,
-                          )}
-                        >
-                          {readableStatus(
-                            submission.status,
-                          )}
-                        </span>
-
-                        <small>
-                          {formatVerificationDate(
-                            submission.submitted_at ??
-                              submission.created_at,
-                          )}
-                        </small>
-                      </span>
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
-          </Panel>
+          <VerificationHistoryPanel
+            submissions={submissions}
+            onOpen={(submissionId) =>
+              setSelectedSubmissionId(
+                submissionId,
+              )
+            }
+          />
         </>
       )}
     </section>
