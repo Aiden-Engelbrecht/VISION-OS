@@ -51,6 +51,7 @@ type Props = {
   businessId: number;
   permissions: string[];
 };
+import { SubmissionPackagePanel } from './SubmissionPackagePanel';
 
 type LoadState =
   | { kind: 'loading' }
@@ -666,7 +667,7 @@ function SubmissionDetail({
         not a real authority submission or legal confirmation.
       </div>
 
-      {isDraft ? (
+           {isDraft ? (
         <Panel
           title="Owner declaration"
           subtitle="Confirm the accuracy of the frozen compliance and evidence package before it is submitted."
@@ -716,6 +717,55 @@ function SubmissionDetail({
           </form>
         </Panel>
       ) : (
+        <Panel
+          title="Submission status"
+          subtitle="Your submitted package is frozen. Its external verification outcome remains separate from your internal self-assessment."
+        >
+          <dl className="vh__summary-list">
+            <div>
+              <dt>Submission version</dt>
+              <dd>
+                Version {detail.submission.current_version}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Submitted</dt>
+              <dd>
+                {formatVerificationDate(
+                  detail.submission.submitted_at,
+                )}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Declaration recorded</dt>
+              <dd>
+                {formatVerificationDate(
+                  detail.submission.declared_at,
+                )}
+              </dd>
+            </div>
+          </dl>
+        </Panel>
+      )}
+
+      {!isDraft && (
+        <SubmissionPackagePanel
+          submissionId={
+            detail.submission.verification_submission_id
+          }
+          submissionReference={
+            detail.submission.submission_reference
+          }
+          version={detail.submission.current_version}
+        />
+      )}
+
+        
+        {detail.submission.status ===
+            'returned_for_action' && (
+              
         <Panel
           title="Submission status"
           subtitle="Your submitted package is frozen. Its external verification outcome remains separate from your internal self-assessment."

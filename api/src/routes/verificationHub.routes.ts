@@ -8,6 +8,12 @@ import type {
 } from 'express';
 
 import { supabaseForUser } from '../lib/supabaseForUser.js';
+
+import {
+  compileOwnerSubmissionPackage,
+  VerificationPackageError,
+} from '../services/verificationPackage.service.js';
+
 import { requireAuth } from '../middleware/requireAuth.js';
 
 export const verificationHubRouter = Router();
@@ -263,14 +269,53 @@ verificationHubRouter.post(
   endpoint(async (req, res) => {
     noQuery(req);
 
+    const submissionId = id(req);
     const input = body(req);
 
-    res.json(
-      await rpc(req, 'submission.submit', {
+    const result = await rpc(
+      req,
+      'submission.submit',
+      {
         ...input,
-        id: id(req),
-      }),
+        id: submissionId,
+      },
     );
+
+    if (!object(result)) {
+      throw new VerificationHubError(
+        502,
+        'Verification Hub returned an unexpected response.',
+      );
+    }
+
+    try {
+      const packageArtifact =
+        await compileOwnerSubmissionPackage(
+          token(req),
+          submissionId,
+        );
+
+      res.json({
+        ...result,
+        package: {
+          status: 'ready',
+          ...packageArtifact,
+        },
+      });
+    } catch (error) {
+      const packageMessage =
+        error instanceof VerificationPackageError
+          ? error.message
+          : 'Your submission was saved, but its package could not be prepared yet.';
+
+      res.status(202).json({
+        ...result,
+        package: {
+          status: 'unavailable',
+          message: packageMessage,
+        },
+      });
+    }
   }),
 );
 

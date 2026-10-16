@@ -155,6 +155,8 @@ const SubmissionEventSchema = z.object({
     'verified',
     'not_verified',
     'expired',
+    'package_compiled',
+    'decision_letter_generated',
   ]),
   event_summary: z.string(),
   submission_version: z.number().int().positive().nullable(),
