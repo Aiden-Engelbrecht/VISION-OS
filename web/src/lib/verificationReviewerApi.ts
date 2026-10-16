@@ -50,8 +50,13 @@ export type ReviewerQueueItem = z.infer<
 >;
 
 export const ReviewerQueueSchema = z.object({
-  queue: z.enum(['awaiting', 'decided']),
-  submissions: z.array(ReviewerQueueItemSchema),
+  queue: z.enum([
+    'awaiting',
+    'decided',
+  ]),
+  submissions: z.array(
+    ReviewerQueueItemSchema,
+  ),
   pagination: z.object({
     limit: z.number().int().min(1).max(100),
     offset: z.number().int().nonnegative(),
@@ -71,14 +76,33 @@ export const ReviewResultSchema = z.object({
     verification_review_id: id,
     review_status: ReviewStatusSchema,
     reviewer_name: z.string(),
-    decision_comment: z.string().nullable().optional(),
-    resubmission_due_date: z.string().nullable().optional(),
-    verification_reference: z.string().nullable().optional(),
-    valid_from: z.string().nullable().optional(),
-    valid_until: z.string().nullable().optional(),
-    conditions: z.array(z.string()).optional(),
+    decision_comment: z
+      .string()
+      .nullable()
+      .optional(),
+    resubmission_due_date: z
+      .string()
+      .nullable()
+      .optional(),
+    verification_reference: z
+      .string()
+      .nullable()
+      .optional(),
+    valid_from: z
+      .string()
+      .nullable()
+      .optional(),
+    valid_until: z
+      .string()
+      .nullable()
+      .optional(),
+    conditions: z
+      .array(z.string())
+      .optional(),
     started_at: timestamp.optional(),
-    decided_at: timestamp.nullable().optional(),
+    decided_at: timestamp
+      .nullable()
+      .optional(),
   }),
 });
 
@@ -88,8 +112,13 @@ export class VerificationReviewerApiError extends Error {
     message: string,
     options?: ErrorOptions,
   ) {
-    super(message, options);
-    this.name = 'VerificationReviewerApiError';
+    super(
+      message,
+      options,
+    );
+
+    this.name =
+      'VerificationReviewerApiError';
   }
 }
 
@@ -103,37 +132,53 @@ async function authenticatedFetch(
   path: string,
   options: RequestOptions = {},
 ): Promise<Response> {
-  const { data, error } = await supabase.auth.getSession();
+  const {
+    data,
+    error,
+  } = await supabase.auth.getSession();
 
-  if (error || !data.session) {
+  if (
+    error ||
+    !data.session
+  ) {
     throw new VerificationReviewerApiError(
       401,
       'Please sign out and sign in again.',
-      error ? { cause: error } : undefined,
+      error
+        ? { cause: error }
+        : undefined,
     );
   }
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${data.session.access_token}`,
+    Authorization:
+      `Bearer ${data.session.access_token}`,
   };
 
   if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    headers['Content-Type'] =
+      'application/json';
   }
 
   let response: Response;
 
   try {
-    response = await fetch(path, {
-      method: options.method ?? 'GET',
-      headers,
-      body:
-        options.body === undefined
-          ? undefined
-          : JSON.stringify(options.body),
-      signal: options.signal,
-      cache: 'no-store',
-    });
+    response = await fetch(
+      path,
+      {
+        method:
+          options.method ?? 'GET',
+        headers,
+        body:
+          options.body === undefined
+            ? undefined
+            : JSON.stringify(
+                options.body,
+              ),
+        signal: options.signal,
+        cache: 'no-store',
+      },
+    );
   } catch (cause) {
     if (options.signal?.aborted) {
       throw cause;
@@ -147,12 +192,15 @@ async function authenticatedFetch(
   }
 
   if (!response.ok) {
-    const payload: unknown = await response
-      .json()
-      .catch(() => null);
+    const payload: unknown =
+      await response
+        .json()
+        .catch(() => null);
 
     const parsed = z
-      .object({ error: z.string() })
+      .object({
+        error: z.string(),
+      })
       .safeParse(payload);
 
     throw new VerificationReviewerApiError(
@@ -166,31 +214,72 @@ async function authenticatedFetch(
   return response;
 }
 
-async function request<S extends z.ZodType>(
+async function request<
+  S extends z.ZodType,
+>(
   path: string,
   schema: S,
   options: RequestOptions = {},
 ): Promise<z.output<S>> {
-  const response = await authenticatedFetch(path, options);
+  const response =
+    await authenticatedFetch(
+      path,
+      options,
+    );
 
-  const payload: unknown = await response
-    .json()
-    .catch(() => null);
+  const payload: unknown =
+    await response
+      .json()
+      .catch(() => null);
 
-  const result = schema.safeParse(payload);
+  const result =
+    schema.safeParse(payload);
 
   if (!result.success) {
     throw new VerificationReviewerApiError(
       0,
       'The backend returned an unexpected response. Refresh and check whether the change was saved.',
-      { cause: result.error },
+      {
+        cause: result.error,
+      },
     );
   }
 
   return result.data;
 }
 
-export function reviewerMessage(error: unknown): string {
+function fileNameFromDisposition(
+  disposition: string | null,
+): string {
+  const encodedMatch =
+    /filename\*=UTF-8''([^;]+)/i.exec(
+      disposition ?? '',
+    );
+
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(
+        encodedMatch[1],
+      );
+    } catch {
+      return 'owner-submission-package.pdf';
+    }
+  }
+
+  const plainMatch =
+    /filename="([^"]+)"/i.exec(
+      disposition ?? '',
+    );
+
+  return (
+    plainMatch?.[1] ??
+    'owner-submission-package.pdf'
+  );
+}
+
+export function reviewerMessage(
+  error: unknown,
+): string {
   return error instanceof Error
     ? error.message
     : 'The reviewer action could not be completed.';
@@ -199,7 +288,9 @@ export function reviewerMessage(error: unknown): string {
 export async function listReviewerQueue(
   queue: 'awaiting' | 'decided',
   signal?: AbortSignal,
-): Promise<z.output<typeof ReviewerQueueSchema>> {
+): Promise<
+  z.output<typeof ReviewerQueueSchema>
+> {
   return request(
     `${VERIFICATION_REVIEWER_BASE}/queue?queue=${queue}&limit=100&offset=0`,
     ReviewerQueueSchema,
@@ -211,7 +302,9 @@ export async function getReviewerSubmission(
   submissionId: number,
   signal?: AbortSignal,
 ): Promise<
-  z.output<typeof VerificationSubmissionDetailSchema>
+  z.output<
+    typeof VerificationSubmissionDetailSchema
+  >
 > {
   return request(
     `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}`,
@@ -220,10 +313,34 @@ export async function getReviewerSubmission(
   );
 }
 
+export async function downloadReviewerPackage(
+  submissionId: number,
+): Promise<{
+  blob: Blob;
+  fileName: string;
+}> {
+  const response =
+    await authenticatedFetch(
+      `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/package/download`,
+    );
+
+  return {
+    blob: await response.blob(),
+    fileName:
+      fileNameFromDisposition(
+        response.headers.get(
+          'Content-Disposition',
+        ),
+      ),
+  };
+}
+
 export async function startReviewerReview(
   submissionId: number,
   reviewerName: string,
-): Promise<z.output<typeof ReviewResultSchema>> {
+): Promise<
+  z.output<typeof ReviewResultSchema>
+> {
   return request(
     `${VERIFICATION_REVIEWER_BASE}/submissions/${submissionId}/start`,
     ReviewResultSchema,
@@ -236,19 +353,23 @@ export async function startReviewerReview(
   );
 }
 
-export async function decideReviewerSubmission(input: {
-  submissionId: number;
-  decision:
-    | 'returned_for_action'
-    | 'verified'
-    | 'not_verified';
-  comment?: string;
-  resubmission_due_date?: string;
-  verification_reference?: string;
-  valid_from?: string;
-  valid_until?: string;
-  conditions?: string[];
-}): Promise<z.output<typeof ReviewResultSchema>> {
+export async function decideReviewerSubmission(
+  input: {
+    submissionId: number;
+    decision:
+      | 'returned_for_action'
+      | 'verified'
+      | 'not_verified';
+    comment?: string;
+    resubmission_due_date?: string;
+    verification_reference?: string;
+    valid_from?: string;
+    valid_until?: string;
+    conditions?: string[];
+  },
+): Promise<
+  z.output<typeof ReviewResultSchema>
+> {
   const {
     submissionId,
     ...body
