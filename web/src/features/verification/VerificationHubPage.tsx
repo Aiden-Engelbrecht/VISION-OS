@@ -60,6 +60,7 @@ import type {
 
 import { SubmissionJourneyPanel } from './SubmissionJourneyPanel';
 import { SubmissionPackagePanel } from './SubmissionPackagePanel';
+import { VerificationWithdrawalPanel } from './VerificationWithdrawalPanel';
 
 import './verification.css';
 
@@ -940,6 +941,58 @@ function SubmissionDetail({
           />
         </div>
       )}
+
+      {detail.submission.status === 'withdrawn' ? (
+        <Panel
+          title="Request withdrawn"
+          subtitle="The review process has stopped, but its records remain preserved."
+          className="vh__status-panel"
+        >
+          <dl className="vh__summary-list vh__summary-list--stacked">
+            <div>
+              <dt>Withdrawn</dt>
+
+              <dd>
+                {formatVerificationDate(
+                  detail.submission.withdrawn_at,
+                )}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Reason</dt>
+
+              <dd>
+                {detail.submission.withdrawal_reason ??
+                  'No withdrawal reason was returned.'}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Record retention</dt>
+
+              <dd>
+                Submission versions, evidence, packages and
+                review history remain available as an audit
+                record.
+              </dd>
+            </div>
+          </dl>
+        </Panel>
+      ) : (
+        <VerificationWithdrawalPanel
+          submissionId={
+            detail.submission
+              .verification_submission_id
+          }
+          submissionReference={
+            detail.submission.submission_reference
+          }
+          status={detail.submission.status}
+          onWithdrawn={onChanged}
+        />
+      )}
+
 
       {detail.submission.status ===
         'returned_for_action' && (

@@ -1,0 +1,191 @@
+.vh-withdrawal__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1rem 0 0;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.vh-withdrawal__trigger strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.vh-withdrawal__trigger p {
+  max-width: 42rem;
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.vh-withdrawal {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--danger, #9a443c) 34%,
+      var(--border)
+    );
+  border-radius: 16px;
+  background:
+    color-mix(
+      in srgb,
+      var(--danger, #9a443c) 4%,
+      var(--surface)
+    );
+}
+
+.vh-withdrawal__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.vh-withdrawal__heading h3 {
+  margin: 0.2rem 0 0;
+  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.vh-withdrawal__eyebrow {
+  margin: 0;
+  color: var(--danger, #9a443c);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vh-withdrawal__reference {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.vh-withdrawal__notice {
+  padding: 0.9rem 1rem;
+  margin-top: 1rem;
+  border-left: 3px solid
+    var(--danger, #9a443c);
+  border-radius: 0 10px 10px 0;
+  background: var(--surface);
+}
+
+.vh-withdrawal__notice strong {
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.vh-withdrawal__notice p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.vh-withdrawal__form {
+  margin-top: 1rem;
+}
+
+.vh-withdrawal__field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.vh-withdrawal__field > span {
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.vh-withdrawal__field textarea {
+  width: 100%;
+  min-height: 7rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.vh-withdrawal__field textarea:focus {
+  border-color: var(--danger, #9a443c);
+  box-shadow:
+    0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--danger, #9a443c) 12%,
+      transparent
+    );
+}
+
+.vh-withdrawal__field textarea:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.vh-withdrawal__field-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.vh-withdrawal__error {
+  margin: 0.75rem 0 0;
+  color: var(--danger, #9a443c);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.vh-withdrawal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 680px) {
+  .vh-withdrawal__trigger,
+  .vh-withdrawal__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .vh-withdrawal__reference {
+    align-self: flex-start;
+  }
+
+  .vh-withdrawal__actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .vh-withdrawal__actions button,
+  .vh-withdrawal__trigger button {
+    width: 100%;
+  }
+}
