@@ -7,19 +7,33 @@ import type {
   Response,
 } from 'express';
 
+import { requireAuth } from '../middleware/requireAuth.js';
+
+import {
+  downloadOwnerDecisionLetter,
+  VerificationDecisionLetterError,
+} from '../services/verificationDecisionLetter.service.js';
+
 import {
   compileOwnerSubmissionPackage,
   downloadOwnerSubmissionPackage,
   VerificationPackageError,
 } from '../services/verificationPackage.service.js';
 
-import { requireAuth } from '../middleware/requireAuth.js';
+export const verificationPackagesRouter =
+  Router();
 
-export const verificationPackagesRouter = Router();
+function token(
+  req: Request,
+): string {
+  const value =
+    req.get('authorization') ??
+    '';
 
-function token(req: Request): string {
-  const value = req.get('authorization') ?? '';
-  const match = /^Bearer\s+(\S+)$/i.exec(value);
+  const match =
+    /^Bearer\s+(\S+)$/i.exec(
+      value,
+    );
 
   if (!match?.[1]) {
     throw new VerificationPackageError(
@@ -31,13 +45,17 @@ function token(req: Request): string {
   return match[1];
 }
 
-function id(req: Request): number {
-  const value = req.params.id;
+function id(
+  req: Request,
+): number {
+  const value =
+    req.params.id;
 
   if (
     typeof value !== 'string' ||
     !/^[1-9]\d*$/.test(value) ||
-    Number(value) > 2147483647
+    Number(value) >
+      2147483647
   ) {
     throw new VerificationPackageError(
       400,
@@ -48,8 +66,14 @@ function id(req: Request): number {
   return Number(value);
 }
 
-function noQuery(req: Request): void {
-  if (Object.keys(req.query).length > 0) {
+function noQuery(
+  req: Request,
+): void {
+  if (
+    Object.keys(
+      req.query,
+    ).length > 0
+  ) {
     throw new VerificationPackageError(
       400,
       'This endpoint does not accept query parameters.',
@@ -57,12 +81,19 @@ function noQuery(req: Request): void {
   }
 }
 
-function emptyBody(req: Request): void {
+function emptyBody(
+  req: Request,
+): void {
   if (
-    typeof req.body !== 'object' ||
+    typeof req.body !==
+      'object' ||
     req.body === null ||
-    Array.isArray(req.body) ||
-    Object.keys(req.body).length > 0
+    Array.isArray(
+      req.body,
+    ) ||
+    Object.keys(
+      req.body,
+    ).length > 0
   ) {
     throw new VerificationPackageError(
       400,
@@ -77,13 +108,24 @@ function endpoint(
     res: Response,
   ) => Promise<void>,
 ): RequestHandler {
-  return (req, res, next) => {
-    void handler(req, res).catch(next);
+  return (
+    req,
+    res,
+    next,
+  ) => {
+    void handler(
+      req,
+      res,
+    ).catch(next);
   };
 }
 
-function contentDispositionFileName(name: string): string {
-  return encodeURIComponent(name).replace(
+function contentDispositionFileName(
+  name: string,
+): string {
+  return encodeURIComponent(
+    name,
+  ).replace(
     /[!'()*]/g,
     (character) =>
       `%${character
@@ -93,55 +135,124 @@ function contentDispositionFileName(name: string): string {
   );
 }
 
-verificationPackagesRouter.use(requireAuth);
+function sendPdf(
+  res: Response,
+  fileName: string,
+  bytes: Buffer,
+): void {
+  res.set(
+    'Content-Type',
+    'application/pdf',
+  );
 
-verificationPackagesRouter.use((_req, res, next) => {
-  res.set('Cache-Control', 'no-store');
-  next();
-});
+  res.set(
+    'Content-Disposition',
+    `attachment; filename="verification-document.pdf"; filename*=UTF-8''${contentDispositionFileName(
+      fileName,
+    )}`,
+  );
+
+  res.set(
+    'X-Content-Type-Options',
+    'nosniff',
+  );
+
+  res.send(bytes);
+}
+
+verificationPackagesRouter.use(
+  requireAuth,
+);
+
+verificationPackagesRouter.use(
+  (
+    _req,
+    res,
+    next,
+  ) => {
+    res.set(
+      'Cache-Control',
+      'no-store',
+    );
+
+    next();
+  },
+);
 
 verificationPackagesRouter.post(
   '/submissions/:id/package',
-  endpoint(async (req, res) => {
-    noQuery(req);
-    emptyBody(req);
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
+      emptyBody(req);
 
-    const artifact =
-      await compileOwnerSubmissionPackage(
-        token(req),
-        id(req),
-      );
+      const artifact =
+        await compileOwnerSubmissionPackage(
+          token(req),
+          id(req),
+        );
 
-    res.status(201).json({
-      package: artifact,
-    });
-  }),
+      res
+        .status(201)
+        .json({
+          package:
+            artifact,
+        });
+    },
+  ),
 );
 
 verificationPackagesRouter.get(
   '/submissions/:id/package/download',
-  endpoint(async (req, res) => {
-    noQuery(req);
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-    const result =
-      await downloadOwnerSubmissionPackage(
-        token(req),
-        id(req),
+      const result =
+        await downloadOwnerSubmissionPackage(
+          token(req),
+          id(req),
+        );
+
+      sendPdf(
+        res,
+        result.artifact
+          .file_name,
+        result.bytes,
       );
+    },
+  ),
+);
 
-    res.set('Content-Type', 'application/pdf');
+verificationPackagesRouter.get(
+  '/submissions/:id/decision-letter/download',
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-    res.set(
-      'Content-Disposition',
-      `attachment; filename="verification-package.pdf"; filename*=UTF-8''${contentDispositionFileName(
-        result.artifact.file_name,
-      )}`,
-    );
+      const result =
+        await downloadOwnerDecisionLetter(
+          token(req),
+          id(req),
+        );
 
-    res.set('X-Content-Type-Options', 'nosniff');
-
-    res.send(result.bytes);
-  }),
+      sendPdf(
+        res,
+        result.artifact
+          .file_name,
+        result.bytes,
+      );
+    },
+  ),
 );
 
 verificationPackagesRouter.use(
@@ -151,21 +262,32 @@ verificationPackagesRouter.use(
     res: Response,
     next: NextFunction,
   ) => {
-    if (res.headersSent) {
+    if (
+      res.headersSent
+    ) {
       next(error);
       return;
     }
 
-    if (error instanceof VerificationPackageError) {
-      res.status(error.status).json({
-        error: error.message,
-      });
+    if (
+      error instanceof
+        VerificationPackageError ||
+      error instanceof
+        VerificationDecisionLetterError
+    ) {
+      res
+        .status(error.status)
+        .json({
+          error:
+            error.message,
+        });
+
       return;
     }
 
     res.status(503).json({
       error:
-        'The verification package is temporarily unavailable.',
+        'The verification document is temporarily unavailable.',
     });
   },
 );

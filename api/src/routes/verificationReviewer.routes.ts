@@ -11,11 +11,17 @@ import { supabaseForUser } from '../lib/supabaseForUser.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
 import {
+  compileReviewerDecisionLetter,
+  VerificationDecisionLetterError,
+} from '../services/verificationDecisionLetter.service.js';
+
+import {
   downloadReviewerSubmissionPackage,
   ReviewerVerificationPackageError,
 } from '../services/reviewerVerificationPackage.service.js';
 
-export const verificationReviewerRouter = Router();
+export const verificationReviewerRouter =
+  Router();
 
 class VerificationReviewerError extends Error {
   constructor(
@@ -23,7 +29,8 @@ class VerificationReviewerError extends Error {
     message: string,
   ) {
     super(message);
-    this.name = 'VerificationReviewerError';
+    this.name =
+      'VerificationReviewerError';
   }
 }
 
@@ -37,9 +44,17 @@ function object(
   );
 }
 
-function token(req: Request): string {
-  const value = req.get('authorization') ?? '';
-  const match = /^Bearer\s+(\S+)$/i.exec(value);
+function token(
+  req: Request,
+): string {
+  const value =
+    req.get('authorization') ??
+    '';
+
+  const match =
+    /^Bearer\s+(\S+)$/i.exec(
+      value,
+    );
 
   if (!match?.[1]) {
     throw new VerificationReviewerError(
@@ -51,17 +66,25 @@ function token(req: Request): string {
   return match[1];
 }
 
-function client(req: Request) {
-  return supabaseForUser(token(req));
+function client(
+  req: Request,
+) {
+  return supabaseForUser(
+    token(req),
+  );
 }
 
-function id(req: Request): number {
-  const value = req.params.id;
+function id(
+  req: Request,
+): number {
+  const value =
+    req.params.id;
 
   if (
     typeof value !== 'string' ||
     !/^[1-9]\d*$/.test(value) ||
-    Number(value) > 2147483647
+    Number(value) >
+      2147483647
   ) {
     throw new VerificationReviewerError(
       400,
@@ -72,7 +95,9 @@ function id(req: Request): number {
   return Number(value);
 }
 
-function body(req: Request): Record<string, unknown> {
+function body(
+  req: Request,
+): Record<string, unknown> {
   if (!object(req.body)) {
     throw new VerificationReviewerError(
       400,
@@ -83,25 +108,47 @@ function body(req: Request): Record<string, unknown> {
   return req.body;
 }
 
-function query(req: Request): Record<string, unknown> {
-  const output: Record<string, unknown> = {};
+function query(
+  req: Request,
+): Record<string, unknown> {
+  const output: Record<
+    string,
+    unknown
+  > = {};
 
-  for (const [key, value] of Object.entries(req.query)) {
-    if (typeof value !== 'string') {
+  for (
+    const [
+      key,
+      value,
+    ] of Object.entries(
+      req.query,
+    )
+  ) {
+    if (
+      typeof value !==
+      'string'
+    ) {
       throw new VerificationReviewerError(
         400,
         'Query parameters must be single values.',
       );
     }
 
-    output[key] = value;
+    output[key] =
+      value;
   }
 
   return output;
 }
 
-function noQuery(req: Request): void {
-  if (Object.keys(req.query).length > 0) {
+function noQuery(
+  req: Request,
+): void {
+  if (
+    Object.keys(
+      req.query,
+    ).length > 0
+  ) {
     throw new VerificationReviewerError(
       400,
       'This endpoint does not accept query parameters.',
@@ -109,7 +156,9 @@ function noQuery(req: Request): void {
   }
 }
 
-function statusFor(code: string | undefined): number {
+function statusFor(
+  code: string | undefined,
+): number {
   if (
     code === 'PT400' ||
     code === '22001' ||
@@ -149,20 +198,28 @@ function statusFor(code: string | undefined): number {
 async function rpc(
   req: Request,
   operation: string,
-  input: Record<string, unknown>,
+  input:
+    Record<string, unknown>,
 ): Promise<unknown> {
-  const { data, error } = await client(req).rpc(
+  const {
+    data,
+    error,
+  } = await client(req).rpc(
     'verification_reviewer_workspace',
     {
-      p_operation: operation,
-      p_input: input,
+      p_operation:
+        operation,
+      p_input:
+        input,
     },
   );
 
   if (error) {
     throw new VerificationReviewerError(
       statusFor(error.code),
-      error.code?.startsWith('PT')
+      error.code?.startsWith(
+        'PT',
+      )
         ? error.message
         : 'Reviewer Console is temporarily unavailable.',
     );
@@ -177,15 +234,24 @@ function endpoint(
     res: Response,
   ) => Promise<void>,
 ): RequestHandler {
-  return (req, res, next) => {
-    void handler(req, res).catch(next);
+  return (
+    req,
+    res,
+    next,
+  ) => {
+    void handler(
+      req,
+      res,
+    ).catch(next);
   };
 }
 
 function contentDispositionFileName(
   name: string,
 ): string {
-  return encodeURIComponent(name).replace(
+  return encodeURIComponent(
+    name,
+  ).replace(
     /[!'()*]/g,
     (character) =>
       `%${character
@@ -195,109 +261,193 @@ function contentDispositionFileName(
   );
 }
 
-verificationReviewerRouter.use(requireAuth);
+verificationReviewerRouter.use(
+  requireAuth,
+);
 
-verificationReviewerRouter.use((_req, res, next) => {
-  res.set('Cache-Control', 'no-store');
-  next();
-});
+verificationReviewerRouter.use(
+  (
+    _req,
+    res,
+    next,
+  ) => {
+    res.set(
+      'Cache-Control',
+      'no-store',
+    );
+
+    next();
+  },
+);
 
 verificationReviewerRouter.get(
   '/queue',
-  endpoint(async (req, res) => {
-    res.json(
-      await rpc(
-        req,
-        'queue.list',
-        query(req),
-      ),
-    );
-  }),
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      res.json(
+        await rpc(
+          req,
+          'queue.list',
+          query(req),
+        ),
+      );
+    },
+  ),
 );
 
 verificationReviewerRouter.get(
   '/submissions/:id',
-  endpoint(async (req, res) => {
-    noQuery(req);
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-    res.json(
-      await rpc(
-        req,
-        'submission.get',
-        {
-          id: id(req),
-        },
-      ),
-    );
-  }),
+      res.json(
+        await rpc(
+          req,
+          'submission.get',
+          {
+            id: id(req),
+          },
+        ),
+      );
+    },
+  ),
 );
 
 verificationReviewerRouter.get(
   '/submissions/:id/package/download',
-  endpoint(async (req, res) => {
-    noQuery(req);
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-    const result =
-      await downloadReviewerSubmissionPackage(
-        token(req),
-        id(req),
+      const result =
+        await downloadReviewerSubmissionPackage(
+          token(req),
+          id(req),
+        );
+
+      res.set(
+        'Content-Type',
+        'application/pdf',
       );
 
-    res.set(
-      'Content-Type',
-      'application/pdf',
-    );
+      res.set(
+        'Content-Disposition',
+        `attachment; filename="verification-package.pdf"; filename*=UTF-8''${contentDispositionFileName(
+          result.artifact
+            .file_name,
+        )}`,
+      );
 
-    res.set(
-      'Content-Disposition',
-      `attachment; filename="verification-package.pdf"; filename*=UTF-8''${contentDispositionFileName(
-        result.artifact.file_name,
-      )}`,
-    );
+      res.set(
+        'X-Content-Type-Options',
+        'nosniff',
+      );
 
-    res.set(
-      'X-Content-Type-Options',
-      'nosniff',
-    );
-
-    res.send(result.bytes);
-  }),
+      res.send(
+        result.bytes,
+      );
+    },
+  ),
 );
 
 verificationReviewerRouter.post(
   '/submissions/:id/start',
-  endpoint(async (req, res) => {
-    noQuery(req);
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-    res.json(
-      await rpc(
-        req,
-        'review.start',
-        {
-          ...body(req),
-          id: id(req),
-        },
-      ),
-    );
-  }),
+      res.json(
+        await rpc(
+          req,
+          'review.start',
+          {
+            ...body(req),
+            id: id(req),
+          },
+        ),
+      );
+    },
+  ),
 );
 
 verificationReviewerRouter.post(
   '/submissions/:id/decision',
-  endpoint(async (req, res) => {
-    noQuery(req);
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
 
-    res.json(
-      await rpc(
-        req,
-        'review.decide',
-        {
-          ...body(req),
-          id: id(req),
-        },
-      ),
-    );
-  }),
+      const submissionId =
+        id(req);
+
+      const result =
+        await rpc(
+          req,
+          'review.decide',
+          {
+            ...body(req),
+            id:
+              submissionId,
+          },
+        );
+
+      if (!object(result)) {
+        throw new VerificationReviewerError(
+          502,
+          'Reviewer Console returned an unexpected response.',
+        );
+      }
+
+      try {
+        const letter =
+          await compileReviewerDecisionLetter(
+            token(req),
+            submissionId,
+          );
+
+        res.json({
+          ...result,
+          decision_letter: {
+            status:
+              'ready',
+            ...letter,
+          },
+        });
+      } catch (error) {
+        const message =
+          error instanceof
+          VerificationDecisionLetterError
+            ? error.message
+            : 'The decision was saved, but its document could not be prepared yet.';
+
+        res.status(
+          202,
+        ).json({
+          ...result,
+          decision_letter: {
+            status:
+              'unavailable',
+            message,
+          },
+        });
+      }
+    },
+  ),
 );
 
 verificationReviewerRouter.use(
@@ -307,18 +457,27 @@ verificationReviewerRouter.use(
     res: Response,
     next: NextFunction,
   ) => {
-    if (res.headersSent) {
+    if (
+      res.headersSent
+    ) {
       next(error);
       return;
     }
 
     if (
-      error instanceof VerificationReviewerError ||
-      error instanceof ReviewerVerificationPackageError
+      error instanceof
+        VerificationReviewerError ||
+      error instanceof
+        ReviewerVerificationPackageError ||
+      error instanceof
+        VerificationDecisionLetterError
     ) {
-      res.status(error.status).json({
-        error: error.message,
-      });
+      res
+        .status(error.status)
+        .json({
+          error:
+            error.message,
+        });
 
       return;
     }
