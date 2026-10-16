@@ -99,6 +99,12 @@ export const mainRoutes: RouteGroup[] = [
         permission: 'crm.read',
       },
       {
+        path: '/team-work',
+        label: 'Team Work',
+        icon: ListChecks,
+        permission: 'team_work.read',
+      },
+      {
         path: '/employees',
         label: 'Employees',
         icon: Users,
@@ -160,14 +166,11 @@ export function findRoute(pathname: string) {
     .filter(
       (candidate) =>
         pathname === candidate.item.path ||
-        pathname.startsWith(
-          `${candidate.item.path}/`,
-        ),
+        pathname.startsWith(`${candidate.item.path}/`),
     )
     .sort(
       (a, b) =>
-        b.item.path.length -
-        a.item.path.length,
+        b.item.path.length - a.item.path.length,
     )[0];
 
   return match ?? null;

@@ -15,6 +15,7 @@ import ReportsPage from '../features/reports/ReportsPage';
 import NervePage from '../features/nerve/NervePage';
 import AuditTrailPage from '../features/compliance/AuditTrailPage';
 import SettingsPage from '../features/settings/SettingsPage';
+import TeamWorkPage from '../features/team-work/TeamWorkPage';
 
 import { ComplianceLayout } from
   '../features/compliance/ComplianceLayout';
@@ -289,7 +290,22 @@ export function AppRouter({
           ),
         )}
       />
-
+      <Route
+        path="/team-work"
+        element={guard(
+          'team_work.read',
+          'Team Work',
+          () => (
+            <TeamWorkPage
+              key={`${businessId}:${currentUserId}`}
+              businessName={businessName}
+              currentUserId={currentUserId}
+              permissions={permissions}
+              roles={context.roles}
+            />
+          ),
+        )}
+      />
       {/* ── Verification Hub ───────────────────────────────── */}
       <Route
         path="/verification-hub"

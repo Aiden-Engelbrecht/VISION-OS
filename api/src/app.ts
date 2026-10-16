@@ -19,6 +19,7 @@ import { notificationsRouter } from './routes/notifications.routes.js';
 import { projectsRouter } from './routes/projects.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
+import { teamWorkRouter } from './routes/teamWork.routes.js';
 
 import {
   verificationCorrectiveEvidenceRouter,
@@ -70,6 +71,7 @@ app.use('/api/verification-hub', verificationCorrectiveEvidenceRouter);
 app.use('/api/verification-packages', verificationPackagesRouter);
 app.use('/api/verification-reviewer', verificationReviewerRouter);
 app.use('/api/project-workspace', projectsRouter);
+app.use('/api/team-work', teamWorkRouter);
 app.use('/api/crm', crmRouter);
 app.use('/api/crm', crmDocumentsRouter);
 app.use('/api/employees', employeesRouter);
