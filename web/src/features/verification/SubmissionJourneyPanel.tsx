@@ -5,7 +5,8 @@ type SubmissionStatus =
   | 'returned_for_action'
   | 'verified'
   | 'not_verified'
-  | 'expired';
+  | 'expired'
+  | 'withdrawn';
 
 type SubmissionJourneyPanelProps = {
   status: SubmissionStatus;
@@ -19,9 +20,14 @@ const steps = [
 ];
 
 function currentStep(status: SubmissionStatus): number {
-  if (status === 'draft') return 0;
+  if (status === 'draft') {
+    return 0;
+  }
 
-  if (status === 'submitted' || status === 'under_review') {
+  if (
+    status === 'submitted' ||
+    status === 'under_review'
+  ) {
     return 2;
   }
 
@@ -32,17 +38,25 @@ function statusMessage(status: SubmissionStatus): string {
   switch (status) {
     case 'draft':
       return 'Ready when you are';
+
     case 'submitted':
     case 'under_review':
       return 'With reviewer';
+
     case 'returned_for_action':
       return 'Action required';
+
     case 'verified':
       return 'Review complete';
+
     case 'not_verified':
       return 'Outcome needs attention';
+
     case 'expired':
       return 'Submission expired';
+
+    case 'withdrawn':
+      return 'Request withdrawn';
   }
 }
 
@@ -50,21 +64,35 @@ export function SubmissionJourneyPanel({
   status,
 }: SubmissionJourneyPanelProps) {
   const activeStep = currentStep(status);
+  const withdrawn = status === 'withdrawn';
 
   return (
     <section
-      className="vh__journey-bar"
+      className={[
+        'vh__journey-bar',
+        withdrawn ? 'is-withdrawn' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-label="Submission progress"
     >
       <div className="vh__journey-bar-title">
-        <span>Where you are now</span>
+        <span>
+          {withdrawn
+            ? 'Request state'
+            : 'Where you are now'}
+        </span>
+
         <strong>{statusMessage(status)}</strong>
       </div>
 
       <ol className="vh__journey-steps">
         {steps.map((step, index) => {
-          const isComplete = index < activeStep;
-          const isCurrent = index === activeStep;
+          const isComplete =
+            !withdrawn && index < activeStep;
+
+          const isCurrent =
+            !withdrawn && index === activeStep;
 
           return (
             <li
@@ -73,6 +101,7 @@ export function SubmissionJourneyPanel({
                 'vh__journey-step',
                 isComplete ? 'is-complete' : '',
                 isCurrent ? 'is-current' : '',
+                withdrawn ? 'is-inactive' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}

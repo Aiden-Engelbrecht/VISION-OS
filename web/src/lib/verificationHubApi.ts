@@ -28,6 +28,7 @@ export const SubmissionStatusSchema = z.enum([
   'verified',
   'not_verified',
   'expired',
+  'withdrawn',
 ]);
 
 export const VerificationSchemeSchema = z.object({
@@ -120,6 +121,9 @@ export const VerificationSubmissionSchema = z.object({
   declaration: z.string().nullable().optional(),
   declared_at: timestamp.nullable().optional(),
   submitted_at: timestamp.nullable(),
+  withdrawn_at: timestamp.nullable().optional(),
+  withdrawn_by: id.nullable().optional(),
+  withdrawal_reason: z.string().nullable().optional(),
   created_at: timestamp,
   updated_at: timestamp.optional(),
 });
@@ -155,6 +159,7 @@ const SubmissionEventSchema = z.object({
     'verified',
     'not_verified',
     'expired',
+    'withdrawn',
     'package_compiled',
     'decision_letter_generated',
   ]),
@@ -193,6 +198,7 @@ export const VerificationReviewFeedbackSchema = z
       'returned_for_action',
       'verified',
       'not_verified',
+      'withdrawn',
     ]),
     decision_comment: z.string().nullable(),
     resubmission_due_date: z.string().nullable(),
@@ -209,22 +215,57 @@ export type VerificationReviewFeedback = z.infer<
   typeof VerificationReviewFeedbackSchema
 >;
 
-export const VerificationCorrectiveActionSchema = z
-  .object({
+const ActiveVerificationCorrectiveActionSchema = z.object({
+  verification_corrective_action_id: id,
+  action_title: z.string(),
+  description: z.string(),
+  due_date: z.string(),
+  status: z.enum([
+    'open',
+    'in_progress',
+    'completed',
+  ]),
+  completed_at: timestamp.nullable(),
+  created_at: timestamp,
+  updated_at: timestamp,
+});
+
+const CancelledVerificationCorrectiveActionSchema =
+  z.object({
     verification_corrective_action_id: id,
     action_title: z.string(),
     description: z.string(),
     due_date: z.string(),
-    status: z.enum([
-      'open',
-      'in_progress',
-      'completed',
-    ]),
+    status: z.literal('cancelled'),
     completed_at: timestamp.nullable(),
+    cancelled_at: timestamp.nullable().optional(),
+    cancelled_by: id.nullable().optional(),
+    cancellation_reason: z.string().nullable().optional(),
     created_at: timestamp,
     updated_at: timestamp,
-  })
-  .nullable();
+  });
+
+type ActiveVerificationCorrectiveAction = z.infer<
+  typeof ActiveVerificationCorrectiveActionSchema
+>;
+
+export const VerificationCorrectiveActionSchema = z
+  .union([
+    ActiveVerificationCorrectiveActionSchema,
+    CancelledVerificationCorrectiveActionSchema,
+  ])
+  .nullable()
+  .transform(
+    (
+      action,
+    ): ActiveVerificationCorrectiveAction | null => {
+      if (!action || action.status === 'cancelled') {
+        return null;
+      }
+
+      return action;
+    },
+  );
 
 export type VerificationCorrectiveAction = z.infer<
   typeof VerificationCorrectiveActionSchema
@@ -248,6 +289,21 @@ export const VerificationCorrectiveActionResultSchema =
       updated_at: timestamp,
     }),
   });
+
+export const VerificationWithdrawalResultSchema = z.object({
+  submission: z.object({
+    verification_submission_id: id,
+    submission_reference: z.string(),
+    status: z.literal('withdrawn'),
+    current_version: z.number().int().nonnegative(),
+    withdrawn_at: timestamp,
+    withdrawal_reason: z.string(),
+  }),
+});
+
+export type VerificationWithdrawalResult = z.infer<
+  typeof VerificationWithdrawalResultSchema
+>;
 
 export class VerificationHubApiError extends Error {
   constructor(
@@ -520,6 +576,22 @@ export async function submitVerificationSubmission(
       method: 'POST',
       body: {
         declaration,
+      },
+    },
+  );
+}
+
+export async function withdrawVerificationSubmission(
+  submissionId: number,
+  reason: string,
+): Promise<VerificationWithdrawalResult> {
+  return request(
+    `${VERIFICATION_HUB_BASE}/submissions/${submissionId}/withdraw`,
+    VerificationWithdrawalResultSchema,
+    {
+      method: 'POST',
+      body: {
+        reason,
       },
     },
   );
