@@ -10,6 +10,11 @@ import type {
 import { supabaseForUser } from '../lib/supabaseForUser.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
+import {
+  downloadReviewerSubmissionPackage,
+  ReviewerVerificationPackageError,
+} from '../services/reviewerVerificationPackage.service.js';
+
 export const verificationReviewerRouter = Router();
 
 class VerificationReviewerError extends Error {
@@ -116,10 +121,27 @@ function statusFor(code: string | undefined): number {
     return 400;
   }
 
-  if (code === 'PT401') return 401;
-  if (code === 'PT403' || code === '42501') return 403;
-  if (code === 'PT404') return 404;
-  if (code === 'PT409' || code === '23505') return 409;
+  if (code === 'PT401') {
+    return 401;
+  }
+
+  if (
+    code === 'PT403' ||
+    code === '42501'
+  ) {
+    return 403;
+  }
+
+  if (code === 'PT404') {
+    return 404;
+  }
+
+  if (
+    code === 'PT409' ||
+    code === '23505'
+  ) {
+    return 409;
+  }
 
   return 502;
 }
@@ -160,6 +182,19 @@ function endpoint(
   };
 }
 
+function contentDispositionFileName(
+  name: string,
+): string {
+  return encodeURIComponent(name).replace(
+    /[!'()*]/g,
+    (character) =>
+      `%${character
+        .charCodeAt(0)
+        .toString(16)
+        .toUpperCase()}`,
+  );
+}
+
 verificationReviewerRouter.use(requireAuth);
 
 verificationReviewerRouter.use((_req, res, next) => {
@@ -171,7 +206,11 @@ verificationReviewerRouter.get(
   '/queue',
   endpoint(async (req, res) => {
     res.json(
-      await rpc(req, 'queue.list', query(req)),
+      await rpc(
+        req,
+        'queue.list',
+        query(req),
+      ),
     );
   }),
 );
@@ -179,18 +218,49 @@ verificationReviewerRouter.get(
 verificationReviewerRouter.get(
   '/submissions/:id',
   endpoint(async (req, res) => {
-    if (Object.keys(req.query).length > 0) {
-      throw new VerificationReviewerError(
-        400,
-        'This endpoint does not accept query parameters.',
-      );
-    }
+    noQuery(req);
 
     res.json(
-      await rpc(req, 'submission.get', {
-        id: id(req),
-      }),
+      await rpc(
+        req,
+        'submission.get',
+        {
+          id: id(req),
+        },
+      ),
     );
+  }),
+);
+
+verificationReviewerRouter.get(
+  '/submissions/:id/package/download',
+  endpoint(async (req, res) => {
+    noQuery(req);
+
+    const result =
+      await downloadReviewerSubmissionPackage(
+        token(req),
+        id(req),
+      );
+
+    res.set(
+      'Content-Type',
+      'application/pdf',
+    );
+
+    res.set(
+      'Content-Disposition',
+      `attachment; filename="verification-package.pdf"; filename*=UTF-8''${contentDispositionFileName(
+        result.artifact.file_name,
+      )}`,
+    );
+
+    res.set(
+      'X-Content-Type-Options',
+      'nosniff',
+    );
+
+    res.send(result.bytes);
   }),
 );
 
@@ -200,10 +270,14 @@ verificationReviewerRouter.post(
     noQuery(req);
 
     res.json(
-      await rpc(req, 'review.start', {
-        ...body(req),
-        id: id(req),
-      }),
+      await rpc(
+        req,
+        'review.start',
+        {
+          ...body(req),
+          id: id(req),
+        },
+      ),
     );
   }),
 );
@@ -214,10 +288,14 @@ verificationReviewerRouter.post(
     noQuery(req);
 
     res.json(
-      await rpc(req, 'review.decide', {
-        ...body(req),
-        id: id(req),
-      }),
+      await rpc(
+        req,
+        'review.decide',
+        {
+          ...body(req),
+          id: id(req),
+        },
+      ),
     );
   }),
 );
@@ -234,10 +312,14 @@ verificationReviewerRouter.use(
       return;
     }
 
-    if (error instanceof VerificationReviewerError) {
+    if (
+      error instanceof VerificationReviewerError ||
+      error instanceof ReviewerVerificationPackageError
+    ) {
       res.status(error.status).json({
         error: error.message,
       });
+
       return;
     }
 
