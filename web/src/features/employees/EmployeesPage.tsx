@@ -139,6 +139,7 @@ export default function EmployeesPage({
   permissions,
 }: Props) {
   const canManage = permissions.includes('employees.manage');
+  const isOwner = permissions.includes('settings.business.manage');
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [managers, setManagers] = useState<
@@ -193,7 +194,7 @@ export default function EmployeesPage({
       try {
         const [people, managerList] = await Promise.all([
           listEmployees(search),
-          canManage ? listManagers() : Promise.resolve([]),
+          isOwner ? listManagers() : Promise.resolve([]),
         ]);
 
         if (!active) return;
@@ -218,7 +219,7 @@ export default function EmployeesPage({
     return () => {
       active = false;
     };
-  }, [canManage, search]);
+  }, [canManage, isOwner, search]);
 
   useEffect(() => {
     if (!selected) {
@@ -539,7 +540,7 @@ export default function EmployeesPage({
                   </select>
                 </label>
 
-                {canManage && (
+                {isOwner && (
                   <label className="employees__field-wide">
                     Manager
                     <select
