@@ -5,27 +5,43 @@ import { supabase } from './supabase';
 const VERIFICATION_PACKAGES_BASE =
   '/api/verification-packages';
 
-const id = z.number().int().positive();
+const id =
+  z.number().int().positive();
 
-const timestamp = z.string().refine(
-  (value) => Number.isFinite(Date.parse(value)),
-  'Invalid timestamp',
-);
+const timestamp =
+  z.string().refine(
+    (value) =>
+      Number.isFinite(
+        Date.parse(value),
+      ),
+    'Invalid timestamp',
+  );
 
-export const VerificationPackageArtifactSchema = z.object({
-  verification_package_document_id: id,
-  file_name: z.string(),
-  generated_at: timestamp,
-  submission_version: z.number().int().positive(),
-});
+export const VerificationPackageArtifactSchema =
+  z.object({
+    verification_package_document_id:
+      id,
+    file_name:
+      z.string(),
+    generated_at:
+      timestamp,
+    submission_version:
+      z
+        .number()
+        .int()
+        .positive(),
+  });
 
-const VerificationPackageResponseSchema = z.object({
-  package: VerificationPackageArtifactSchema,
-});
+const VerificationPackageResponseSchema =
+  z.object({
+    package:
+      VerificationPackageArtifactSchema,
+  });
 
-export type VerificationPackageArtifact = z.infer<
-  typeof VerificationPackageArtifactSchema
->;
+export type VerificationPackageArtifact =
+  z.infer<
+    typeof VerificationPackageArtifactSchema
+  >;
 
 export class VerificationPackageApiError extends Error {
   constructor(
@@ -33,36 +49,58 @@ export class VerificationPackageApiError extends Error {
     message: string,
     options?: ErrorOptions,
   ) {
-    super(message, options);
-    this.name = 'VerificationPackageApiError';
+    super(
+      message,
+      options,
+    );
+
+    this.name =
+      'VerificationPackageApiError';
   }
 }
 
 async function authenticatedFetch(
   path: string,
-  options: RequestInit = {},
+  options:
+    RequestInit = {},
 ): Promise<Response> {
-  const { data, error } = await supabase.auth.getSession();
+  const {
+    data,
+    error,
+  } =
+    await supabase.auth.getSession();
 
-  if (error || !data.session) {
+  if (
+    error ||
+    !data.session
+  ) {
     throw new VerificationPackageApiError(
       401,
       'Please sign out and sign in again.',
-      error ? { cause: error } : undefined,
+      error
+        ? { cause: error }
+        : undefined,
     );
   }
 
   let response: Response;
 
   try {
-    response = await fetch(path, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${data.session.access_token}`,
-        ...(options.headers ?? {}),
-      },
-      cache: 'no-store',
-    });
+    response =
+      await fetch(
+        path,
+        {
+          ...options,
+          headers: {
+            Authorization:
+              `Bearer ${data.session.access_token}`,
+            ...(options.headers ??
+              {}),
+          },
+          cache:
+            'no-store',
+        },
+      );
   } catch (cause) {
     throw new VerificationPackageApiError(
       0,
@@ -72,13 +110,22 @@ async function authenticatedFetch(
   }
 
   if (!response.ok) {
-    const payload: unknown = await response
-      .json()
-      .catch(() => null);
+    const payload: unknown =
+      await response
+        .json()
+        .catch(
+          () => null,
+        );
 
-    const parsed = z
-      .object({ error: z.string() })
-      .safeParse(payload);
+    const parsed =
+      z
+        .object({
+          error:
+            z.string(),
+        })
+        .safeParse(
+          payload,
+        );
 
     throw new VerificationPackageApiError(
       response.status,
@@ -92,29 +139,58 @@ async function authenticatedFetch(
 }
 
 function fileNameFromDisposition(
-  disposition: string | null,
+  disposition:
+    string | null,
 ): string {
   const encodedMatch =
     /filename\*=UTF-8''([^;]+)/i.exec(
       disposition ?? '',
     );
 
-  if (encodedMatch?.[1]) {
+  if (
+    encodedMatch?.[1]
+  ) {
     try {
-      return decodeURIComponent(encodedMatch[1]);
+      return decodeURIComponent(
+        encodedMatch[1],
+      );
     } catch {
-      return 'verification-submission-package.pdf';
+      return 'verification-document.pdf';
     }
   }
 
-  const plainMatch = /filename="([^"]+)"/i.exec(
-    disposition ?? '',
-  );
+  const plainMatch =
+    /filename="([^"]+)"/i.exec(
+      disposition ?? '',
+    );
 
   return (
     plainMatch?.[1] ??
-    'verification-submission-package.pdf'
+    'verification-document.pdf'
   );
+}
+
+async function download(
+  path: string,
+): Promise<{
+  blob: Blob;
+  fileName: string;
+}> {
+  const response =
+    await authenticatedFetch(
+      path,
+    );
+
+  return {
+    blob:
+      await response.blob(),
+    fileName:
+      fileNameFromDisposition(
+        response.headers.get(
+          'Content-Disposition',
+        ),
+      ),
+  };
 }
 
 export function verificationPackageMessage(
@@ -122,36 +198,46 @@ export function verificationPackageMessage(
 ): string {
   return error instanceof Error
     ? error.message
-    : 'The verification package request could not be completed.';
+    : 'The verification document request could not be completed.';
 }
 
 export async function compileVerificationSubmissionPackage(
   submissionId: number,
 ): Promise<VerificationPackageArtifact> {
-  const response = await authenticatedFetch(
-    `${VERIFICATION_PACKAGES_BASE}/submissions/${submissionId}/package`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+  const response =
+    await authenticatedFetch(
+      `${VERIFICATION_PACKAGES_BASE}/submissions/${submissionId}/package`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type':
+            'application/json',
+        },
+        body:
+          JSON.stringify({}),
       },
-      body: JSON.stringify({}),
-    },
-  );
+    );
 
-  const payload: unknown = await response
-    .json()
-    .catch(() => null);
+  const payload: unknown =
+    await response
+      .json()
+      .catch(
+        () => null,
+      );
 
-  const parsed = VerificationPackageResponseSchema.safeParse(
-    payload,
-  );
+  const parsed =
+    VerificationPackageResponseSchema.safeParse(
+      payload,
+    );
 
   if (!parsed.success) {
     throw new VerificationPackageApiError(
       0,
       'The backend returned an unexpected package response.',
-      { cause: parsed.error },
+      {
+        cause:
+          parsed.error,
+      },
     );
   }
 
@@ -164,14 +250,18 @@ export async function downloadVerificationSubmissionPackage(
   blob: Blob;
   fileName: string;
 }> {
-  const response = await authenticatedFetch(
+  return download(
     `${VERIFICATION_PACKAGES_BASE}/submissions/${submissionId}/package/download`,
   );
+}
 
-  return {
-    blob: await response.blob(),
-    fileName: fileNameFromDisposition(
-      response.headers.get('Content-Disposition'),
-    ),
-  };
+export async function downloadVerificationDecisionLetter(
+  submissionId: number,
+): Promise<{
+  blob: Blob;
+  fileName: string;
+}> {
+  return download(
+    `${VERIFICATION_PACKAGES_BASE}/submissions/${submissionId}/decision-letter/download`,
+  );
 }
