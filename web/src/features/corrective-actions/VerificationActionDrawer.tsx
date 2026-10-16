@@ -143,6 +143,14 @@ export function VerificationActionDrawer({
     >([]);
 
   const [
+    loadedActionId,
+    setLoadedActionId,
+  ] =
+    useState<
+      number | null
+    >(null);
+
+  const [
     selectedFile,
     setSelectedFile,
   ] =
@@ -182,16 +190,43 @@ export function VerificationActionDrawer({
     );
 
   const workingEvidence =
-    evidence.filter(
-      (item) =>
-        item.frozen_submission_version ===
-        null,
-    );
+    loadedActionId ===
+      action.verification_corrective_action_id
+      ? evidence.filter(
+          (item) =>
+            item.verification_corrective_action_id ===
+              action.verification_corrective_action_id &&
+            item.frozen_submission_version ===
+              null,
+        )
+      : [];
 
   useEffect(
     () => {
       const controller =
         new AbortController();
+
+      setLoadedActionId(
+        null,
+      );
+      setEvidence(
+        [],
+      );
+      setSelectedFile(
+        null,
+      );
+      setCorrectionNote(
+        '',
+      );
+      setError(
+        '',
+      );
+      setEvidenceError(
+        '',
+      );
+      setEvidenceLoading(
+        true,
+      );
 
       async function load() {
         try {
@@ -212,6 +247,9 @@ export function VerificationActionDrawer({
           setEvidence(
             items,
           );
+          setLoadedActionId(
+            action.verification_corrective_action_id,
+          );
         } catch (cause) {
           if (
             controller.signal
@@ -220,6 +258,12 @@ export function VerificationActionDrawer({
             return;
           }
 
+          setEvidence(
+            [],
+          );
+          setLoadedActionId(
+            null,
+          );
           setEvidenceError(
             correctiveEvidenceMessage(
               cause,
@@ -666,8 +710,8 @@ export function VerificationActionDrawer({
             </span>
           </div>
 
-          {action.status !==
-            'completed' && (
+          {action.status ===
+            'in_progress' && (
             <div className="verification-evidence__form">
               <label className="verification-evidence__field">
                 Evidence file
@@ -752,6 +796,15 @@ export function VerificationActionDrawer({
                 </Button>
               </div>
             </div>
+          )}
+
+          {action.status ===
+            'open' && (
+            <p className="verification-evidence__empty">
+              Start this action before
+              attaching corrective
+              evidence.
+            </p>
           )}
 
           {evidenceLoading && (
@@ -954,6 +1007,8 @@ export function VerificationActionDrawer({
 
           {action.status ===
             'in_progress' &&
+            loadedActionId ===
+              action.verification_corrective_action_id &&
             !evidenceLoading &&
             workingEvidence.length >
               0 && (
@@ -977,6 +1032,8 @@ export function VerificationActionDrawer({
 
           {action.status ===
             'in_progress' &&
+            loadedActionId ===
+              action.verification_corrective_action_id &&
             !evidenceLoading &&
             workingEvidence.length ===
               0 && (
