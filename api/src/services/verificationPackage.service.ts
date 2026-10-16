@@ -1834,6 +1834,30 @@ function renderOwnerPackage(
           top + 162;
       }
 
+      section(
+        'Record limitation',
+      );
+
+      document
+        .font(
+          'Helvetica',
+        )
+        .fontSize(
+          9.5,
+        )
+        .fillColor(
+          '#566052',
+        )
+        .text(
+          'VISION-OS records the files and explanations attached to this simulated submission. It does not inspect, certify or independently verify their contents. The external reviewer must still decide whether the evidence is sufficient.',
+          {
+            width:
+              491,
+            lineGap:
+              3,
+          },
+        );
+
       const imageEvidence = [
         ...data.evidence.map(
           (
@@ -1973,30 +1997,6 @@ function renderOwnerPackage(
             );
         }
       }
-
-      section(
-        'Record limitation',
-      );
-
-      document
-        .font(
-          'Helvetica',
-        )
-        .fontSize(
-          9.5,
-        )
-        .fillColor(
-          '#566052',
-        )
-        .text(
-          'VISION-OS records the files and explanations attached to this simulated submission. It does not inspect, certify or independently verify their contents. The external reviewer must still decide whether the evidence is sufficient.',
-          {
-            width:
-              491,
-            lineGap:
-              3,
-          },
-        );
 
       const pages =
         document.bufferedPageRange();
