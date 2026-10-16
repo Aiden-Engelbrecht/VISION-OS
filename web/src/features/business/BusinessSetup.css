@@ -1,0 +1,303 @@
+.business-setup {
+  min-height: 100%;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 5vw, 64px);
+  background:
+    radial-gradient(
+      ellipse at 12% 8%,
+      rgb(168 176 140 / 18%),
+      transparent 34rem
+    ),
+    var(--bg);
+}
+
+.business-setup__card {
+  position: relative;
+  width: min(100%, 560px);
+  padding: clamp(28px, 5vw, 52px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.business-setup__card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--accent);
+  content: '';
+}
+
+.business-setup__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.business-setup__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(32px, 6vw, 48px);
+}
+
+.business-setup__brand-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.business-setup__brand-name {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.16em;
+}
+
+.business-setup__step {
+  margin: 0 0 10px;
+  color: var(--accent);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+}
+
+.business-setup__title {
+  max-width: 440px;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.business-setup__description {
+  max-width: 430px;
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.business-setup__form {
+  margin-top: clamp(28px, 5vw, 38px);
+}
+
+.business-setup__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.business-setup__fields:disabled {
+  opacity: 0.72;
+}
+
+.business-setup__name-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.business-setup__field {
+  min-width: 0;
+}
+
+.business-setup__field label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.business-setup__field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-body);
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+
+.business-setup__field input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 0.8;
+}
+
+.business-setup__field input:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.business-setup__field input:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.business-setup__field input:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.business-setup__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-subtle);
+  color: var(--text-secondary);
+}
+
+.business-setup__note-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+}
+
+.business-setup__note p {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.business-setup__error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.business-setup__submit {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
+}
+
+.business-setup__submit:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.business-setup__submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.business-setup__submit:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.business-setup__submit:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.business-setup__submit-arrow {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.business-setup__footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .business-setup {
+    place-items: start center;
+    padding: 16px;
+  }
+
+  .business-setup__card {
+    margin-block: 12px;
+    padding: 26px 21px 22px;
+    border-radius: var(--radius-lg);
+  }
+
+  .business-setup__brand {
+    margin-bottom: 32px;
+  }
+
+  .business-setup__name-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .business-setup__fields {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .business-setup {
+    padding: 10px;
+  }
+
+  .business-setup__card {
+    padding: 24px 17px 20px;
+  }
+}
