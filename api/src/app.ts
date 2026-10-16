@@ -20,6 +20,7 @@ import { reportsRouter } from './routes/reports.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 import { verificationCorrectiveRouter } from './routes/verificationCorrective.routes.js';
 import { verificationHubRouter } from './routes/verificationHub.routes.js';
+import { verificationPackagesRouter } from './routes/verificationPackages.routes.js';
 import { verificationReviewerRouter } from './routes/verificationReviewer.routes.js';
 
 const app = express();
@@ -55,6 +56,11 @@ app.use(
 app.use(
   '/api/verification-hub',
   verificationCorrectiveRouter,
+);
+
+app.use(
+  '/api/verification-packages',
+  verificationPackagesRouter,
 );
 
 app.use(
