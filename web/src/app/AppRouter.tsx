@@ -48,6 +48,8 @@ import { ActionsPage } from
 
 import EmployeesPage from '../features/employees/EmployeesPage';
 
+import EmployeePayslipsPage from
+  '../features/payslips/EmployeePayslipsPage';
 
 type ReadyContext = Extract<
   BusinessContext,
@@ -258,7 +260,19 @@ export function AppRouter({
           ),
         )}
       />
-
+<Route
+  path="/payslips"
+  element={guard(
+    'payslips.read',
+    'Payslips',
+    () => (
+      <EmployeePayslipsPage
+        key={`${businessId}:${currentUserId}`}
+        permissions={permissions}
+      />
+    ),
+  )}
+/>
       {/* ── CRM ─────────────────────────────────────────────── */}
       <Route
         path="/crm/*"
