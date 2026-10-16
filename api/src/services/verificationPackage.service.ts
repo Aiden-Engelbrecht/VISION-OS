@@ -15,6 +15,9 @@ import {
 const PACKAGE_BUCKET =
   'vision-verification-packages';
 
+const EVIDENCE_BUCKET =
+  'vision-compliance-evidence';
+
 const OWNER_PACKAGE_TYPE =
   'owner_submission_package';
 
@@ -22,7 +25,7 @@ const PDF_TYPE =
   'application/pdf';
 
 const COMPILER_VERSION =
-  2;
+  3;
 
 const database =
   supabaseAdmin as any;
@@ -44,10 +47,14 @@ type EvidenceItem = {
     string;
   fileType:
     string;
+  storagePath:
+    string;
   documentVersion:
     number;
   uploadedAt:
     string;
+  previewBytes:
+    Buffer | null;
 };
 
 type CorrectiveEvidenceItem = {
@@ -61,6 +68,8 @@ type CorrectiveEvidenceItem = {
     string;
   fileType:
     string;
+  storagePath:
+    string;
   byteSize:
     number;
   correctionNote:
@@ -69,6 +78,8 @@ type CorrectiveEvidenceItem = {
     string;
   uploadedAt:
     string;
+  previewBytes:
+    Buffer | null;
 };
 
 type OwnerPackageData = {
@@ -746,6 +757,7 @@ async function loadPackageData(
           'requirement_id',
           'file_name',
           'file_type',
+          'storage_path',
           'document_version_number',
           'uploaded_at',
         ].join(','),
@@ -823,6 +835,7 @@ async function loadPackageData(
           'frozen_submission_version',
           'file_name',
           'file_type',
+          'storage_path',
           'byte_size',
           'correction_note',
           'nerve_summary',
@@ -964,6 +977,12 @@ async function loadPackageData(
                 'Evidence file type is invalid.',
               ),
 
+            storagePath:
+              requiredText(
+                item.storage_path,
+                'Evidence storage path is invalid.',
+              ),
+
             documentVersion:
               positiveInteger(
                 item.document_version_number,
@@ -975,6 +994,9 @@ async function loadPackageData(
                 item.uploaded_at,
                 'Evidence upload timestamp is invalid.',
               ),
+
+            previewBytes:
+              null,
           };
         },
       ),
@@ -1014,6 +1036,12 @@ async function loadPackageData(
               'Corrective evidence file type is invalid.',
             ),
 
+          storagePath:
+            requiredText(
+              item.storage_path,
+              'Corrective evidence storage path is invalid.',
+            ),
+
           byteSize:
             positiveInteger(
               item.byte_size,
@@ -1037,9 +1065,68 @@ async function loadPackageData(
               item.uploaded_at,
               'Corrective evidence upload date is invalid.',
             ),
+
+          previewBytes:
+            null,
         }),
       ),
   };
+}
+
+async function loadEvidenceImagePreviews(
+  data:
+    OwnerPackageData,
+): Promise<void> {
+  const items = [
+    ...data.evidence,
+    ...data.correctiveEvidence,
+  ];
+
+  await Promise.all(
+    items.map(
+      async (
+        item,
+      ) => {
+        if (
+          item.fileType !==
+            'image/png' &&
+          item.fileType !==
+            'image/jpeg'
+        ) {
+          return;
+        }
+
+        const {
+          data:
+            storedFile,
+          error,
+        } =
+          await database
+            .storage
+            .from(
+              EVIDENCE_BUCKET,
+            )
+            .download(
+              item.storagePath,
+            );
+
+        if (
+          error ||
+          !storedFile
+        ) {
+          item.previewBytes =
+            null;
+          return;
+        }
+
+        item.previewBytes =
+          Buffer.from(
+            await storedFile
+              .arrayBuffer(),
+          );
+      },
+    ),
+  );
 }
 
 function renderOwnerPackage(
@@ -1747,6 +1834,146 @@ function renderOwnerPackage(
           top + 162;
       }
 
+      const imageEvidence = [
+        ...data.evidence.map(
+          (
+            item,
+          ) => ({
+            fileName:
+              item.fileName,
+            fileType:
+              item.fileType,
+            source:
+              item.requirementTitle,
+            record:
+              `Original evidence record #${item.documentId}`,
+            previewBytes:
+              item.previewBytes,
+          }),
+        ),
+        ...data.correctiveEvidence.map(
+          (
+            item,
+          ) => ({
+            fileName:
+              item.fileName,
+            fileType:
+              item.fileType,
+            source:
+              `Corrective response to version ${item.sourceSubmissionVersion}`,
+            record:
+              `Frozen in version ${item.frozenSubmissionVersion}`,
+            previewBytes:
+              item.previewBytes,
+          }),
+        ),
+      ];
+
+      for (
+        const item of
+        imageEvidence
+      ) {
+        const previewBytes =
+          item.previewBytes;
+
+        if (
+          !previewBytes
+        ) {
+          continue;
+        }
+
+        nextPage();
+
+        document.y =
+          52;
+
+        document
+          .font(
+            'Helvetica-Bold',
+          )
+          .fontSize(15)
+          .fillColor(
+            '#2f352b',
+          )
+          .text(
+            'Evidence image preview',
+          );
+
+        document
+          .moveDown(
+            0.3,
+          )
+          .font(
+            'Helvetica-Bold',
+          )
+          .fontSize(10)
+          .fillColor(
+            '#273129',
+          )
+          .text(
+            item.fileName,
+          );
+
+        document
+          .moveDown(
+            0.2,
+          )
+          .font(
+            'Helvetica',
+          )
+          .fontSize(8.5)
+          .fillColor(
+            '#566052',
+          )
+          .text(
+            `${item.source} · ${item.record} · ${item.fileType}`,
+          );
+
+        const imageTop =
+          document.y + 18;
+
+        const imageHeight =
+          bottom() -
+          imageTop -
+          18;
+
+        try {
+          document.image(
+            previewBytes,
+            52,
+            imageTop,
+            {
+              fit: [
+                491,
+                imageHeight,
+              ],
+              align:
+                'center',
+              valign:
+                'center',
+            },
+          );
+        } catch {
+          document
+            .font(
+              'Helvetica',
+            )
+            .fontSize(10)
+            .fillColor(
+              '#8a3f35',
+            )
+            .text(
+              'The stored image could not be rendered in this package. The original evidence file remains available for download.',
+              52,
+              imageTop,
+              {
+                width:
+                  491,
+              },
+            );
+        }
+      }
+
       section(
         'Record limitation',
       );
@@ -1842,6 +2069,17 @@ function metadataFor(
     corrective_evidence_count:
       data.correctiveEvidence
         .length,
+    embedded_image_count:
+      [
+        ...data.evidence,
+        ...data.correctiveEvidence,
+      ].filter(
+        (
+          item,
+        ) =>
+          item.previewBytes !==
+          null,
+      ).length,
     source:
       'vision-os-owner-package-compiler',
     simulation_notice:
@@ -2202,6 +2440,10 @@ export async function compileOwnerSubmissionPackage(
       authorised
         .submissionVersion,
     );
+
+  await loadEvidenceImagePreviews(
+    data,
+  );
 
   const pdf =
     await renderOwnerPackage(
