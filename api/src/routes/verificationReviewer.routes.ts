@@ -16,6 +16,12 @@ import {
 } from '../services/verificationDecisionLetter.service.js';
 
 import {
+  downloadReviewerEvidence,
+  listReviewerEvidence,
+  ReviewerEvidenceError,
+} from '../services/reviewerEvidence.service.js';
+
+import {
   downloadReviewerSubmissionPackage,
   ReviewerVerificationPackageError,
 } from '../services/reviewerVerificationPackage.service.js';
@@ -74,11 +80,14 @@ function client(
   );
 }
 
-function id(
+function pathId(
   req: Request,
+  name:
+    | 'id'
+    | 'evidenceId',
 ): number {
   const value =
-    req.params.id;
+    req.params[name];
 
   if (
     typeof value !== 'string' ||
@@ -312,7 +321,11 @@ verificationReviewerRouter.get(
           req,
           'submission.get',
           {
-            id: id(req),
+            id:
+              pathId(
+                req,
+                'id',
+              ),
           },
         ),
       );
@@ -332,7 +345,10 @@ verificationReviewerRouter.get(
       const result =
         await downloadReviewerSubmissionPackage(
           token(req),
-          id(req),
+          pathId(
+            req,
+            'id',
+          ),
         );
 
       res.set(
@@ -344,6 +360,76 @@ verificationReviewerRouter.get(
         'Content-Disposition',
         `attachment; filename="verification-package.pdf"; filename*=UTF-8''${contentDispositionFileName(
           result.artifact
+            .file_name,
+        )}`,
+      );
+
+      res.set(
+        'X-Content-Type-Options',
+        'nosniff',
+      );
+
+      res.send(
+        result.bytes,
+      );
+    },
+  ),
+);
+
+verificationReviewerRouter.get(
+  '/submissions/:id/evidence',
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
+
+      res.json(
+        await listReviewerEvidence(
+          token(req),
+          pathId(
+            req,
+            'id',
+          ),
+        ),
+      );
+    },
+  ),
+);
+
+verificationReviewerRouter.get(
+  '/submissions/:id/evidence/:evidenceId/download',
+  endpoint(
+    async (
+      req,
+      res,
+    ) => {
+      noQuery(req);
+
+      const result =
+        await downloadReviewerEvidence(
+          token(req),
+          pathId(
+            req,
+            'id',
+          ),
+          pathId(
+            req,
+            'evidenceId',
+          ),
+        );
+
+      res.set(
+        'Content-Type',
+        result.evidence
+          .file_type,
+      );
+
+      res.set(
+        'Content-Disposition',
+        `attachment; filename="evidence"; filename*=UTF-8''${contentDispositionFileName(
+          result.evidence
             .file_name,
         )}`,
       );
@@ -375,7 +461,11 @@ verificationReviewerRouter.post(
           'review.start',
           {
             ...body(req),
-            id: id(req),
+            id:
+              pathId(
+                req,
+                'id',
+              ),
           },
         ),
       );
@@ -393,7 +483,10 @@ verificationReviewerRouter.post(
       noQuery(req);
 
       const submissionId =
-        id(req);
+        pathId(
+          req,
+          'id',
+        );
 
       const result =
         await rpc(
@@ -470,7 +563,9 @@ verificationReviewerRouter.use(
       error instanceof
         ReviewerVerificationPackageError ||
       error instanceof
-        VerificationDecisionLetterError
+        VerificationDecisionLetterError ||
+      error instanceof
+        ReviewerEvidenceError
     ) {
       res
         .status(error.status)
