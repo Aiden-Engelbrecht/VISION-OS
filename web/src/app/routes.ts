@@ -87,6 +87,12 @@ export const mainRoutes: RouteGroup[] = [
         icon: Wallet,
         permission: 'finance.read',
       },
+      {
+  path: '/payslips',
+  label: 'Payslips',
+  icon: FileText,
+  permission: 'payslips.read',
+},
     ],
   },
   {
