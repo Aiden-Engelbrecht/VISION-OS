@@ -98,6 +98,12 @@ export const mainRoutes: RouteGroup[] = [
         icon: Users,
         permission: 'crm.read',
       },
+      {
+        path: '/employees',
+        label: 'Employees',
+        icon: Users,
+        permission: 'employees.read',
+      },
     ],
   },
   {
