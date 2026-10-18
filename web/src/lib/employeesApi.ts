@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { supabase } from './supabase';
 
 const idSchema = z.number().int().positive();
@@ -12,10 +13,15 @@ export const employeeSchema = z.object({
   phone: z.string().nullable(),
   job_title: z.string().nullable(),
   department: z.string().nullable(),
-  employment_status: z.enum(['active', 'on_leave', 'terminated']),
+  employment_status: z.enum([
+    'active',
+    'on_leave',
+    'terminated',
+  ]),
   start_date: z.string().nullable(),
   manager_user_id: idSchema.nullable(),
   manager_name: z.string().nullable(),
+  linked_user_id: idSchema.nullable(),
   created_by: idSchema,
   revision: idSchema,
   created_at: z.string(),
@@ -30,24 +36,35 @@ export const employeeDocumentSchema = z.object({
   file_type: z.string(),
   byte_size: z.number(),
   storage_path: z.string(),
-  upload_state: z.enum(['pending', 'ready', 'cancelled']),
+  upload_state: z.enum([
+    'pending',
+    'ready',
+    'cancelled',
+  ]),
   uploaded_by: idSchema,
   created_at: z.string(),
   uploaded_at: z.string().nullable(),
 });
 
-export type Employee = z.infer<typeof employeeSchema>;
-export type EmployeeDocument = z.infer<typeof employeeDocumentSchema>;
+export type Employee = z.infer<
+  typeof employeeSchema
+>;
+
+export type EmployeeDocument = z.infer<
+  typeof employeeDocumentSchema
+>;
 
 const employeesResultSchema = z.object({
   employees: z.array(employeeSchema),
 });
 
 const managersResultSchema = z.object({
-  managers: z.array(z.object({
-    user_id: idSchema,
-    name: z.string(),
-  })),
+  managers: z.array(
+    z.object({
+      user_id: idSchema,
+      name: z.string(),
+    }),
+  ),
 });
 
 const documentsResultSchema = z.object({
@@ -66,10 +83,14 @@ export class EmployeesApiError extends Error {
 }
 
 async function token(): Promise<string> {
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } =
+    await supabase.auth.getSession();
 
   if (error || !data.session) {
-    throw new EmployeesApiError('Please sign in again.', 401);
+    throw new EmployeesApiError(
+      'Please sign in again.',
+      401,
+    );
   }
 
   return data.session.access_token;
@@ -85,23 +106,40 @@ async function request<T>(
 ): Promise<T> {
   const accessToken = await token();
 
-  const response = await fetch(`/api/employees${path}`, {
-    method: options.method ?? 'GET',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
+  const response = await fetch(
+    `/api/employees${path}`,
+    {
+      method: options.method ?? 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        ...(options.body === undefined
+          ? {}
+          : {
+              'Content-Type':
+                'application/json',
+            }),
+      },
       ...(options.body === undefined
         ? {}
-        : { 'Content-Type': 'application/json' }),
+        : {
+            body: JSON.stringify(
+              options.body,
+            ),
+          }),
     },
-    ...(options.body === undefined
-      ? {}
-      : { body: JSON.stringify(options.body) }),
-  });
+  );
 
-  const payload: unknown = await response.json().catch(() => null);
+  const payload: unknown = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok) {
-    const parsed = z.object({ error: z.string().optional() }).safeParse(payload);
+    const parsed = z
+      .object({
+        error: z.string().optional(),
+      })
+      .safeParse(payload);
+
     throw new EmployeesApiError(
       parsed.success && parsed.data.error
         ? parsed.data.error
@@ -113,13 +151,24 @@ async function request<T>(
   const parsed = schema.safeParse(payload);
 
   if (!parsed.success) {
-    throw new EmployeesApiError('The Employees response was invalid.', 502);
+    console.error(
+      'Employees response mismatch',
+      parsed.error.issues,
+      payload,
+    );
+
+    throw new EmployeesApiError(
+      'The Employees response was invalid.',
+      502,
+    );
   }
 
   return parsed.data;
 }
 
-export async function listEmployees(query = ''): Promise<Employee[]> {
+export async function listEmployees(
+  query = '',
+): Promise<Employee[]> {
   const suffix = query
     ? `?q=${encodeURIComponent(query)}`
     : '';
@@ -133,9 +182,16 @@ export async function listEmployees(query = ''): Promise<Employee[]> {
 }
 
 export async function listManagers(): Promise<
-  Array<{ user_id: number; name: string }>
+  Array<{
+    user_id: number;
+    name: string;
+  }>
 > {
-  const result = await request('/managers', managersResultSchema);
+  const result = await request(
+    '/managers',
+    managersResultSchema,
+  );
+
   return result.managers;
 }
 
@@ -146,14 +202,20 @@ export async function createEmployee(input: {
   phone: string;
   job_title: string;
   department: string;
-  employment_status: Employee['employment_status'];
+  employment_status:
+    Employee['employment_status'];
   start_date: string;
   manager_user_id: number | null;
 }): Promise<Employee> {
   const result = await request(
     '',
-    z.object({ employee: employeeSchema }),
-    { method: 'POST', body: input },
+    z.object({
+      employee: employeeSchema,
+    }),
+    {
+      method: 'POST',
+      body: input,
+    },
   );
 
   return result.employee;
@@ -168,17 +230,24 @@ export async function updateEmployee(
     phone: string;
     job_title: string;
     department: string;
-    employment_status: Employee['employment_status'];
+    employment_status:
+      Employee['employment_status'];
     start_date: string;
     manager_user_id: number | null;
   },
 ): Promise<Employee> {
   const result = await request(
     `/${employee.employee_id}`,
-    z.object({ employee: employeeSchema }),
+    z.object({
+      employee: employeeSchema,
+    }),
     {
       method: 'PATCH',
-      body: { ...input, expected_revision: employee.revision },
+      body: {
+        ...input,
+        expected_revision:
+          employee.revision,
+      },
     },
   );
 
@@ -207,8 +276,10 @@ export async function uploadEmployeeDocument(
     {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/octet-stream',
+        Authorization:
+          `Bearer ${accessToken}`,
+        'Content-Type':
+          'application/octet-stream',
         'X-File-Name': file.name,
         'X-File-Type': file.type,
       },
@@ -217,8 +288,16 @@ export async function uploadEmployeeDocument(
   );
 
   if (!response.ok) {
-    const payload: unknown = await response.json().catch(() => null);
-    const parsed = z.object({ error: z.string().optional() }).safeParse(payload);
+    const payload: unknown =
+      await response
+        .json()
+        .catch(() => null);
+
+    const parsed = z
+      .object({
+        error: z.string().optional(),
+      })
+      .safeParse(payload);
 
     throw new EmployeesApiError(
       parsed.success && parsed.data.error
@@ -237,20 +316,35 @@ export async function downloadEmployeeDocument(
 
   const response = await fetch(
     `/api/employees/${employeeId}/documents/${document.employee_document_id}/download`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
+    {
+      headers: {
+        Authorization:
+          `Bearer ${accessToken}`,
+      },
+    },
   );
 
   if (!response.ok) {
-    throw new EmployeesApiError('The contract could not be downloaded.', response.status);
+    throw new EmployeesApiError(
+      'The contract could not be downloaded.',
+      response.status,
+    );
   }
 
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
-  const link = window.document.createElement('a');
+  const link =
+    window.document.createElement('a');
 
   link.href = url;
   link.download = document.file_name;
-  link.click();
 
-  URL.revokeObjectURL(url);
+  window.document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(
+    () => URL.revokeObjectURL(url),
+    1000,
+  );
 }
