@@ -34,6 +34,7 @@ type Task = {
   project_id: number;
   task_title: string;
   description: string | null;
+  assignment_note?: string | null;
   status: string;
   priority: string;
   due_date: string | null;
@@ -132,10 +133,13 @@ function fileType(file: File): string | null {
   const name = file.name.toLowerCase();
 
   if (name.endsWith('.pdf')) return 'application/pdf';
+
   if (name.endsWith('.docx')) {
     return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   }
+
   if (name.endsWith('.png')) return 'image/png';
+
   if (name.endsWith('.jpg') || name.endsWith('.jpeg')) {
     return 'image/jpeg';
   }
@@ -163,6 +167,7 @@ function displayDate(value: string | null | undefined): string {
   if (!value) return 'No due date';
 
   const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+
   return Number.isNaN(date.getTime())
     ? value
     : new Intl.DateTimeFormat('en-ZA', {
@@ -207,31 +212,38 @@ export default function TeamWorkPage({
   const [notice, setNotice] = useState<string | null>(null);
 
   const managers = useMemo(
-    () => people.filter((person) => person.can_be_manager),
-    [people],
+    () =>
+      people.filter(
+        (person) =>
+          person.can_be_manager &&
+          person.user_id !== currentUserId,
+      ),
+    [currentUserId, people],
   );
 
-  const availableEmployees = useMemo(() => {
-    const eligible = people.filter((person) => person.can_be_employee);
+  const availableEmployees = useMemo(
+    () =>
+      people.filter(
+        (person) =>
+          person.can_be_employee &&
+          person.active_manager_user_id === currentUserId,
+      ),
+    [currentUserId, people],
+  );
 
-    if (isOwner) {
-      const managerId = Number(form.manager_user_id);
-      return managerId
-        ? eligible.filter(
-            (person) => person.active_manager_user_id === managerId,
-          )
-        : [];
-    }
-
-    return eligible.filter(
-      (person) => person.active_manager_user_id === currentUserId,
-    );
-  }, [
-    currentUserId,
-    form.manager_user_id,
-    isOwner,
-    people,
-  ]);
+  const canAssign = isOwner
+    ? Boolean(
+        form.manager_user_id &&
+          form.project_id &&
+          form.title.trim() &&
+          form.assignment_note.trim(),
+      )
+    : Boolean(
+        form.employee_user_id &&
+          form.project_id &&
+          form.title.trim() &&
+          form.assignment_note.trim(),
+      );
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -400,6 +412,7 @@ export default function TeamWorkPage({
       await loadSubmission(
         detail.submission.task_completion_submission_id,
       );
+
       setNotice('Your completion note was saved.');
       await refresh();
     } catch (cause) {
@@ -488,7 +501,7 @@ export default function TeamWorkPage({
       );
 
       setDetail(null);
-      setNotice('Your work was sent to your manager for review.');
+      setNotice('Your work was sent for review.');
       await refresh();
     } catch (cause) {
       setError(errorText(cause));
@@ -497,9 +510,7 @@ export default function TeamWorkPage({
     }
   }
 
-  async function decide(
-    decision: 'approved' | 'returned',
-  ) {
+  async function decide(decision: 'approved' | 'returned') {
     if (!detail) return;
 
     if (decision === 'returned' && !feedback.trim()) {
@@ -528,6 +539,7 @@ export default function TeamWorkPage({
           ? 'The task was approved.'
           : 'The task was returned to the employee with feedback.',
       );
+
       await refresh();
     } catch (cause) {
       setError(errorText(cause));
@@ -538,30 +550,49 @@ export default function TeamWorkPage({
 
   async function assignTask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!canAssign || busy) return;
+
     setBusy(true);
     setError(null);
     setNotice(null);
 
     try {
-      await teamWorkOperation(
-        'task.assign',
-        {
-          project_id: Number(form.project_id),
-          employee_user_id: Number(form.employee_user_id),
-          ...(isOwner
-            ? { manager_user_id: Number(form.manager_user_id) }
-            : {}),
-          title: form.title.trim(),
-          description: form.description.trim() || null,
-          priority: form.priority,
-          due_date: form.due_date || null,
-          estimated_minutes: null,
-          assignment_note: form.assignment_note.trim(),
-        },
-      );
+      const commonInput = {
+        project_id: Number(form.project_id),
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        priority: form.priority,
+        due_date: form.due_date || null,
+        estimated_minutes: null,
+        assignment_note: form.assignment_note.trim(),
+      };
+
+      if (isOwner) {
+        await teamWorkOperation(
+          'task.assign_to_manager',
+          {
+            ...commonInput,
+            manager_user_id: Number(form.manager_user_id),
+          },
+        );
+      } else {
+        await teamWorkOperation(
+          'task.assign',
+          {
+            ...commonInput,
+            employee_user_id: Number(form.employee_user_id),
+          },
+        );
+      }
 
       setForm(emptyAssignment);
-      setNotice('The task was assigned.');
+      setNotice(
+        isOwner
+          ? 'The task was assigned to the manager.'
+          : 'The task was assigned to the employee.',
+      );
+
       await refresh();
     } catch (cause) {
       setError(errorText(cause));
@@ -601,13 +632,19 @@ export default function TeamWorkPage({
       </p>
 
       {error ? (
-        <p className="team-work__message team-work__message--error" role="alert">
+        <p
+          className="team-work__message team-work__message--error"
+          role="alert"
+        >
           {error}
         </p>
       ) : null}
 
       {notice ? (
-        <p className="team-work__message team-work__message--success" role="status">
+        <p
+          className="team-work__message team-work__message--success"
+          role="status"
+        >
           {notice}
         </p>
       ) : null}
@@ -642,7 +679,11 @@ export default function TeamWorkPage({
           <div className="team-work__section-heading">
             <div>
               <h2>Assign a task</h2>
-              <p>Choose an existing project. Team Work does not create projects.</p>
+              <p>
+                {isOwner
+                  ? 'Assign the task to a manager. Managers assign work to their employees.'
+                  : 'Assign work to an employee who reports directly to you.'}
+              </p>
             </div>
           </div>
 
@@ -657,7 +698,6 @@ export default function TeamWorkPage({
                     setForm({
                       ...form,
                       manager_user_id: event.target.value,
-                      employee_user_id: '',
                     })
                   }
                 >
@@ -668,26 +708,40 @@ export default function TeamWorkPage({
                     </option>
                   ))}
                 </select>
+                {managers.length === 0 ? (
+                  <small>
+                    No eligible managers are available for task assignment.
+                  </small>
+                ) : null}
               </label>
-            ) : null}
-
-            <label>
-              Employee
-              <select
-                required
-                value={form.employee_user_id}
-                onChange={(event) =>
-                  setForm({ ...form, employee_user_id: event.target.value })
-                }
-              >
-                <option value="">Choose an employee</option>
-                {availableEmployees.map((person) => (
-                  <option key={person.user_id} value={person.user_id}>
-                    {person.first_name} {person.last_name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            ) : (
+              <label>
+                Employee
+                <select
+                  required
+                  value={form.employee_user_id}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      employee_user_id: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">Choose an employee</option>
+                  {availableEmployees.map((person) => (
+                    <option key={person.user_id} value={person.user_id}>
+                      {person.first_name} {person.last_name}
+                    </option>
+                  ))}
+                </select>
+                {availableEmployees.length === 0 ? (
+                  <small>
+                    No employees assigned to you are available for task
+                    assignment.
+                  </small>
+                ) : null}
+              </label>
+            )}
 
             <label>
               Existing project
@@ -749,7 +803,7 @@ export default function TeamWorkPage({
             </label>
 
             <label className="team-work__wide">
-              Instructions for the employee
+              Instructions for the assignee
               <textarea
                 maxLength={4000}
                 required
@@ -777,15 +831,9 @@ export default function TeamWorkPage({
           <button
             className="team-work__primary"
             type="submit"
-            disabled={
-              busy ||
-              !form.project_id ||
-              !form.employee_user_id ||
-              !form.title.trim() ||
-              !form.assignment_note.trim()
-            }
+            disabled={busy || !canAssign}
           >
-            Assign task
+            {busy ? 'Assigning…' : 'Assign task'}
           </button>
         </form>
       ) : null}
@@ -797,7 +845,9 @@ export default function TeamWorkPage({
           <h2>Awaiting your review</h2>
 
           {reviews.length === 0 ? (
-            <p className="team-work__empty">No tasks are waiting for review.</p>
+            <p className="team-work__empty">
+              No tasks are waiting for review.
+            </p>
           ) : (
             reviews.map((item) => (
               <button
@@ -809,9 +859,11 @@ export default function TeamWorkPage({
                 <span>
                   <strong>{item.task_title ?? `Task ${item.task_id}`}</strong>
                   <small>
-                    {item.employee_name ?? 'Employee'} · Version {item.version_number}
+                    {item.employee_name ?? 'Employee'} · Version{' '}
+                    {item.version_number}
                   </small>
                 </span>
+
                 <span className="team-work__row-meta">
                   {item.evidence_count ?? 0} evidence file(s)
                   <b>{statusLabel(item.status)}</b>
@@ -825,10 +877,13 @@ export default function TeamWorkPage({
           <h2>{canManage ? 'Assigned work' : 'Your tasks'}</h2>
 
           {tasks.length === 0 ? (
-            <p className="team-work__empty">No tasks are available yet.</p>
+            <p className="team-work__empty">
+              No tasks are available yet.
+            </p>
           ) : (
             tasks.map((task) => {
               const latest = latestSubmissionByTask.get(task.task_id);
+
               const canStart =
                 canSubmit &&
                 task.assigned_user_id === currentUserId &&
@@ -849,10 +904,19 @@ export default function TeamWorkPage({
                         ? ` · Due ${displayDate(task.due_date)}`
                         : ''}
                     </small>
+
+                    {task.assignment_note?.trim() ? (
+                      <small>
+                        <strong>Instructions:</strong>{' '}
+                        {task.assignment_note}
+                      </small>
+                    ) : null}
                   </span>
 
                   <span className="team-work__row-meta">
-                    <b className={`team-work__status team-work__status--${task.status}`}>
+                    <b
+                      className={`team-work__status team-work__status--${task.status}`}
+                    >
                       {statusLabel(latest?.status ?? task.status)}
                     </b>
 
@@ -890,12 +954,14 @@ export default function TeamWorkPage({
               <div>
                 <p className="team-work__eyebrow">
                   {detail.submission.status === 'submitted'
-                    ? 'Manager review'
+                    ? 'Review submission'
                     : 'Completion submission'}
                 </p>
+
                 <h2 id="team-work-detail-title">
                   {detail.task.task_title}
                 </h2>
+
                 <p>
                   Version {detail.submission.version_number} ·{' '}
                   {statusLabel(detail.submission.status)}
@@ -912,10 +978,18 @@ export default function TeamWorkPage({
               </button>
             </header>
 
+            {detail.task.assignment_note?.trim() ? (
+              <div className="team-work__record">
+                <h3>Instructions for this task</h3>
+                <p>{detail.task.assignment_note}</p>
+              </div>
+            ) : null}
+
             {detail.task.description ? (
-              <p className="team-work__task-description">
-                {detail.task.description}
-              </p>
+              <div className="team-work__record">
+                <h3>Additional task details</h3>
+                <p>{detail.task.description}</p>
+              </div>
             ) : null}
 
             {canSubmit && detail.submission.status === 'draft' ? (
@@ -986,7 +1060,7 @@ export default function TeamWorkPage({
                     }
                     onClick={() => void submitForReview()}
                   >
-                    Send to manager
+                    Send for review
                   </button>
                 </div>
               </>
@@ -994,13 +1068,19 @@ export default function TeamWorkPage({
               <>
                 <div className="team-work__record">
                   <h3>Employee completion note</h3>
-                  <p>{detail.submission.completion_note || 'No note provided.'}</p>
+                  <p>
+                    {detail.submission.completion_note ||
+                      'No note provided.'}
+                  </p>
                 </div>
 
                 {detail.review ? (
                   <div className="team-work__record">
                     <h3>Manager feedback</h3>
-                    <p>{detail.review.feedback || 'Approved without additional feedback.'}</p>
+                    <p>
+                      {detail.review.feedback ||
+                        'Approved without additional feedback.'}
+                    </p>
                   </div>
                 ) : null}
 
@@ -1012,7 +1092,9 @@ export default function TeamWorkPage({
                         rows={4}
                         maxLength={5000}
                         value={feedback}
-                        onChange={(event) => setFeedback(event.target.value)}
+                        onChange={(event) =>
+                          setFeedback(event.target.value)
+                        }
                         placeholder="Required when returning work"
                       />
                     </label>
@@ -1043,6 +1125,7 @@ export default function TeamWorkPage({
 
             <section className="team-work__evidence">
               <h3>Evidence</h3>
+
               {detail.evidence.length === 0 ? (
                 <p>No evidence is attached.</p>
               ) : (
@@ -1055,6 +1138,7 @@ export default function TeamWorkPage({
                       <strong>{item.file_name}</strong>
                       <small>{item.employee_note || 'Evidence file'}</small>
                     </span>
+
                     <button
                       type="button"
                       className="team-work__small-button"
@@ -1074,6 +1158,7 @@ export default function TeamWorkPage({
 
             <section className="team-work__history">
               <h3>Activity</h3>
+
               {detail.events.length === 0 ? (
                 <p>No activity recorded yet.</p>
               ) : (
