@@ -9,6 +9,7 @@ export type TeamWorkOperation =
   | 'task.list'
   | 'task.get'
   | 'task.assign'
+  | 'task.assign_to_manager'
   | 'submission.list'
   | 'submission.get'
   | 'submission.open'

@@ -25,6 +25,7 @@ const allowedOperations = new Set([
   'task.list',
   'task.get',
   'task.assign',
+  'task.assign_to_manager',
   'submission.list',
   'submission.get',
   'submission.open',
@@ -92,6 +93,7 @@ function recordId(value: unknown): number {
 function databaseStatus(code?: string): number {
   if (code?.startsWith('PT')) {
     const parsed = Number(code.slice(2));
+
     if ([400, 401, 403, 404, 409].includes(parsed)) {
       return parsed;
     }
@@ -99,6 +101,7 @@ function databaseStatus(code?: string): number {
 
   if (code === '42501') return 403;
   if (code === '23505') return 409;
+
   if (['23502', '23503', '23514', '22P02'].includes(code ?? '')) {
     return 400;
   }
@@ -111,12 +114,26 @@ async function callWorkspace(
   operation: string,
   input: Record<string, unknown>,
 ): Promise<unknown> {
-  const { data, error } = await supabaseForUser(
-    getAccessToken(req),
-  ).rpc('team_work_workspace', {
-    p_operation: operation,
-    p_input: input,
-  });
+  const client = supabaseForUser(getAccessToken(req));
+
+  const rpcResult =
+    operation === 'task.assign_to_manager'
+      ? await client.rpc(
+          'team_work_assign_manager' as never,
+          { p_input: input } as never,
+        )
+      : await client.rpc('team_work_workspace', {
+          p_operation: operation,
+          p_input: input,
+        });
+
+  const { data, error } = rpcResult as unknown as {
+    data: unknown;
+    error: {
+      code?: string;
+      message: string;
+    } | null;
+  };
 
   if (error) {
     const status = databaseStatus(error.code);
