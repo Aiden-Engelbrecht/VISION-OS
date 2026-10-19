@@ -1,12 +1,17 @@
 import {
   useEffect,
-  useId,
-  useRef,
   useState,
 } from 'react';
 
-import type { ReactNode } from 'react';
+import type {
+  ReactNode,
+} from 'react';
+
 import type * as z from 'zod';
+
+import {
+  Drawer,
+} from '../../components/ui/Drawer';
 
 import {
   errorMessage,
@@ -19,14 +24,28 @@ import type {
   Pagination,
 } from '../../lib/projectsApi';
 
-import { useProjectWrite } from './useProjectWrite';
+import {
+  useProjectWrite,
+} from './useProjectWrite';
+
+import './projectEditor.css';
 
 type LoadState<T> =
-  | { kind: 'loading' }
-  | { kind: 'ready'; data: T }
-  | { kind: 'error'; message: string };
+  | {
+      kind: 'loading';
+    }
+  | {
+      kind: 'ready';
+      data: T;
+    }
+  | {
+      kind: 'error';
+      message: string;
+    };
 
-function RemoteAttempt<S extends z.ZodType>({
+function RemoteAttempt<
+  S extends z.ZodType
+>({
   path,
   schema,
   children,
@@ -34,43 +53,65 @@ function RemoteAttempt<S extends z.ZodType>({
 }: {
   path: string;
   schema: S;
-  children: (data: z.output<S>) => ReactNode;
+  children: (
+    data: z.output<S>,
+  ) => ReactNode;
   retry: () => void;
 }) {
-  const [state, setState] =
-    useState<LoadState<z.output<S>>>({
-      kind: 'loading',
-    });
+  const [
+    state,
+    setState,
+  ] = useState<
+    LoadState<z.output<S>>
+  >({
+    kind: 'loading',
+  });
 
   useEffect(() => {
-    const controller = new AbortController();
+    const controller =
+      new AbortController();
 
-    void pmRequest(path, schema, {
-      signal: controller.signal,
-    })
+    void pmRequest(
+      path,
+      schema,
+      {
+        signal:
+          controller.signal,
+      },
+    )
       .then((data) => {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted
+        ) {
           setState({
             kind: 'ready',
             data,
           });
         }
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setState({
-            kind: 'error',
-            message: errorMessage(error),
-          });
-        }
-      });
+      .catch(
+        (error: unknown) => {
+          if (
+            !controller.signal
+              .aborted
+          ) {
+            setState({
+              kind: 'error',
+              message:
+                errorMessage(error),
+            });
+          }
+        },
+      );
 
     return () => {
       controller.abort();
     };
   }, [path, schema]);
 
-  if (state.kind === 'loading') {
+  if (
+    state.kind === 'loading'
+  ) {
     return (
       <p
         role="status"
@@ -81,7 +122,9 @@ function RemoteAttempt<S extends z.ZodType>({
     );
   }
 
-  if (state.kind === 'error') {
+  if (
+    state.kind === 'error'
+  ) {
     return (
       <div className="pm-panel">
         <p
@@ -102,19 +145,30 @@ function RemoteAttempt<S extends z.ZodType>({
     );
   }
 
-  return <>{children(state.data)}</>;
+  return (
+    <>
+      {children(state.data)}
+    </>
+  );
 }
 
-export function Remote<S extends z.ZodType>({
+export function Remote<
+  S extends z.ZodType
+>({
   path,
   schema,
   children,
 }: {
   path: string;
   schema: S;
-  children: (data: z.output<S>) => ReactNode;
+  children: (
+    data: z.output<S>,
+  ) => ReactNode;
 }) {
-  const [attempt, setAttempt] = useState(0);
+  const [
+    attempt,
+    setAttempt,
+  ] = useState(0);
 
   return (
     <RemoteAttempt
@@ -122,7 +176,10 @@ export function Remote<S extends z.ZodType>({
       path={path}
       schema={schema}
       retry={() => {
-        setAttempt((value) => value + 1);
+        setAttempt(
+          (value) =>
+            value + 1,
+        );
       }}
     >
       {children}
@@ -135,7 +192,9 @@ export function Pager({
   onChange,
 }: {
   pagination: Pagination;
-  onChange: (offset: number) => void;
+  onChange: (
+    offset: number,
+  ) => void;
 }) {
   const {
     total,
@@ -146,7 +205,8 @@ export function Pager({
   return (
     <div className="pm-pager">
       <span className="muted">
-        {total === 0 || offset >= total
+        {total === 0 ||
+        offset >= total
           ? `0 shown · ${total} total`
           : `${offset + 1}–${Math.min(
               offset + limit,
@@ -161,7 +221,10 @@ export function Pager({
           disabled={offset === 0}
           onClick={() => {
             onChange(
-              Math.max(0, offset - limit),
+              Math.max(
+                0,
+                offset - limit,
+              ),
             );
           }}
         >
@@ -172,11 +235,15 @@ export function Pager({
           type="button"
           className="secondary"
           disabled={
-            offset + limit >= total ||
-            offset + limit > 1000000
+            offset + limit >=
+              total ||
+            offset + limit >
+              1000000
           }
           onClick={() => {
-            onChange(offset + limit);
+            onChange(
+              offset + limit,
+            );
           }}
         >
           Next
@@ -189,7 +256,8 @@ export function Pager({
 type Filter = {
   name: string;
   label: string;
-  options?: readonly string[];
+  options?:
+    readonly string[];
   type?: 'text' | 'number';
 };
 
@@ -198,8 +266,12 @@ export function Filters({
   onApply,
 }: {
   fields: Filter[];
+
   onApply: (
-    filters: Record<string, string>,
+    filters: Record<
+      string,
+      string
+    >,
   ) => void;
 }) {
   return (
@@ -209,72 +281,111 @@ export function Filters({
         event.preventDefault();
 
         const data =
-          new FormData(event.currentTarget);
+          new FormData(
+            event.currentTarget,
+          );
 
         const values:
-          Record<string, string> = {};
+          Record<
+            string,
+            string
+          > = {};
 
-        for (const field of fields) {
-          const value = String(
-            data.get(field.name) ?? '',
-          ).trim();
+        for (
+          const field
+          of fields
+        ) {
+          const value =
+            String(
+              data.get(
+                field.name,
+              ) ?? '',
+            ).trim();
 
           if (value) {
-            values[field.name] = value;
+            values[field.name] =
+              value;
           }
         }
 
         onApply(values);
       }}
     >
-      {fields.map((field) => {
-        if (field.options) {
+      {fields.map(
+        (field) => {
+          if (
+            field.options
+          ) {
+            return (
+              <select
+                key={field.name}
+                name={field.name}
+                defaultValue=""
+                aria-label={
+                  field.label
+                }
+                title={
+                  field.label
+                }
+              >
+                <option value="">
+                  {field.label}
+                </option>
+
+                {field.options.map(
+                  (option) => (
+                    <option
+                      key={
+                        option
+                      }
+                      value={
+                        option
+                      }
+                    >
+                      {label(
+                        option,
+                      )}
+                    </option>
+                  ),
+                )}
+              </select>
+            );
+          }
+
           return (
-            <select
+            <input
               key={field.name}
               name={field.name}
-              defaultValue=""
-              aria-label={field.label}
-              title={field.label}
-            >
-              <option value="">
-                {field.label}
-              </option>
-
-              {field.options.map((option) => (
-                <option
-                  key={option}
-                  value={option}
-                >
-                  {label(option)}
-                </option>
-              ))}
-            </select>
+              type={
+                field.type ??
+                'text'
+              }
+              min={
+                field.type ===
+                'number'
+                  ? 1
+                  : undefined
+              }
+              step={
+                field.type ===
+                'number'
+                  ? 1
+                  : undefined
+              }
+              maxLength={200}
+              placeholder={
+                field.label
+              }
+              aria-label={
+                field.label
+              }
+              title={
+                field.label
+              }
+            />
           );
-        }
-
-        return (
-          <input
-            key={field.name}
-            name={field.name}
-            type={field.type ?? 'text'}
-            min={
-              field.type === 'number'
-                ? 1
-                : undefined
-            }
-            step={
-              field.type === 'number'
-                ? 1
-                : undefined
-            }
-            maxLength={200}
-            placeholder={field.label}
-            aria-label={field.label}
-            title={field.label}
-          />
-        );
-      })}
+        },
+      )}
 
       <button
         type="submit"
@@ -287,7 +398,9 @@ export function Filters({
         type="button"
         className="pm-filter-button"
         onClick={(event) => {
-          event.currentTarget.form?.reset();
+          event.currentTarget
+            .form?.reset();
+
           onApply({});
         }}
       >
@@ -320,9 +433,10 @@ export function WriteFeedback({
       {write.blocked ? (
         <div className="pm-notice">
           <p>
-            Refresh and check the saved record
-            before trying again. A failed response
-            does not always mean nothing was saved.
+            Refresh and check the saved
+            record before trying again.
+            A failed response does not
+            always mean nothing was saved.
           </p>
 
           <button
@@ -338,6 +452,27 @@ export function WriteFeedback({
   );
 }
 
+function editorSubtitle(
+  title: string,
+): string {
+  const lowerTitle =
+    title.toLowerCase();
+
+  if (
+    lowerTitle.includes('task')
+  ) {
+    return 'Define the work, dates and person responsible.';
+  }
+
+  if (
+    lowerTitle.includes('project')
+  ) {
+    return 'Record the project details and where the work originated.';
+  }
+
+  return 'Complete the details below and save when ready.';
+}
+
 export function Modal({
   title,
   children,
@@ -349,57 +484,28 @@ export function Modal({
   onClose: () => void;
   locked?: boolean;
 }) {
-  const ref =
-    useRef<HTMLDialogElement>(null);
-
-  const headingId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-
-    dialog?.showModal();
-
-    return () => {
-      dialog?.close();
-    };
-  }, []);
-
   return (
-    <dialog
-      ref={ref}
-      className="pm-dialog pm"
-      aria-labelledby={headingId}
-      onCancel={(event) => {
-        event.preventDefault();
-
-        if (!locked) {
-          onClose();
-        }
-      }}
+    <Drawer
+      open
+      title={title}
+      subtitle={editorSubtitle(
+        title,
+      )}
+      size="wide"
+      locked={locked}
+      onClose={onClose}
     >
-      <div className="pm-heading">
-        <h2 id={headingId}>
-          {title}
-        </h2>
-
-        <button
-          type="button"
-          className="secondary"
-          disabled={locked}
-          onClick={onClose}
-        >
-          Close
-        </button>
+      <div className="pm pm-project-editor">
+        {children}
       </div>
-
-      {children}
-    </dialog>
+    </Drawer>
   );
 }
 
 export type Field = {
   name: string;
   label: string;
+
   type?:
     | 'text'
     | 'textarea'
@@ -407,12 +513,15 @@ export type Field = {
     | 'date'
     | 'datetime-local'
     | 'select';
+
   required?: boolean;
   maxLength?: number;
   min?: number;
   max?: number;
   step?: number;
-  options?: readonly string[];
+
+  options?:
+    readonly string[];
 };
 
 export function WriteForm({
@@ -430,9 +539,14 @@ export function WriteForm({
 }: {
   title: string;
   path: string;
-  method: 'POST' | 'PATCH';
+
+  method:
+    | 'POST'
+    | 'PATCH';
+
   schema: z.ZodType;
   fields: Field[];
+
   initial?: Record<
     string,
     | string
@@ -441,13 +555,20 @@ export function WriteForm({
     | null
     | undefined
   >;
-  fixed?: Record<string, unknown>;
+
+  fixed?: Record<
+    string,
+    unknown
+  >;
+
   extra?: ReactNode;
+
   onSaved: () => void;
   onClose: () => void;
   onReload: () => void;
 }) {
-  const write = useProjectWrite();
+  const write =
+    useProjectWrite();
 
   return (
     <Modal
@@ -456,187 +577,281 @@ export function WriteForm({
       locked={write.busy}
     >
       <form
+        className="pm-project-editor__form"
         onSubmit={(event) => {
           event.preventDefault();
 
           const data =
-            new FormData(event.currentTarget);
-
-          void write.run(async () => {
-            const body:
-              Record<string, unknown> = {
-                ...fixed,
-              };
-
-            for (const field of fields) {
-              const raw = String(
-                data.get(field.name) ?? '',
-              ).trim();
-
-              if (
-                !raw &&
-                !field.required
-              ) {
-                body[field.name] = null;
-              } else if (
-                field.type === 'number'
-              ) {
-                body[field.name] =
-                  Number(raw);
-              } else if (
-                field.type ===
-                'datetime-local'
-              ) {
-                const date =
-                  new Date(raw);
-
-                if (
-                  !Number.isFinite(
-                    date.getTime(),
-                  )
-                ) {
-                  throw new ProjectApiError(
-                    400,
-                    `Enter a valid ${field.label.toLowerCase()}.`,
-                  );
-                }
-
-                body[field.name] =
-                  date.toISOString();
-              } else {
-                body[field.name] = raw;
-              }
-            }
-
-            await pmRequest(
-              path,
-              schema,
-              {
-                method,
-                body,
-              },
+            new FormData(
+              event.currentTarget,
             );
 
-            onSaved();
-          });
+          void write.run(
+            async () => {
+              const body:
+                Record<
+                  string,
+                  unknown
+                > = {
+                  ...fixed,
+                };
+
+              for (
+                const field
+                of fields
+              ) {
+                const raw =
+                  String(
+                    data.get(
+                      field.name,
+                    ) ?? '',
+                  ).trim();
+
+                if (
+                  !raw &&
+                  !field.required
+                ) {
+                  body[
+                    field.name
+                  ] = null;
+                } else if (
+                  field.type ===
+                  'number'
+                ) {
+                  body[
+                    field.name
+                  ] =
+                    Number(raw);
+                } else if (
+                  field.type ===
+                  'datetime-local'
+                ) {
+                  const date =
+                    new Date(raw);
+
+                  if (
+                    !Number.isFinite(
+                      date.getTime(),
+                    )
+                  ) {
+                    throw new ProjectApiError(
+                      400,
+                      `Enter a valid ${field.label.toLowerCase()}.`,
+                    );
+                  }
+
+                  body[
+                    field.name
+                  ] =
+                    date.toISOString();
+                } else {
+                  body[
+                    field.name
+                  ] = raw;
+                }
+              }
+
+              await pmRequest(
+                path,
+                schema,
+                {
+                  method,
+                  body,
+                },
+              );
+
+              onSaved();
+            },
+          );
         }}
       >
         <fieldset
+          className="pm-project-editor__fieldset"
           disabled={
             write.busy ||
             write.blocked
           }
         >
-          <div className="pm-form-grid">
-            {fields.map((field) => (
-              <label key={field.name}>
-                {field.label}
-                {field.required
-                  ? ' *'
-                  : ''}
+          <section className="pm-project-editor__section">
+            <div className="pm-project-editor__section-heading">
+              <h3>
+                Details
+              </h3>
 
-                {field.type ===
-                'textarea' ? (
-                  <textarea
-                    name={field.name}
-                    defaultValue={String(
-                      initial[field.name] ??
-                        '',
-                    )}
-                    required={
-                      field.required
+              <p>
+                Enter the core information
+                for this record.
+              </p>
+            </div>
+
+            <div className="pm-project-editor__fields">
+              {fields.map(
+                (field) => (
+                  <label
+                    key={
+                      field.name
                     }
-                    maxLength={
-                      field.maxLength ??
-                      10000
-                    }
-                    rows={4}
-                  />
-                ) : field.type ===
-                  'select' ? (
-                  <select
-                    name={field.name}
-                    defaultValue={String(
-                      initial[field.name] ??
-                        '',
-                    )}
-                    required={
-                      field.required
-                    }
+                    className="pm-project-editor__field"
                   >
-                    <option value="">
-                      Select…
-                    </option>
+                    <span className="pm-project-editor__label">
+                      {field.label}
 
-                    {field.options?.map(
-                      (option) => (
-                        <option
-                          key={option}
-                          value={option}
+                      {field.required ? (
+                        <span
+                          className="pm-project-editor__required"
+                          aria-hidden="true"
                         >
-                          {label(option)}
+                          *
+                        </span>
+                      ) : null}
+                    </span>
+
+                    {field.type ===
+                    'textarea' ? (
+                      <textarea
+                        name={
+                          field.name
+                        }
+                        defaultValue={String(
+                          initial[
+                            field.name
+                          ] ?? '',
+                        )}
+                        required={
+                          field.required
+                        }
+                        aria-required={
+                          field.required
+                        }
+                        maxLength={
+                          field.maxLength ??
+                          10000
+                        }
+                        rows={4}
+                      />
+                    ) : field.type ===
+                      'select' ? (
+                      <select
+                        name={
+                          field.name
+                        }
+                        defaultValue={String(
+                          initial[
+                            field.name
+                          ] ?? '',
+                        )}
+                        required={
+                          field.required
+                        }
+                        aria-required={
+                          field.required
+                        }
+                      >
+                        <option value="">
+                          Select…
                         </option>
-                      ),
+
+                        {field.options?.map(
+                          (
+                            option,
+                          ) => (
+                            <option
+                              key={
+                                option
+                              }
+                              value={
+                                option
+                              }
+                            >
+                              {label(
+                                option,
+                              )}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    ) : (
+                      <input
+                        name={
+                          field.name
+                        }
+                        type={
+                          field.type ??
+                          'text'
+                        }
+                        defaultValue={String(
+                          initial[
+                            field.name
+                          ] ?? '',
+                        )}
+                        required={
+                          field.required
+                        }
+                        aria-required={
+                          field.required
+                        }
+                        maxLength={
+                          field.maxLength ??
+                          200
+                        }
+                        min={
+                          field.type ===
+                          'date'
+                            ? '1900-01-01'
+                            : field.min
+                        }
+                        max={
+                          field.type ===
+                          'date'
+                            ? '9999-12-31'
+                            : field.max
+                        }
+                        step={
+                          field.type ===
+                          'number'
+                            ? field.step ??
+                              1
+                            : undefined
+                        }
+                      />
                     )}
-                  </select>
-                ) : (
-                  <input
-                    name={field.name}
-                    type={
-                      field.type ??
-                      'text'
-                    }
-                    defaultValue={String(
-                      initial[field.name] ??
-                        '',
-                    )}
-                    required={
-                      field.required
-                    }
-                    maxLength={
-                      field.maxLength ??
-                      200
-                    }
-                    min={
-                      field.type ===
-                      'date'
-                        ? '1900-01-01'
-                        : field.min
-                    }
-                    max={
-                      field.type ===
-                      'date'
-                        ? '9999-12-31'
-                        : field.max
-                    }
-                    step={
-                      field.type ===
-                      'number'
-                        ? field.step ?? 1
-                        : undefined
-                    }
-                  />
-                )}
-              </label>
-            ))}
+                  </label>
+                ),
+              )}
+            </div>
+          </section>
+
+          {extra ? (
+            <section className="pm-project-editor__extra">
+              {extra}
+            </section>
+          ) : null}
+
+          <WriteFeedback
+            write={write}
+            onReload={onReload}
+          />
+
+          <div className="pm-project-editor__actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={write.busy}
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="primary"
+            >
+              {write.busy
+                ? 'Saving…'
+                : 'Save'}
+            </button>
           </div>
-
-          {extra}
-
-          <button
-            type="submit"
-            className="primary"
-          >
-            {write.busy
-              ? 'Saving…'
-              : 'Save'}
-          </button>
         </fieldset>
-
-        <WriteFeedback
-          write={write}
-          onReload={onReload}
-        />
       </form>
     </Modal>
   );
@@ -649,7 +864,9 @@ export function Stamp({
 }) {
   return value ? (
     <time dateTime={value}>
-      {new Date(value).toLocaleString()}
+      {new Date(
+        value,
+      ).toLocaleString()}
     </time>
   ) : (
     <>—</>
@@ -659,12 +876,20 @@ export function Stamp({
 export function Stats({
   values,
 }: {
-  values: Record<string, number>;
+  values: Record<
+    string,
+    number
+  >;
 }) {
   return (
     <div className="pm-stats">
-      {Object.entries(values).map(
-        ([name, value]) => (
+      {Object.entries(
+        values,
+      ).map(
+        ([
+          name,
+          value,
+        ]) => (
           <div
             className="pm-stat"
             key={name}

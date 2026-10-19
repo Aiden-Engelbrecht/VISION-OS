@@ -7,14 +7,19 @@ import {
   projectClosed,
 } from '../../lib/projectsApi';
 
-import type { Project } from '../../lib/projectsApi';
+import type {
+  Project,
+} from '../../lib/projectsApi';
 
 import {
   ProjectEditor,
   TaskEditor,
 } from './ProjectEditors';
 
-import { Remote } from './ProjectShared';
+import {
+  Remote,
+} from './ProjectShared';
+
 import TaskCollection from './TaskViews';
 
 import './projects.css';
@@ -25,7 +30,9 @@ type ProjectDetailProps = {
   permissions: string[];
   currentUserId: number;
   onBack: () => void;
-  onOpenTask: (taskId: number) => void;
+  onOpenTask: (
+    taskId: number,
+  ) => void;
   onOpenAudit: () => void;
   onChanged: () => void;
 };
@@ -39,43 +46,72 @@ type ProjectSummary = {
   overdue: number;
 };
 
-type EditorState = 'project' | 'task' | null;
+type EditorState =
+  | 'project'
+  | 'task'
+  | null;
 
-function formatDate(value: string | null): string {
+function formatDate(
+  value: string | null,
+): string {
   if (!value) {
     return 'Not set';
   }
 
-  const parsed = new Date(`${value}T00:00:00`);
+  const parsed =
+    new Date(
+      `${value}T00:00:00`,
+    );
 
-  if (!Number.isFinite(parsed.getTime())) {
+  if (
+    !Number.isFinite(
+      parsed.getTime(),
+    )
+  ) {
     return value;
   }
 
-  return new Intl.DateTimeFormat('en-ZA', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed);
+  return new Intl.DateTimeFormat(
+    'en-ZA',
+    {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    },
+  ).format(parsed);
 }
 
-function formatMoney(value: number): string {
-  return new Intl.NumberFormat('en-ZA', {
-    style: 'currency',
-    currency: 'ZAR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+function formatMoney(
+  value: number,
+): string {
+  return new Intl.NumberFormat(
+    'en-ZA',
+    {
+      style: 'currency',
+      currency: 'ZAR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  ).format(value);
 }
 
-function completionPercentage(summary: ProjectSummary): number | null {
-  const measurableTasks = summary.total - summary.cancelled;
+function completionPercentage(
+  summary: ProjectSummary,
+): number | null {
+  const measurableTasks =
+    summary.total -
+    summary.cancelled;
 
   if (measurableTasks <= 0) {
     return null;
   }
 
-  return Math.round((summary.done / measurableTasks) * 100);
+  return Math.round(
+    (
+      summary.done /
+      measurableTasks
+    ) * 100,
+  );
 }
 
 function ProjectHeader({
@@ -89,21 +125,41 @@ function ProjectHeader({
 }: {
   project: Project;
   summary: ProjectSummary;
-  summaryScope: 'project' | 'assigned_tasks';
+  summaryScope:
+    | 'project'
+    | 'assigned_tasks';
   permissions: string[];
   onEditProject: () => void;
   onCreateTask: () => void;
   onOpenAudit: () => void;
 }) {
-  const canManage = permissions.includes('projects.manage');
-  const canReadAudit = permissions.includes('audit.read');
-  const percentage = completionPercentage(summary);
+  const canManage =
+    permissions.includes(
+      'projects.manage',
+    );
+
+  const canReadAudit =
+    permissions.includes(
+      'audit.read',
+    );
+
+  const percentage =
+    completionPercentage(summary);
+
+  const projectOrigin =
+    project.project_type ===
+    'client'
+      ? project.customer_name ??
+        'Client project'
+      : 'Internal project';
 
   return (
     <header className="pm-detail-header">
       <div className="pm-detail-header__top">
         <div className="pm-detail-header__identity">
-          <p className="pm-eyebrow">Project</p>
+          <p className="pm-eyebrow">
+            {projectOrigin}
+          </p>
 
           <h1 className="pm-detail-header__title">
             {project.project_name}
@@ -111,36 +167,62 @@ function ProjectHeader({
 
           <div className="pm-detail-header__facts">
             <span
-              className={`pm-status pm-status--${project.status}`}
+              className={
+                `pm-status ` +
+                `pm-status--${project.status}`
+              }
             >
-              {label(project.status)}
+              {label(
+                project.status,
+              )}
             </span>
 
             <span>
               <strong>
-                {percentage === null ? '—' : `${percentage}%`}
+                {percentage === null
+                  ? '—'
+                  : `${percentage}%`}
               </strong>{' '}
               complete
             </span>
 
             <span>
-              <strong>{summary.total}</strong>{' '}
-              {summary.total === 1 ? 'task' : 'tasks'}
+              <strong>
+                {summary.total}
+              </strong>{' '}
+              {summary.total === 1
+                ? 'task'
+                : 'tasks'}
             </span>
 
             <span>
-              <strong>{summary.done}</strong> done
+              <strong>
+                {summary.done}
+              </strong>{' '}
+              done
             </span>
 
-            {summary.blocked > 0 ? (
+            {summary.blocked >
+            0 ? (
               <span className="pm-text-warning">
-                <strong>{summary.blocked}</strong> blocked
+                <strong>
+                  {
+                    summary.blocked
+                  }
+                </strong>{' '}
+                blocked
               </span>
             ) : null}
 
-            {summary.overdue > 0 ? (
+            {summary.overdue >
+            0 ? (
               <span className="pm-text-danger">
-                <strong>{summary.overdue}</strong> overdue
+                <strong>
+                  {
+                    summary.overdue
+                  }
+                </strong>{' '}
+                overdue
               </span>
             ) : null}
           </div>
@@ -151,7 +233,9 @@ function ProjectHeader({
             <button
               type="button"
               className="secondary"
-              onClick={onOpenAudit}
+              onClick={
+                onOpenAudit
+              }
             >
               Audit history
             </button>
@@ -161,17 +245,24 @@ function ProjectHeader({
             <button
               type="button"
               className="secondary"
-              onClick={onEditProject}
+              onClick={
+                onEditProject
+              }
             >
               Edit project
             </button>
           ) : null}
 
-          {canManage && !projectClosed(project.status) ? (
+          {canManage &&
+          !projectClosed(
+            project.status,
+          ) ? (
             <button
               type="button"
               className="primary"
-              onClick={onCreateTask}
+              onClick={
+                onCreateTask
+              }
             >
               + New task
             </button>
@@ -187,26 +278,62 @@ function ProjectHeader({
 
       <div className="pm-detail-header__metadata">
         <span>
-          Start: <strong>{formatDate(project.start_date)}</strong>
+          Type:{' '}
+          <strong>
+            {project.project_type ===
+            'client'
+              ? 'Client project'
+              : 'Internal project'}
+          </strong>
         </span>
 
-        <span>
-          Due: <strong>{formatDate(project.end_date)}</strong>
-        </span>
-
-        {project.budget !== undefined ? (
+        {project.project_type ===
+        'client' ? (
           <span>
-            Budget:{' '}
+            Client:{' '}
             <strong>
-              {project.budget === null
-                ? 'Not set'
-                : formatMoney(project.budget)}
+              {project.customer_name ??
+                'Unavailable'}
             </strong>
           </span>
         ) : null}
 
         <span>
-          {summaryScope === 'assigned_tasks'
+          Start:{' '}
+          <strong>
+            {formatDate(
+              project.start_date,
+            )}
+          </strong>
+        </span>
+
+        <span>
+          Due:{' '}
+          <strong>
+            {formatDate(
+              project.end_date,
+            )}
+          </strong>
+        </span>
+
+        {project.budget !==
+        undefined ? (
+          <span>
+            Budget:{' '}
+            <strong>
+              {project.budget ===
+              null
+                ? 'Not set'
+                : formatMoney(
+                    project.budget,
+                  )}
+            </strong>
+          </span>
+        ) : null}
+
+        <span>
+          {summaryScope ===
+          'assigned_tasks'
             ? 'Showing tasks assigned to you'
             : 'Showing all project tasks'}
         </span>
@@ -225,7 +352,11 @@ export default function ProjectDetail({
   onOpenAudit,
   onChanged,
 }: ProjectDetailProps) {
-  const [editor, setEditor] = useState<EditorState>(null);
+  const [
+    editor,
+    setEditor,
+  ] =
+    useState<EditorState>(null);
 
   function refresh(): void {
     setEditor(null);
@@ -256,48 +387,102 @@ export default function ProjectDetail({
 
       <Remote
         key={`${projectId}:${revision}`}
-        path={`${PM_BASE}/projects/${projectId}`}
-        schema={ProjectDetailSchema}
+        path={
+          `${PM_BASE}/projects/` +
+          projectId
+        }
+        schema={
+          ProjectDetailSchema
+        }
       >
         {(data) => (
           <>
             <ProjectHeader
-              project={data.project}
-              summary={data.summary}
-              summaryScope={data.summary_scope}
-              permissions={permissions}
-              onEditProject={() => setEditor('project')}
-              onCreateTask={() => setEditor('task')}
-              onOpenAudit={onOpenAudit}
+              project={
+                data.project
+              }
+              summary={
+                data.summary
+              }
+              summaryScope={
+                data.summary_scope
+              }
+              permissions={
+                permissions
+              }
+              onEditProject={() =>
+                setEditor(
+                  'project',
+                )
+              }
+              onCreateTask={() =>
+                setEditor('task')
+              }
+              onOpenAudit={
+                onOpenAudit
+              }
             />
 
             <div className="pm-task-workspace">
               <TaskCollection
-                projectId={projectId}
-                revision={revision}
-                permissions={permissions}
-                currentUserId={currentUserId}
-                onOpen={onOpenTask}
-                onChanged={onChanged}
+                projectId={
+                  projectId
+                }
+                revision={
+                  revision
+                }
+                permissions={
+                  permissions
+                }
+                currentUserId={
+                  currentUserId
+                }
+                onOpen={
+                  onOpenTask
+                }
+                onChanged={
+                  onChanged
+                }
               />
             </div>
 
-            {editor === 'project' ? (
+            {editor ===
+            'project' ? (
               <ProjectEditor
-                project={data.project}
-                onSaved={refresh}
-                onClose={() => setEditor(null)}
-                onReload={refresh}
+                project={
+                  data.project
+                }
+                onSaved={
+                  refresh
+                }
+                onClose={() =>
+                  setEditor(null)
+                }
+                onReload={
+                  refresh
+                }
               />
             ) : null}
 
-            {editor === 'task' ? (
+            {editor ===
+            'task' ? (
               <TaskEditor
-                projectId={data.project.project_id}
-                permissions={permissions}
-                onSaved={refresh}
-                onClose={() => setEditor(null)}
-                onReload={refresh}
+                projectId={
+                  data.project
+                    .project_id
+                }
+                permissions={
+                  permissions
+                }
+                onSaved={
+                  refresh
+                }
+                onClose={() =>
+                  setEditor(null)
+                }
+                onReload={
+                  refresh
+                }
               />
             ) : null}
           </>
