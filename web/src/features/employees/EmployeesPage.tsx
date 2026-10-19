@@ -7,10 +7,13 @@ import {
 
 import {
   createEmployee,
+  createEmployeeInvitation,
   downloadEmployeeDocument,
+  getEmployeeInvitation,
   listEmployeeDocuments,
   listEmployees,
   listManagers,
+  revokeEmployeeInvitation,
   updateEmployee,
   uploadEmployeeDocument,
 } from '../../lib/employeesApi';
@@ -18,6 +21,8 @@ import {
 import type {
   Employee,
   EmployeeDocument,
+  EmployeeInvitation,
+  EmployeeInvitationRole,
 } from '../../lib/employeesApi';
 
 import './employees.css';
@@ -37,46 +42,95 @@ type EmployeeFormValues = {
   employment_status:
     Employee['employment_status'];
   start_date: string;
-  manager_user_id: number | null;
+  manager_user_id:
+    | number
+    | null;
+  invite_account: boolean;
+  account_role:
+    EmployeeInvitationRole;
 };
 
-const emptyForm: EmployeeFormValues = {
+const emptyForm:
+EmployeeFormValues = {
   first_name: '',
   last_name: '',
   email: '',
   phone: '',
   job_title: '',
   department: '',
-  employment_status: 'active',
+  employment_status:
+    'active',
   start_date: '',
-  manager_user_id: null,
+  manager_user_id:
+    null,
+  invite_account:
+    true,
+  account_role:
+    'Operations Staff',
 };
 
-const acceptedTypes = new Set([
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'image/png',
-  'image/jpeg',
-]);
+const acceptedTypes =
+  new Set([
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/png',
+    'image/jpeg',
+  ]);
+
+function employeePayload(
+  form: EmployeeFormValues,
+) {
+  return {
+    first_name:
+      form.first_name,
+    last_name:
+      form.last_name,
+    email:
+      form.email,
+    phone:
+      form.phone,
+    job_title:
+      form.job_title,
+    department:
+      form.department,
+    employment_status:
+      form.employment_status,
+    start_date:
+      form.start_date,
+    manager_user_id:
+      form.manager_user_id,
+  };
+}
 
 function fileType(
   file: File,
 ): string | null {
-  if (acceptedTypes.has(file.type)) {
+  if (
+    acceptedTypes.has(
+      file.type,
+    )
+  ) {
     return file.type;
   }
 
-  const name = file.name.toLowerCase();
+  const name =
+    file.name.toLowerCase();
 
-  if (name.endsWith('.pdf')) {
+  if (
+    name.endsWith('.pdf')
+  ) {
     return 'application/pdf';
   }
 
-  if (name.endsWith('.docx')) {
+  if (
+    name.endsWith('.docx')
+  ) {
     return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   }
 
-  if (name.endsWith('.png')) {
+  if (
+    name.endsWith('.png')
+  ) {
     return 'image/png';
   }
 
@@ -91,11 +145,19 @@ function fileType(
 }
 
 function csvCell(
-  value: string | null | undefined,
+  value:
+    | string
+    | null
+    | undefined,
 ): string {
-  let text = value ?? '';
+  let text =
+    value ?? '';
 
-  if (/^[\t\r ]*[=+\-@]/.test(text)) {
+  if (
+    /^[\t\r ]*[=+\-@]/.test(
+      text,
+    )
+  ) {
     text = `'${text}`;
   }
 
@@ -106,25 +168,146 @@ function csvCell(
 }
 
 function statusLabel(
-  status: Employee['employment_status'],
+  status:
+    Employee[
+      'employment_status'
+    ],
 ): string {
-  if (status === 'on_leave') {
+  if (
+    status === 'on_leave'
+  ) {
     return 'On leave';
   }
 
-  if (status === 'terminated') {
+  if (
+    status === 'terminated'
+  ) {
     return 'Former';
   }
 
   return 'Active';
 }
 
+function invitationStatusLabel(
+  invitation:
+    | EmployeeInvitation
+    | null,
+): string {
+  if (!invitation) {
+    return 'No account required';
+  }
+
+  if (
+    invitation.status ===
+    'pending'
+  ) {
+    return 'Invitation pending';
+  }
+
+  if (
+    invitation.status ===
+    'accepted'
+  ) {
+    return 'Invitation accepted';
+  }
+
+  if (
+    invitation.status ===
+    'expired'
+  ) {
+    return 'Invitation expired';
+  }
+
+  return 'Invitation revoked';
+}
+
 function accountLabel(
   employee: Employee,
+  invitation?:
+    | EmployeeInvitation
+    | null,
 ): string {
-  return employee.linked_user_id === null
-    ? 'No account linked'
-    : 'Account linked';
+  if (
+    employee.linked_user_id !==
+    null
+  ) {
+    return 'Account active';
+  }
+
+  if (
+    invitation?.status ===
+    'pending'
+  ) {
+    return 'Invitation pending';
+  }
+
+  if (
+    invitation?.status ===
+    'expired'
+  ) {
+    return 'Invitation expired';
+  }
+
+  if (
+    invitation?.status ===
+    'revoked'
+  ) {
+    return 'No account required';
+  }
+
+  return 'No account required';
+}
+
+function accountTone(
+  employee: Employee,
+  invitation?:
+    | EmployeeInvitation
+    | null,
+): string {
+  if (
+    employee.linked_user_id !==
+    null
+  ) {
+    return 'is-linked';
+  }
+
+  if (
+    invitation?.status ===
+    'pending'
+  ) {
+    return 'is-pending';
+  }
+
+  if (
+    invitation?.status ===
+    'expired'
+  ) {
+    return 'is-expired';
+  }
+
+  return 'is-unlinked';
+}
+
+function formatDate(
+  value: string,
+): string {
+  const date =
+    new Date(value);
+
+  if (
+    Number.isNaN(
+      date.getTime(),
+    )
+  ) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(
+    'en-ZA',
+    {
+      dateStyle: 'medium',
+    },
+  ).format(date);
 }
 
 function downloadEmployeeCsv(
@@ -143,42 +326,60 @@ function downloadEmployeeCsv(
     'VISION-OS access',
   ];
 
-  const rows = employees.map(
-    (employee) => [
-      employee.first_name,
-      employee.last_name,
-      employee.email ?? '',
-      employee.phone ?? '',
-      employee.job_title ?? '',
-      employee.department ?? '',
-      statusLabel(
-        employee.employment_status,
-      ),
-      employee.start_date ?? '',
-      employee.manager_name ?? '',
-      accountLabel(employee),
-    ],
-  );
+  const rows =
+    employees.map(
+      (employee) => [
+        employee.first_name,
+        employee.last_name,
+        employee.email ?? '',
+        employee.phone ?? '',
+        employee.job_title ?? '',
+        employee.department ?? '',
+        statusLabel(
+          employee
+            .employment_status,
+        ),
+        employee.start_date ??
+          '',
+        employee.manager_name ??
+          '',
+        employee
+          .linked_user_id !==
+        null
+          ? 'Account active'
+          : 'No active account',
+      ],
+    );
 
   const csv = [
-    headers.map(csvCell).join(','),
-    ...rows.map((row) =>
-      row.map(csvCell).join(','),
+    headers
+      .map(csvCell)
+      .join(','),
+    ...rows.map(
+      (row) =>
+        row
+          .map(csvCell)
+          .join(','),
     ),
   ].join('\r\n');
 
-  const blob = new Blob(
-    [`\uFEFF${csv}`],
-    {
-      type: 'text/csv;charset=utf-8',
-    },
-  );
+  const blob =
+    new Blob(
+      [`\uFEFF${csv}`],
+      {
+        type:
+          'text/csv;charset=utf-8',
+      },
+    );
 
   const url =
-    URL.createObjectURL(blob);
+    URL.createObjectURL(
+      blob,
+    );
 
   const link =
-    window.document.createElement('a');
+    window.document
+      .createElement('a');
 
   link.href = url;
   link.download =
@@ -188,15 +389,17 @@ function downloadEmployeeCsv(
         .slice(0, 10)
     }.csv`;
 
-  window.document.body.appendChild(
-    link,
-  );
+  window.document.body
+    .appendChild(link);
 
   link.click();
   link.remove();
 
   window.setTimeout(
-    () => URL.revokeObjectURL(url),
+    () =>
+      URL.revokeObjectURL(
+        url,
+      ),
     1000,
   );
 }
@@ -218,91 +421,147 @@ export default function EmployeesPage({
   const [
     employees,
     setEmployees,
-  ] = useState<Employee[]>([]);
+  ] =
+    useState<Employee[]>([]);
 
   const [
     managers,
     setManagers,
-  ] = useState<
-    Array<{
-      user_id: number;
-      name: string;
-    }>
-  >([]);
+  ] =
+    useState<
+      Array<{
+        user_id: number;
+        name: string;
+      }>
+    >([]);
 
   const [
     selectedId,
     setSelectedId,
-  ] = useState<number | null>(null);
+  ] =
+    useState<
+      number | null
+    >(null);
 
   const [
     documents,
     setDocuments,
-  ] = useState<EmployeeDocument[]>([]);
+  ] =
+    useState<
+      EmployeeDocument[]
+    >([]);
+
+  const [
+    invitation,
+    setInvitation,
+  ] =
+    useState<
+      EmployeeInvitation | null
+    >(null);
 
   const [
     search,
     setSearch,
-  ] = useState('');
+  ] =
+    useState('');
 
   const [
     editing,
     setEditing,
-  ] = useState(false);
+  ] =
+    useState(false);
 
   const [
     creating,
     setCreating,
-  ] = useState(false);
+  ] =
+    useState(false);
 
   const [
     form,
     setForm,
-  ] = useState<EmployeeFormValues>(
-    emptyForm,
-  );
+  ] =
+    useState<
+      EmployeeFormValues
+    >(emptyForm);
 
   const [
     busy,
     setBusy,
-  ] = useState(false);
+  ] =
+    useState(false);
+
+  const [
+    invitationBusy,
+    setInvitationBusy,
+  ] =
+    useState(false);
+
+  const [
+    invitationLoading,
+    setInvitationLoading,
+  ] =
+    useState(false);
 
   const [
     exporting,
     setExporting,
-  ] = useState(false);
+  ] =
+    useState(false);
 
   const [
     uploading,
     setUploading,
-  ] = useState(false);
+  ] =
+    useState(false);
 
   const [
     loading,
     setLoading,
-  ] = useState(true);
+  ] =
+    useState(true);
 
   const [
     error,
     setError,
-  ] = useState<string | null>(null);
+  ] =
+    useState<
+      string | null
+    >(null);
+
+  const [
+    success,
+    setSuccess,
+  ] =
+    useState<
+      string | null
+    >(null);
 
   const inputRef =
-    useRef<HTMLInputElement>(null);
+    useRef<HTMLInputElement>(
+      null,
+    );
 
-  const selected = useMemo(
-    () =>
-      employees.find(
-        (employee) =>
-          employee.employee_id ===
-          selectedId,
-      ) ?? null,
-    [employees, selectedId],
-  );
+  const selected =
+    useMemo(
+      () =>
+        employees.find(
+          (employee) =>
+            employee
+              .employee_id ===
+            selectedId,
+        ) ?? null,
+      [
+        employees,
+        selectedId,
+      ],
+    );
 
   async function reloadEmployees() {
     const result =
-      await listEmployees(search);
+      await listEmployees(
+        search,
+      );
 
     setEmployees(result);
 
@@ -310,12 +569,15 @@ export default function EmployeesPage({
       selectedId === null ||
       !result.some(
         (employee) =>
-          employee.employee_id ===
+          employee
+            .employee_id ===
           selectedId,
       )
     ) {
       setSelectedId(
-        result[0]?.employee_id ?? null,
+        result[0]
+          ?.employee_id ??
+          null,
       );
     }
   }
@@ -335,6 +597,29 @@ export default function EmployeesPage({
     );
   }
 
+  async function reloadInvitation(
+    employeeId: number,
+  ) {
+    setInvitationLoading(
+      true,
+    );
+
+    try {
+      const result =
+        await getEmployeeInvitation(
+          employeeId,
+        );
+
+      setInvitation(
+        result.invitation,
+      );
+    } finally {
+      setInvitationLoading(
+        false,
+      );
+    }
+  }
+
   useEffect(() => {
     let active = true;
 
@@ -346,42 +631,58 @@ export default function EmployeesPage({
         const [
           people,
           managerList,
-        ] = await Promise.all([
-          listEmployees(search),
-          isOwner
-            ? listManagers()
-            : Promise.resolve([]),
-        ]);
+        ] =
+          await Promise.all([
+            listEmployees(
+              search,
+            ),
+            isOwner
+              ? listManagers()
+              : Promise.resolve(
+                  [],
+                ),
+          ]);
 
         if (!active) {
           return;
         }
 
-        setEmployees(people);
-        setManagers(managerList);
+        setEmployees(
+          people,
+        );
 
-        setSelectedId((current) =>
-          current &&
-          people.some(
-            (person) =>
-              person.employee_id ===
-              current,
-          )
-            ? current
-            : people[0]
-                ?.employee_id ?? null,
+        setManagers(
+          managerList,
+        );
+
+        setSelectedId(
+          (current) =>
+            current &&
+            people.some(
+              (person) =>
+                person
+                  .employee_id ===
+                current,
+            )
+              ? current
+              : people[0]
+                    ?.employee_id ??
+                null,
         );
       } catch (cause) {
         if (active) {
           setError(
-            cause instanceof Error
+            cause instanceof
+              Error
               ? cause.message
               : 'Could not load employees.',
           );
         }
       } finally {
         if (active) {
-          setLoading(false);
+          setLoading(
+            false,
+          );
         }
       }
     }
@@ -391,27 +692,39 @@ export default function EmployeesPage({
     return () => {
       active = false;
     };
-  }, [isOwner, search]);
+  }, [
+    isOwner,
+    search,
+  ]);
 
   useEffect(() => {
     if (!selected) {
       setDocuments([]);
+      setInvitation(null);
       return;
     }
 
     let active = true;
 
-    void reloadDocuments(
-      selected.employee_id,
-    ).catch((cause: unknown) => {
-      if (active) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : 'Could not load documents.',
-        );
-      }
-    });
+    Promise.all([
+      reloadDocuments(
+        selected.employee_id,
+      ),
+      reloadInvitation(
+        selected.employee_id,
+      ),
+    ]).catch(
+      (cause: unknown) => {
+        if (active) {
+          setError(
+            cause instanceof
+              Error
+              ? cause.message
+              : 'Could not load employee details.',
+          );
+        }
+      },
+    );
 
     return () => {
       active = false;
@@ -421,12 +734,23 @@ export default function EmployeesPage({
     canManage,
   ]);
 
+  function resetMessages() {
+    setError(null);
+    setSuccess(null);
+  }
+
   function startCreate() {
     setSelectedId(null);
     setCreating(true);
     setEditing(false);
-    setForm(emptyForm);
-    setError(null);
+
+    setForm({
+      ...emptyForm,
+      account_role:
+        'Operations Staff',
+    });
+
+    resetMessages();
   }
 
   function startEdit(
@@ -434,6 +758,7 @@ export default function EmployeesPage({
   ) {
     setCreating(false);
     setEditing(true);
+    resetMessages();
 
     setForm({
       first_name:
@@ -445,36 +770,102 @@ export default function EmployeesPage({
       phone:
         employee.phone ?? '',
       job_title:
-        employee.job_title ?? '',
+        employee.job_title ??
+        '',
       department:
-        employee.department ?? '',
+        employee.department ??
+        '',
       employment_status:
-        employee.employment_status,
+        employee
+          .employment_status,
       start_date:
-        employee.start_date ?? '',
+        employee.start_date ??
+        '',
       manager_user_id:
-        employee.manager_user_id,
+        employee
+          .manager_user_id,
+      invite_account:
+        false,
+      account_role:
+        'Operations Staff',
     });
+  }
+
+  function closeForm() {
+    setCreating(false);
+    setEditing(false);
+
+    if (
+      employees.length > 0 &&
+      selectedId === null
+    ) {
+      setSelectedId(
+        employees[0]
+          .employee_id,
+      );
+    }
   }
 
   async function saveEmployee(
     event:
-      React.FormEvent<HTMLFormElement>,
+      React.FormEvent<
+        HTMLFormElement
+      >,
   ) {
     event.preventDefault();
 
+    resetMessages();
+
+    if (
+      creating &&
+      form.invite_account &&
+      !form.email.trim()
+    ) {
+      setError(
+        'A work email is required when sending an account invitation.',
+      );
+
+      return;
+    }
+
     setBusy(true);
-    setError(null);
+
+    let saved:
+      | Employee
+      | null = null;
 
     try {
-      const saved = creating
-        ? await createEmployee(form)
-        : selected
-          ? await updateEmployee(
-              selected,
+      if (creating) {
+        saved =
+          await createEmployee(
+            employeePayload(
               form,
-            )
-          : null;
+            ),
+          );
+
+        if (
+          form.invite_account
+        ) {
+          await createEmployeeInvitation(
+            saved.employee_id,
+            {
+              role_name:
+                isOwner
+                  ? form.account_role
+                  : 'Operations Staff',
+              branch_ids: [],
+            },
+          );
+        }
+      } else if (selected) {
+        saved =
+          await updateEmployee(
+            selected,
+            employeePayload(
+              form,
+            ),
+          );
+      }
 
       if (!saved) {
         return;
@@ -488,7 +879,43 @@ export default function EmployeesPage({
 
       setCreating(false);
       setEditing(false);
+
+      if (creating) {
+        setSuccess(
+          form.invite_account
+            ? 'Employee added and invitation sent.'
+            : 'Employee added without a VISION-OS account.',
+        );
+      } else {
+        setSuccess(
+          'Employee details updated.',
+        );
+      }
+
+      await reloadInvitation(
+        saved.employee_id,
+      );
     } catch (cause) {
+      /*
+       * If the employee was
+       * created but the email
+       * invitation failed, keep
+       * the employee visible.
+       * The owner can retry from
+       * the account access panel.
+       */
+      if (saved) {
+        await reloadEmployees()
+          .catch(() => undefined);
+
+        setSelectedId(
+          saved.employee_id,
+        );
+
+        setCreating(false);
+        setEditing(false);
+      }
+
       setError(
         cause instanceof Error
           ? cause.message
@@ -499,19 +926,124 @@ export default function EmployeesPage({
     }
   }
 
-  async function uploadFile(
-    file: File | undefined,
+  async function sendInvitation(
+    role:
+      EmployeeInvitationRole,
   ) {
-    if (!file || !selected) {
+    if (!selected) {
       return;
     }
 
-    setError(null);
+    if (
+      !selected.email
+    ) {
+      setError(
+        'Add a work email before sending an invitation.',
+      );
+
+      return;
+    }
+
+    resetMessages();
+
+    setInvitationBusy(
+      true,
+    );
+
+    try {
+      await createEmployeeInvitation(
+        selected.employee_id,
+        {
+          role_name:
+            isOwner
+              ? role
+              : 'Operations Staff',
+          branch_ids: [],
+        },
+      );
+
+      await reloadInvitation(
+        selected.employee_id,
+      );
+
+      setSuccess(
+        'Account invitation sent.',
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The invitation could not be sent.',
+      );
+    } finally {
+      setInvitationBusy(
+        false,
+      );
+    }
+  }
+
+  async function revokeInvitation() {
+    if (
+      !selected ||
+      !invitation ||
+      invitation.status !==
+        'pending'
+    ) {
+      return;
+    }
+
+    resetMessages();
+
+    setInvitationBusy(
+      true,
+    );
+
+    try {
+      await revokeEmployeeInvitation(
+        selected.employee_id,
+        invitation
+          .invitation_id,
+      );
+
+      await reloadInvitation(
+        selected.employee_id,
+      );
+
+      setSuccess(
+        'Invitation revoked.',
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The invitation could not be revoked.',
+      );
+    } finally {
+      setInvitationBusy(
+        false,
+      );
+    }
+  }
+
+  async function uploadFile(
+    file:
+      | File
+      | undefined,
+  ) {
+    if (
+      !file ||
+      !selected
+    ) {
+      return;
+    }
+
+    resetMessages();
 
     if (!fileType(file)) {
       setError(
         'Choose a PDF, DOCX, PNG, or JPEG file.',
       );
+
       return;
     }
 
@@ -522,6 +1054,7 @@ export default function EmployeesPage({
       setError(
         'The file must be 10 MiB or smaller.',
       );
+
       return;
     }
 
@@ -536,6 +1069,10 @@ export default function EmployeesPage({
       await reloadDocuments(
         selected.employee_id,
       );
+
+      setSuccess(
+        'Document uploaded.',
+      );
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -545,21 +1082,28 @@ export default function EmployeesPage({
     } finally {
       setUploading(false);
 
-      if (inputRef.current) {
-        inputRef.current.value = '';
+      if (
+        inputRef.current
+      ) {
+        inputRef.current.value =
+          '';
       }
     }
   }
 
   async function exportDirectory() {
     setExporting(true);
-    setError(null);
+    resetMessages();
 
     try {
       const directory =
-        await listEmployees('');
+        await listEmployees(
+          '',
+        );
 
-      downloadEmployeeCsv(directory);
+      downloadEmployeeCsv(
+        directory,
+      );
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -572,13 +1116,14 @@ export default function EmployeesPage({
   }
 
   async function download(
-    document: EmployeeDocument,
+    document:
+      EmployeeDocument,
   ) {
     if (!selected) {
       return;
     }
 
-    setError(null);
+    resetMessages();
 
     try {
       await downloadEmployeeDocument(
@@ -593,6 +1138,14 @@ export default function EmployeesPage({
       );
     }
   }
+
+  const selectedAccountLabel =
+    selected
+      ? accountLabel(
+          selected,
+          invitation,
+        )
+      : '';
 
   return (
     <main className="employees">
@@ -615,7 +1168,8 @@ export default function EmployeesPage({
               type="button"
               className="employees__secondary"
               disabled={
-                loading || exporting
+                loading ||
+                exporting
               }
               onClick={() =>
                 void exportDirectory()
@@ -630,7 +1184,9 @@ export default function EmployeesPage({
             <button
               type="button"
               className="employees__primary"
-              onClick={startCreate}
+              onClick={
+                startCreate
+              }
             >
               Add employee
             </button>
@@ -639,8 +1195,9 @@ export default function EmployeesPage({
       </header>
 
       <p className="employees__intro">
-        Employee details, account
-        access and securely stored
+        Employee details,
+        account access and
+        securely stored
         employment documents.
       </p>
 
@@ -650,6 +1207,15 @@ export default function EmployeesPage({
           role="alert"
         >
           {error}
+        </p>
+      ) : null}
+
+      {success ? (
+        <p
+          className="employees__success"
+          role="status"
+        >
+          {success}
         </p>
       ) : null}
 
@@ -668,9 +1234,12 @@ export default function EmployeesPage({
             type="search"
             value={search}
             placeholder="Search by name or role"
-            onChange={(event) =>
+            onChange={(
+              event,
+            ) =>
               setSearch(
-                event.target.value,
+                event.target
+                  .value,
               )
             }
           />
@@ -679,7 +1248,8 @@ export default function EmployeesPage({
             <p className="employees__empty">
               Loading employees…
             </p>
-          ) : employees.length === 0 ? (
+          ) : employees.length ===
+            0 ? (
             <p className="employees__empty">
               {search
                 ? 'No employees match that search.'
@@ -688,93 +1258,117 @@ export default function EmployeesPage({
           ) : (
             <ul className="employees__people">
               {employees.map(
-                (employee) => (
-                  <li
-                    key={
-                      employee.employee_id
-                    }
-                  >
-                    <button
-                      type="button"
-                      className={
-                        `employees__person ${
-                          selectedId ===
-                          employee.employee_id
-                            ? 'is-selected'
-                            : ''
-                        }`
+                (employee) => {
+                  const employeeInvitation =
+                    selectedId ===
+                    employee.employee_id
+                      ? invitation
+                      : undefined;
+
+                  return (
+                    <li
+                      key={
+                        employee
+                          .employee_id
                       }
-                      onClick={() => {
-                        setCreating(false);
-                        setEditing(false);
-                        setSelectedId(
-                          employee.employee_id,
-                        );
-                      }}
                     >
-                      <span
-                        className="employees__avatar"
-                        aria-hidden="true"
+                      <button
+                        type="button"
+                        className={
+                          `employees__person ${
+                            selectedId ===
+                            employee
+                              .employee_id
+                              ? 'is-selected'
+                              : ''
+                          }`
+                        }
+                        onClick={() => {
+                          setCreating(
+                            false,
+                          );
+
+                          setEditing(
+                            false,
+                          );
+
+                          setSelectedId(
+                            employee
+                              .employee_id,
+                          );
+
+                          resetMessages();
+                        }}
                       >
-                        {
-                          employee
-                            .first_name[0]
-                        }
-                        {
-                          employee
-                            .last_name[0]
-                        }
-                      </span>
-
-                      <span className="employees__person-copy">
-                        <strong>
+                        <span
+                          className="employees__avatar"
+                          aria-hidden="true"
+                        >
                           {
-                            employee.first_name
-                          }{' '}
-                          {
-                            employee.last_name
+                            employee
+                              .first_name[0]
                           }
-                        </strong>
+                          {
+                            employee
+                              .last_name[0]
+                          }
+                        </span>
 
-                        <small>
-                          {employee.job_title ||
-                            'No role recorded'}
-                        </small>
+                        <span className="employees__person-copy">
+                          <strong>
+                            {
+                              employee
+                                .first_name
+                            }{' '}
+                            {
+                              employee
+                                .last_name
+                            }
+                          </strong>
+
+                          <small>
+                            {employee
+                              .job_title ||
+                              'No role recorded'}
+                          </small>
+
+                          <span
+                            className={
+                              `employees__account ${accountTone(
+                                employee,
+                                employeeInvitation,
+                              )}`
+                            }
+                          >
+                            <span
+                              className="employees__account-dot"
+                              aria-hidden="true"
+                            />
+
+                            {accountLabel(
+                              employee,
+                              employeeInvitation,
+                            )}
+                          </span>
+                        </span>
 
                         <span
                           className={
-                            `employees__account ${
-                              employee.linked_user_id
-                                ? 'is-linked'
-                                : 'is-unlinked'
+                            `employees__status employees__status--${
+                              employee
+                                .employment_status
                             }`
                           }
                         >
-                          <span
-                            className="employees__account-dot"
-                            aria-hidden="true"
-                          />
-
-                          {accountLabel(
-                            employee,
+                          {statusLabel(
+                            employee
+                              .employment_status,
                           )}
                         </span>
-                      </span>
-
-                      <span
-                        className={
-                          `employees__status employees__status--${
-                            employee.employment_status
-                          }`
-                        }
-                      >
-                        {statusLabel(
-                          employee.employment_status,
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                ),
+                      </button>
+                    </li>
+                  );
+                },
               )}
             </ul>
           )}
@@ -784,11 +1378,16 @@ export default function EmployeesPage({
           className="employees__detail"
           aria-label="Employee details"
         >
-          {creating || editing ? (
+          {creating ||
+          editing ? (
             <form
               className="employees__form"
-              onSubmit={(event) =>
-                void saveEmployee(event)
+              onSubmit={(
+                event,
+              ) =>
+                void saveEmployee(
+                  event,
+                )
               }
             >
               <div className="employees__detail-heading">
@@ -800,18 +1399,18 @@ export default function EmployeesPage({
                   </h2>
 
                   <p>
-                    Record the employee’s
-                    basic work details.
+                    {creating
+                      ? 'Add their work details and choose whether they need a VISION-OS account.'
+                      : 'Update the employee’s work details.'}
                   </p>
                 </div>
 
                 <button
                   type="button"
                   className="employees__text-button"
-                  onClick={() => {
-                    setCreating(false);
-                    setEditing(false);
-                  }}
+                  onClick={
+                    closeForm
+                  }
                 >
                   Cancel
                 </button>
@@ -823,7 +1422,9 @@ export default function EmployeesPage({
                   <input
                     className="employees__input"
                     required
-                    maxLength={100}
+                    maxLength={
+                      100
+                    }
                     value={
                       form.first_name
                     }
@@ -833,7 +1434,8 @@ export default function EmployeesPage({
                       setForm({
                         ...form,
                         first_name:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -845,7 +1447,9 @@ export default function EmployeesPage({
                   <input
                     className="employees__input"
                     required
-                    maxLength={100}
+                    maxLength={
+                      100
+                    }
                     value={
                       form.last_name
                     }
@@ -855,7 +1459,8 @@ export default function EmployeesPage({
                       setForm({
                         ...form,
                         last_name:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -867,15 +1472,24 @@ export default function EmployeesPage({
                   <input
                     className="employees__input"
                     type="email"
-                    maxLength={254}
-                    value={form.email}
+                    required={
+                      creating &&
+                      form.invite_account
+                    }
+                    maxLength={
+                      254
+                    }
+                    value={
+                      form.email
+                    }
                     onChange={(
                       event,
                     ) =>
                       setForm({
                         ...form,
                         email:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -887,15 +1501,20 @@ export default function EmployeesPage({
                   <input
                     className="employees__input"
                     type="tel"
-                    maxLength={40}
-                    value={form.phone}
+                    maxLength={
+                      40
+                    }
+                    value={
+                      form.phone
+                    }
                     onChange={(
                       event,
                     ) =>
                       setForm({
                         ...form,
                         phone:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -906,7 +1525,9 @@ export default function EmployeesPage({
                   Job title
                   <input
                     className="employees__input"
-                    maxLength={120}
+                    maxLength={
+                      120
+                    }
                     value={
                       form.job_title
                     }
@@ -916,7 +1537,8 @@ export default function EmployeesPage({
                       setForm({
                         ...form,
                         job_title:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -927,7 +1549,9 @@ export default function EmployeesPage({
                   Department
                   <input
                     className="employees__input"
-                    maxLength={120}
+                    maxLength={
+                      120
+                    }
                     value={
                       form.department
                     }
@@ -937,7 +1561,8 @@ export default function EmployeesPage({
                       setForm({
                         ...form,
                         department:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -958,7 +1583,8 @@ export default function EmployeesPage({
                       setForm({
                         ...form,
                         start_date:
-                          event.target
+                          event
+                            .target
                             .value,
                       })
                     }
@@ -970,7 +1596,8 @@ export default function EmployeesPage({
                   <select
                     className="employees__input"
                     value={
-                      form.employment_status
+                      form
+                        .employment_status
                     }
                     onChange={(
                       event,
@@ -978,8 +1605,11 @@ export default function EmployeesPage({
                       setForm({
                         ...form,
                         employment_status:
-                          event.target
-                            .value as EmployeeFormValues['employment_status'],
+                          event
+                            .target
+                            .value as EmployeeFormValues[
+                              'employment_status'
+                            ],
                       })
                     }
                   >
@@ -1003,7 +1633,8 @@ export default function EmployeesPage({
                     <select
                       className="employees__input"
                       value={
-                        form.manager_user_id ??
+                        form
+                          .manager_user_id ??
                         ''
                       }
                       onChange={(
@@ -1012,7 +1643,8 @@ export default function EmployeesPage({
                         setForm({
                           ...form,
                           manager_user_id:
-                            event.target
+                            event
+                              .target
                               .value
                               ? Number(
                                   event
@@ -1028,17 +1660,22 @@ export default function EmployeesPage({
                       </option>
 
                       {managers.map(
-                        (manager) => (
+                        (
+                          manager,
+                        ) => (
                           <option
                             key={
-                              manager.user_id
+                              manager
+                                .user_id
                             }
                             value={
-                              manager.user_id
+                              manager
+                                .user_id
                             }
                           >
                             {
-                              manager.name
+                              manager
+                                .name
                             }
                           </option>
                         ),
@@ -1048,15 +1685,126 @@ export default function EmployeesPage({
                 ) : null}
               </div>
 
+              {creating ? (
+                <fieldset className="employees__access-choice">
+                  <legend>
+                    VISION-OS account
+                  </legend>
+
+                  <label className="employees__choice">
+                    <input
+                      type="radio"
+                      name="employee-account-access"
+                      checked={
+                        form.invite_account
+                      }
+                      onChange={() =>
+                        setForm({
+                          ...form,
+                          invite_account:
+                            true,
+                        })
+                      }
+                    />
+
+                    <span>
+                      <strong>
+                        Send account invitation
+                      </strong>
+
+                      <small>
+                        The employee receives an email to activate their VISION-OS account.
+                      </small>
+                    </span>
+                  </label>
+
+                  <label className="employees__choice">
+                    <input
+                      type="radio"
+                      name="employee-account-access"
+                      checked={
+                        !form.invite_account
+                      }
+                      onChange={() =>
+                        setForm({
+                          ...form,
+                          invite_account:
+                            false,
+                        })
+                      }
+                    />
+
+                    <span>
+                      <strong>
+                        No account required
+                      </strong>
+
+                      <small>
+                        Keep an employee record without providing platform access.
+                      </small>
+                    </span>
+                  </label>
+
+                  {form.invite_account ? (
+                    <label className="employees__role-field">
+                      Account role
+                      <select
+                        className="employees__input"
+                        value={
+                          isOwner
+                            ? form.account_role
+                            : 'Operations Staff'
+                        }
+                        disabled={
+                          !isOwner
+                        }
+                        onChange={(
+                          event,
+                        ) =>
+                          setForm({
+                            ...form,
+                            account_role:
+                              event
+                                .target
+                                .value as EmployeeInvitationRole,
+                          })
+                        }
+                      >
+                        <option value="Operations Staff">
+                          Operations Staff
+                        </option>
+
+                        {isOwner ? (
+                          <option value="Manager">
+                            Manager
+                          </option>
+                        ) : null}
+                      </select>
+
+                      <small>
+                        {isOwner
+                          ? 'Owners may add Managers or Operations Staff.'
+                          : 'Managers may add Operations Staff assigned to their team.'}
+                      </small>
+                    </label>
+                  ) : null}
+                </fieldset>
+              ) : null}
+
               <button
                 className="employees__primary"
                 disabled={busy}
                 type="submit"
               >
                 {busy
-                  ? 'Saving…'
+                  ? creating &&
+                    form.invite_account
+                    ? 'Adding and inviting…'
+                    : 'Saving…'
                   : creating
-                    ? 'Save employee'
+                    ? form.invite_account
+                      ? 'Add and invite employee'
+                      : 'Add employee'
                     : 'Save changes'}
               </button>
             </form>
@@ -1083,22 +1831,23 @@ export default function EmployeesPage({
                       <span
                         className={
                           `employees__status employees__status--${
-                            selected.employment_status
+                            selected
+                              .employment_status
                           }`
                         }
                       >
                         {statusLabel(
-                          selected.employment_status,
+                          selected
+                            .employment_status,
                         )}
                       </span>
 
                       <span
                         className={
-                          `employees__account employees__account--detail ${
-                            selected.linked_user_id
-                              ? 'is-linked'
-                              : 'is-unlinked'
-                          }`
+                          `employees__account employees__account--detail ${accountTone(
+                            selected,
+                            invitation,
+                          )}`
                         }
                       >
                         <span
@@ -1106,23 +1855,24 @@ export default function EmployeesPage({
                           aria-hidden="true"
                         />
 
-                        {accountLabel(
-                          selected,
-                        )}
+                        {selectedAccountLabel}
                       </span>
                     </div>
 
                     <h2>
                       {
-                        selected.first_name
+                        selected
+                          .first_name
                       }{' '}
                       {
-                        selected.last_name
+                        selected
+                          .last_name
                       }
                     </h2>
 
                     <p>
-                      {selected.job_title ||
+                      {selected
+                        .job_title ||
                         'Role not recorded'}
                     </p>
                   </div>
@@ -1133,7 +1883,9 @@ export default function EmployeesPage({
                     type="button"
                     className="employees__secondary"
                     onClick={() =>
-                      startEdit(selected)
+                      startEdit(
+                        selected,
+                      )
                     }
                   >
                     Edit details
@@ -1177,55 +1929,179 @@ export default function EmployeesPage({
                 <div>
                   <dt>Manager</dt>
                   <dd>
-                    {selected.manager_name ||
+                    {selected
+                      .manager_name ||
                       'Not assigned'}
                   </dd>
                 </div>
 
                 <div>
-                  <dt>VISION-OS access</dt>
+                  <dt>
+                    VISION-OS access
+                  </dt>
                   <dd>
-                    {accountLabel(
-                      selected,
-                    )}
+                    {invitationLoading
+                      ? 'Checking…'
+                      : selectedAccountLabel}
                   </dd>
                 </div>
               </dl>
 
-              {selected.linked_user_id ===
-              null ? (
-                <div className="employees__account-note">
-                  <strong>
-                    No login account is
-                    linked
-                  </strong>
-
-                  <p>
-                    This employee record
-                    can store documents and
-                    payslips, but the
-                    employee cannot access
-                    them until they accept a
-                    Manager or Operations
-                    Staff invitation using
-                    the same email address.
+              <section className="employees__account-panel">
+                <div className="employees__account-panel-copy">
+                  <p className="employees__section-label">
+                    Account access
                   </p>
-                </div>
-              ) : (
-                <div className="employees__account-note employees__account-note--linked">
-                  <strong>
-                    Employee account linked
-                  </strong>
 
-                  <p>
-                    Payslips assigned to
-                    this employee record
-                    are available only to
-                    the linked employee and
-                    the business owner.
-                  </p>
+                  {selected
+                    .linked_user_id !==
+                  null ? (
+                    <>
+                      <h3>
+                        Account active
+                      </h3>
+
+                      <p>
+                        This employee has an active VISION-OS account. Their payslips and assigned work are connected to this employee profile.
+                      </p>
+                    </>
+                  ) : invitation
+                      ?.status ===
+                    'pending' ? (
+                    <>
+                      <h3>
+                        Invitation pending
+                      </h3>
+
+                      <p>
+                        An invitation for{' '}
+                        <strong>
+                          {
+                            invitation.email
+                          }
+                        </strong>{' '}
+                        is awaiting acceptance.
+                      </p>
+
+                      <small>
+                        Role:{' '}
+                        {
+                          invitation.role_name
+                        }{' '}
+                        · Expires{' '}
+                        {formatDate(
+                          invitation
+                            .expires_at,
+                        )}
+                      </small>
+                    </>
+                  ) : (
+                    <>
+                      <h3>
+                        {invitationStatusLabel(
+                          invitation,
+                        )}
+                      </h3>
+
+                      <p>
+                        {invitation
+                          ?.status ===
+                        'expired'
+                          ? 'The previous invitation expired. Send a new invitation to provide platform access.'
+                          : invitation
+                                ?.status ===
+                              'revoked'
+                            ? 'The previous invitation was revoked. This employee currently has no platform account.'
+                            : 'This employee is recorded in the directory but does not currently need a VISION-OS login.'}
+                      </p>
+                    </>
+                  )}
                 </div>
-              )}
+
+                {canManage &&
+                selected
+                  .linked_user_id ===
+                  null ? (
+                  <div className="employees__account-panel-actions">
+                    {invitation
+                      ?.status ===
+                    'pending' ? (
+                      <button
+                        type="button"
+                        className="employees__secondary"
+                        disabled={
+                          invitationBusy
+                        }
+                        onClick={() =>
+                          void revokeInvitation()
+                        }
+                      >
+                        {invitationBusy
+                          ? 'Revoking…'
+                          : 'Revoke invitation'}
+                      </button>
+                    ) : (
+                      <>
+                        {isOwner ? (
+                          <select
+                            className="employees__compact-select"
+                            aria-label="Invitation role"
+                            value={
+                              form.account_role
+                            }
+                            onChange={(
+                              event,
+                            ) =>
+                              setForm({
+                                ...form,
+                                account_role:
+                                  event
+                                    .target
+                                    .value as EmployeeInvitationRole,
+                              })
+                            }
+                          >
+                            <option value="Operations Staff">
+                              Operations Staff
+                            </option>
+
+                            <option value="Manager">
+                              Manager
+                            </option>
+                          </select>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          className="employees__primary"
+                          disabled={
+                            invitationBusy ||
+                            !selected.email ||
+                            selected
+                              .employment_status ===
+                              'terminated'
+                          }
+                          onClick={() =>
+                            void sendInvitation(
+                              isOwner
+                                ? form.account_role
+                                : 'Operations Staff',
+                            )
+                          }
+                        >
+                          {invitationBusy
+                            ? 'Sending…'
+                            : invitation
+                                  ?.status ===
+                                'expired'
+                              ? 'Send new invitation'
+                              : 'Invite to VISION-OS'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </section>
 
               {canManage ? (
                 <section className="employees__documents">
@@ -1236,19 +2112,20 @@ export default function EmployeesPage({
                       </h3>
 
                       <p>
-                        Private contracts
-                        and supporting
-                        documents for this
-                        employee.
+                        Private contracts and supporting documents for this employee.
                       </p>
                     </div>
 
                     <button
                       type="button"
                       className="employees__secondary"
-                      disabled={uploading}
+                      disabled={
+                        uploading
+                      }
                       onClick={() =>
-                        inputRef.current?.click()
+                        inputRef
+                          .current
+                          ?.click()
                       }
                     >
                       {uploading
@@ -1257,7 +2134,9 @@ export default function EmployeesPage({
                     </button>
 
                     <input
-                      ref={inputRef}
+                      ref={
+                        inputRef
+                      }
                       hidden
                       type="file"
                       accept=".pdf,.docx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg"
@@ -1265,7 +2144,8 @@ export default function EmployeesPage({
                         event,
                       ) =>
                         void uploadFile(
-                          event.target
+                          event
+                            .target
                             .files?.[0],
                         )
                       }
@@ -1280,14 +2160,18 @@ export default function EmployeesPage({
                   ) : (
                     <ul className="employees__documents-list">
                       {documents.map(
-                        (document) => (
+                        (
+                          document,
+                        ) => (
                           <li
                             key={
-                              document.employee_document_id
+                              document
+                                .employee_document_id
                             }
                           >
                             <span className="employees__file-type">
-                              {document.file_type ===
+                              {document
+                                .file_type ===
                               'application/pdf'
                                 ? 'PDF'
                                 : 'FILE'}
@@ -1296,13 +2180,15 @@ export default function EmployeesPage({
                             <span className="employees__file-copy">
                               <strong>
                                 {
-                                  document.file_name
+                                  document
+                                    .file_name
                                 }
                               </strong>
 
                               <small>
                                 {Math.ceil(
-                                  document.byte_size /
+                                  document
+                                    .byte_size /
                                     1024,
                                 )}{' '}
                                 KB
@@ -1338,7 +2224,7 @@ export default function EmployeesPage({
 
               <p>
                 {canManage
-                  ? 'Add an employee to keep their contact details, account access and documents together.'
+                  ? 'Add an employee to keep their work details, account access and private documents together.'
                   : 'Employees assigned to you will appear here.'}
               </p>
 
@@ -1346,7 +2232,9 @@ export default function EmployeesPage({
                 <button
                   type="button"
                   className="employees__primary"
-                  onClick={startCreate}
+                  onClick={
+                    startCreate
+                  }
                 >
                   Add employee
                 </button>
