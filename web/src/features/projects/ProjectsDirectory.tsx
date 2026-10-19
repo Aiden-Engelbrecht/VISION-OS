@@ -30,7 +30,9 @@ type ProjectStatusFilter =
 type ProjectsDirectoryProps = {
   revision: number;
   canManage: boolean;
-  onOpen: (projectId: number) => void;
+  onOpen: (
+    projectId: number,
+  ) => void;
   onCreate: () => void;
   onMyTasks: () => void;
 };
@@ -44,38 +46,58 @@ export default function ProjectsDirectory({
   onCreate,
   onMyTasks,
 }: ProjectsDirectoryProps) {
-  const [searchInput, setSearchInput] =
-    useState('');
+  const [
+    searchInput,
+    setSearchInput,
+  ] = useState('');
 
-  const [searchQuery, setSearchQuery] =
-    useState('');
+  const [
+    searchQuery,
+    setSearchQuery,
+  ] = useState('');
 
-  const [status, setStatus] =
+  const [
+    status,
+    setStatus,
+  ] =
     useState<ProjectStatusFilter>('');
 
-  const [offset, setOffset] =
-    useState(0);
+  const [
+    offset,
+    setOffset,
+  ] = useState(0);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      setSearchQuery(searchInput.trim());
-      setOffset(0);
-    }, 250);
+    const timeout =
+      window.setTimeout(() => {
+        setSearchQuery(
+          searchInput.trim(),
+        );
+
+        setOffset(0);
+      }, 250);
 
     return () => {
       window.clearTimeout(timeout);
     };
   }, [searchInput]);
 
-  const projectsPath = pmQuery(
-    `${PM_BASE}/projects`,
-    {
-      q: searchQuery || undefined,
-      status: status || undefined,
-      limit: PROJECT_LIMIT,
-      offset,
-    },
-  );
+  const projectsPath =
+    pmQuery(
+      `${PM_BASE}/projects`,
+      {
+        q:
+          searchQuery ||
+          undefined,
+
+        status:
+          status ||
+          undefined,
+
+        limit: PROJECT_LIMIT,
+        offset,
+      },
+    );
 
   return (
     <section className="pm-page pm-project-directory">
@@ -93,16 +115,23 @@ export default function ProjectsDirectory({
             {(overview) => (
               <p className="pm-topbar__summary">
                 <strong>
-                  {overview.tasks.total}
+                  {
+                    overview.tasks
+                      .total
+                  }
                 </strong>{' '}
-                {overview.tasks.total === 1
+                {overview.tasks
+                  .total === 1
                   ? 'task'
                   : 'tasks'}
 
                 {' · '}
 
                 <strong>
-                  {overview.tasks.in_progress}
+                  {
+                    overview.tasks
+                      .in_progress
+                  }
                 </strong>{' '}
                 in progress
 
@@ -110,13 +139,17 @@ export default function ProjectsDirectory({
 
                 <span
                   className={
-                    overview.tasks.overdue > 0
+                    overview.tasks
+                      .overdue > 0
                       ? 'pm-text-danger'
                       : undefined
                   }
                 >
                   <strong>
-                    {overview.tasks.overdue}
+                    {
+                      overview.tasks
+                        .overdue
+                    }
                   </strong>{' '}
                   overdue
                 </span>
@@ -158,7 +191,9 @@ export default function ProjectsDirectory({
             placeholder="Search projects…"
             value={searchInput}
             onChange={(event) => {
-              setSearchInput(event.target.value);
+              setSearchInput(
+                event.target.value,
+              );
             }}
           />
         </label>
@@ -184,12 +219,16 @@ export default function ProjectsDirectory({
             </option>
 
             {projectStatuses.map(
-              (projectStatus) => (
+              (
+                projectStatus,
+              ) => (
                 <option
                   key={projectStatus}
                   value={projectStatus}
                 >
-                  {label(projectStatus)}
+                  {label(
+                    projectStatus,
+                  )}
                 </option>
               ),
             )}
@@ -204,31 +243,40 @@ export default function ProjectsDirectory({
       >
         {(data) => (
           <>
-            {data.projects.length > 0 ? (
+            {data.projects.length >
+            0 ? (
               <div className="pm-project-list">
-                {data.projects.map((project) => (
-                  <ProjectRow
-                    key={project.project_id}
-                    project={project}
-                    onOpen={() => {
-                      onOpen(project.project_id);
-                    }}
-                  />
-                ))}
+                {data.projects.map(
+                  (project) => (
+                    <ProjectRow
+                      key={
+                        project.project_id
+                      }
+                      project={project}
+                      onOpen={() => {
+                        onOpen(
+                          project.project_id,
+                        );
+                      }}
+                    />
+                  ),
+                )}
               </div>
             ) : (
               <div className="pm-empty">
                 <h2 className="pm-empty__title">
-                  {searchQuery || status
+                  {searchQuery ||
+                  status
                     ? 'No projects match'
                     : 'No projects yet'}
                 </h2>
 
                 <p className="pm-empty__text">
-                  {searchQuery || status
+                  {searchQuery ||
+                  status
                     ? 'Try a different search term or project status.'
                     : canManage
-                      ? 'Create a project to organise work and track delivery.'
+                      ? 'Create a client or internal project to organise work and track delivery.'
                       : 'No projects are currently available to you.'}
                 </p>
 
@@ -247,7 +295,9 @@ export default function ProjectsDirectory({
             )}
 
             <Pager
-              pagination={data.pagination}
+              pagination={
+                data.pagination
+              }
               onChange={setOffset}
             />
           </>
@@ -264,7 +314,15 @@ function ProjectRow({
   project: Project;
   onOpen: () => void;
 }) {
-  const dateText = projectDateRange(project);
+  const dateText =
+    projectDateRange(project);
+
+  const originText =
+    project.project_type ===
+    'client'
+      ? project.customer_name ??
+        'Client project'
+      : 'Internal project';
 
   return (
     <button
@@ -280,7 +338,8 @@ function ProjectRow({
 
         <span
           className={
-            `pm-status pm-status--${project.status}`
+            `pm-status ` +
+            `pm-status--${project.status}`
           }
         >
           {label(project.status)}
@@ -288,7 +347,20 @@ function ProjectRow({
       </span>
 
       <span className="pm-project-row__meta">
-        <span>{dateText}</span>
+        <span>
+          {originText}
+        </span>
+
+        <span
+          className="pm-project-row__separator"
+          aria-hidden="true"
+        >
+          ·
+        </span>
+
+        <span>
+          {dateText}
+        </span>
 
         {project.description ? (
           <>
@@ -300,7 +372,9 @@ function ProjectRow({
             </span>
 
             <span className="pm-project-row__description">
-              {project.description}
+              {
+                project.description
+              }
             </span>
           </>
         ) : null}
@@ -324,8 +398,12 @@ function projectDateRange(
     project.end_date
   ) {
     return (
-      `${formatDate(project.start_date)} – ` +
-      formatDate(project.end_date)
+      `${formatDate(
+        project.start_date,
+      )} – ` +
+      formatDate(
+        project.end_date,
+      )
     );
   }
 
@@ -340,12 +418,19 @@ function projectDateRange(
   )}`;
 }
 
-function formatDate(value: string) {
-  const date = new Date(
-    `${value}T00:00:00`,
-  );
+function formatDate(
+  value: string,
+) {
+  const date =
+    new Date(
+      `${value}T00:00:00`,
+    );
 
-  if (Number.isNaN(date.getTime())) {
+  if (
+    Number.isNaN(
+      date.getTime(),
+    )
+  ) {
     return value;
   }
 

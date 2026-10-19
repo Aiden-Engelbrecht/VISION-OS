@@ -1,0 +1,227 @@
+.pm-project-editor {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+}
+
+.pm-project-editor__form {
+  width: 100%;
+  min-width: 0;
+}
+
+.pm-project-editor__fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.pm-project-editor__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pm-project-editor__section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.pm-project-editor__section-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.pm-project-editor__section-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+}
+
+.pm-project-editor__fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pm-project-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.pm-project-editor__label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+.pm-project-editor__required {
+  color: var(--danger, #a8493f);
+}
+
+.pm-project-editor input,
+.pm-project-editor select,
+.pm-project-editor textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pm-project-editor textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+
+.pm-project-editor__extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pm-project-editor__extra > .muted {
+  padding: 0;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+}
+
+.pm-project-editor .pm-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.pm-project-editor .pm-picker h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.pm-project-editor .pm-picker > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+}
+
+.pm-project-editor .pm-picker > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.pm-project-editor .pm-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.pm-project-editor .pm-picker-list button {
+  width: 100%;
+  min-height: 40px;
+  justify-content: flex-start;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-project-editor .pm-pager {
+  padding-top: var(--space-3);
+  margin-top: 0;
+  border-top: 1px solid var(--border);
+}
+
+.pm-project-editor .pm-notice {
+  margin: 0;
+}
+
+.pm-project-editor__actions {
+  position: sticky;
+  bottom: -28px;
+  z-index: 2;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-4) 0;
+  margin: 0;
+  border-top: 1px solid var(--border);
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(255 253 247 / 0.94),
+      var(--surface) 20%
+    );
+  backdrop-filter: blur(8px);
+}
+
+.pm-project-editor__actions button {
+  min-width: 96px;
+}
+
+.pm-project-editor__fieldset:disabled {
+  opacity: 0.72;
+}
+
+@media (max-width: 640px) {
+  .pm-project-editor__fieldset {
+    gap: var(--space-4);
+  }
+
+  .pm-project-editor__actions {
+    bottom: -24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: var(--space-3);
+  }
+
+  .pm-project-editor__actions button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-project-editor input,
+  .pm-project-editor select,
+  .pm-project-editor textarea,
+  .pm-project-editor button {
+    transition: none;
+  }
+}

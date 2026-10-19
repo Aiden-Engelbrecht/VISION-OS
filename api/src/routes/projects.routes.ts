@@ -36,20 +36,31 @@ function isObject(
 }
 
 function client(req: Request) {
-  const authorization = req.get('authorization') ?? '';
-  const match = /^Bearer\s+(\S+)$/i.exec(authorization);
+  const authorization =
+    req.get('authorization') ?? '';
+
+  const match =
+    /^Bearer\s+(\S+)$/i.exec(authorization);
 
   if (!match?.[1]) {
-    throw new ProjectRequestError(401, 'Please sign in again.');
+    throw new ProjectRequestError(
+      401,
+      'Please sign in again.',
+    );
   }
 
   return supabaseForUser(match[1]);
 }
 
-function queryInput(req: Request): Record<string, unknown> {
+function queryInput(
+  req: Request,
+): Record<string, unknown> {
   const result: Record<string, unknown> = {};
 
-  for (const [key, value] of Object.entries(req.query)) {
+  for (
+    const [key, value]
+    of Object.entries(req.query)
+  ) {
     if (typeof value !== 'string') {
       throw new ProjectRequestError(
         400,
@@ -63,7 +74,9 @@ function queryInput(req: Request): Record<string, unknown> {
   return result;
 }
 
-function bodyInput(req: Request): Record<string, unknown> {
+function bodyInput(
+  req: Request,
+): Record<string, unknown> {
   if (Object.keys(req.query).length > 0) {
     throw new ProjectRequestError(
       400,
@@ -72,7 +85,10 @@ function bodyInput(req: Request): Record<string, unknown> {
   }
 
   if (!isObject(req.body)) {
-    throw new ProjectRequestError(400, 'Send a JSON object.');
+    throw new ProjectRequestError(
+      400,
+      'Send a JSON object.',
+    );
   }
 
   return req.body;
@@ -87,7 +103,10 @@ function pathId(req: Request): number {
     value.length > 10 ||
     Number(value) > 2147483647
   ) {
-    throw new ProjectRequestError(400, 'Invalid record ID.');
+    throw new ProjectRequestError(
+      400,
+      'Invalid record ID.',
+    );
   }
 
   return Number(value);
@@ -99,7 +118,13 @@ function databaseStatus(code: string): number {
   }
 
   if (code === '42501') return 403;
-  if (code === '23505' || code === '23P01') return 409;
+
+  if (
+    code === '23505' ||
+    code === '23P01'
+  ) {
+    return 409;
+  }
 
   if (
     [
@@ -115,7 +140,12 @@ function databaseStatus(code: string): number {
     return 400;
   }
 
-  if (code === '40001' || code === '40P01') return 409;
+  if (
+    code === '40001' ||
+    code === '40P01'
+  ) {
+    return 409;
+  }
 
   return 500;
 }
@@ -125,37 +155,47 @@ async function callDatabase(
   operation: string,
   input: Record<string, unknown>,
 ): Promise<unknown> {
-  const { data, error } = await client(req).rpc(
-    'projects_workspace',
-    {
-      p_operation: operation,
-      p_input: input,
-    },
-  );
+  const { data, error } =
+    await client(req).rpc(
+      'projects_workspace',
+      {
+        p_operation: operation,
+        p_input: input,
+      },
+    );
 
   if (error) {
-    const status = databaseStatus(error.code);
+    const status =
+      databaseStatus(error.code);
 
-    const message = error.code.startsWith('PT')
-      ? error.message
-      : status === 409
-        ? 'The request conflicts with saved data. Refresh before retrying.'
-        : status === 400
-          ? 'The request violates a data rule. Check the supplied values.'
-          : status === 403
-            ? 'Access denied.'
-            : 'The project database request failed. Check the migration setup.';
+    const message =
+      error.code.startsWith('PT')
+        ? error.message
+        : status === 409
+          ? 'The request conflicts with saved data. Refresh before retrying.'
+          : status === 400
+            ? 'The request violates a data rule. Check the supplied values.'
+            : status === 403
+              ? 'Access denied.'
+              : 'The project database request failed. Check the migration setup.';
 
-    throw new ProjectRequestError(status, message, {
-      cause: error,
-    });
+    throw new ProjectRequestError(
+      status,
+      message,
+      {
+        cause: error,
+      },
+    );
   }
 
   return data as unknown;
 }
 
 function endpoint(
-  action: (req: Request, res: Response) => Promise<void>,
+  action: (
+    req: Request,
+    res: Response,
+  ) => Promise<void>,
 ): RequestHandler {
   return (req, res, next) => {
     void action(req, res).catch(next);
@@ -169,8 +209,11 @@ projectsRouter.use((_req, res, next) => {
   next();
 });
 
-const listRoutes: Array<[string, string]> = [
+const listRoutes: Array<
+  [string, string]
+> = [
   ['/projects', 'project.list'],
+  ['/clients', 'project.client.list'],
   ['/tasks', 'task.list'],
   ['/dependencies', 'dependency.list'],
   ['/time-entries', 'time.list'],
@@ -178,27 +221,41 @@ const listRoutes: Array<[string, string]> = [
   ['/audit', 'audit.list'],
 ];
 
-for (const [path, operation] of listRoutes) {
+for (
+  const [path, operation]
+  of listRoutes
+) {
   projectsRouter.get(
     path,
     endpoint(async (req, res) => {
       res.json(
-        await callDatabase(req, operation, queryInput(req)),
+        await callDatabase(
+          req,
+          operation,
+          queryInput(req),
+        ),
       );
     }),
   );
 }
 
-const detailRoutes: Array<[string, string]> = [
+const detailRoutes: Array<
+  [string, string]
+> = [
   ['/projects/:id', 'project.get'],
   ['/tasks/:id', 'task.get'],
 ];
 
-for (const [path, operation] of detailRoutes) {
+for (
+  const [path, operation]
+  of detailRoutes
+) {
   projectsRouter.get(
     path,
     endpoint(async (req, res) => {
-      if (Object.keys(req.query).length > 0) {
+      if (
+        Object.keys(req.query).length > 0
+      ) {
         throw new ProjectRequestError(
           400,
           'This endpoint does not accept query parameters.',
@@ -206,46 +263,65 @@ for (const [path, operation] of detailRoutes) {
       }
 
       res.json(
-        await callDatabase(req, operation, {
-          id: pathId(req),
-        }),
+        await callDatabase(
+          req,
+          operation,
+          {
+            id: pathId(req),
+          },
+        ),
       );
     }),
   );
 }
 
-const createRoutes: Array<[string, string, number]> = [
+const createRoutes: Array<
+  [string, string, number]
+> = [
   ['/projects', 'project.create', 201],
   ['/tasks', 'task.create', 201],
   ['/dependencies', 'dependency.add', 201],
   ['/time-entries', 'time.manual', 201],
-
-  // Starting the same running task timer returns the existing timer.
   ['/timers/start', 'timer.start', 200],
-
-  ['/dependencies/remove', 'dependency.remove', 200],
+  [
+    '/dependencies/remove',
+    'dependency.remove',
+    200,
+  ],
 ];
 
-for (const [path, operation, status] of createRoutes) {
+for (
+  const [path, operation, status]
+  of createRoutes
+) {
   projectsRouter.post(
     path,
     endpoint(async (req, res) => {
       res
         .status(status)
         .json(
-          await callDatabase(req, operation, bodyInput(req)),
+          await callDatabase(
+            req,
+            operation,
+            bodyInput(req),
+          ),
         );
     }),
   );
 }
 
-const updateRoutes: Array<[string, string]> = [
+const updateRoutes: Array<
+  [string, string]
+> = [
   ['/projects/:id', 'project.update'],
   ['/tasks/:id', 'task.update'],
   ['/tasks/:id/status', 'task.status'],
 ];
 
-for (const [path, operation] of updateRoutes) {
+for (
+  const [path, operation]
+  of updateRoutes
+) {
   projectsRouter.patch(
     path,
     endpoint(async (req, res) => {
@@ -259,21 +335,30 @@ for (const [path, operation] of updateRoutes) {
       }
 
       res.json(
-        await callDatabase(req, operation, {
-          ...body,
-          id: pathId(req),
-        }),
+        await callDatabase(
+          req,
+          operation,
+          {
+            ...body,
+            id: pathId(req),
+          },
+        ),
       );
     }),
   );
 }
 
-const timeActions: Array<[string, string]> = [
+const timeActions: Array<
+  [string, string]
+> = [
   ['/time-entries/:id/stop', 'timer.stop'],
   ['/time-entries/:id/void', 'time.void'],
 ];
 
-for (const [path, operation] of timeActions) {
+for (
+  const [path, operation]
+  of timeActions
+) {
   projectsRouter.post(
     path,
     endpoint(async (req, res) => {
@@ -287,10 +372,14 @@ for (const [path, operation] of timeActions) {
       }
 
       res.json(
-        await callDatabase(req, operation, {
-          ...body,
-          id: pathId(req),
-        }),
+        await callDatabase(
+          req,
+          operation,
+          {
+            ...body,
+            id: pathId(req),
+          },
+        ),
       );
     }),
   );
@@ -308,7 +397,9 @@ projectsRouter.use(
       return;
     }
 
-    if (error instanceof ProjectRequestError) {
+    if (
+      error instanceof ProjectRequestError
+    ) {
       res.status(error.status).json({
         error: error.message,
       });
