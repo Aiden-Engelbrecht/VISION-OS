@@ -1,0 +1,227 @@
+/* web/src/features/guided-tour/guidedTour.css */
+
+.guided-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+}
+
+.guided-tour__interaction-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.guided-tour__shade {
+  position: fixed;
+  inset: 0;
+  z-index: 9001;
+  pointer-events: none;
+}
+
+.guided-tour__shade-fill {
+  fill: rgba(14, 24, 17, 0.65); 
+}
+
+/* --- The Neural Trace Line --- */
+.guided-tour__neural-trace {
+  fill: none;
+  stroke: var(--accent, #718252);
+  stroke-width: 2px;
+  stroke-dasharray: 8 8;
+  animation: traceFlash 0.8s ease-out forwards;
+  filter: drop-shadow(0 0 4px rgba(113, 130, 82, 0.8));
+}
+
+@keyframes traceFlash {
+  0% { opacity: 0; stroke-dashoffset: 200; }
+  30% { opacity: 1; stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+
+/* --- The Spotlight (Slower) --- */
+.guided-tour__spotlight {
+  position: fixed;
+  z-index: 9002;
+  pointer-events: none;
+  border: 2px dashed var(--accent, #718252);
+  border-radius: 12px;
+  background: rgba(113, 130, 82, 0.05);
+  box-shadow: 0 0 0 4px rgba(113, 130, 82, 0.1), inset 0 0 20px rgba(113, 130, 82, 0.1);
+  animation: neuralPulse 2s infinite !important;
+  
+  will-change: top, left, width, height;
+  /* Slowed down to 1000ms for a smooth glide */
+  transition:
+    top 1000ms ease-in-out,
+    left 1000ms ease-in-out,
+    width 1000ms ease-in-out,
+    height 1000ms ease-in-out;
+}
+
+@keyframes neuralPulse {
+  0% { 
+    box-shadow: 0 0 0 4px rgba(113, 130, 82, 0.1), inset 0 0 20px rgba(113, 130, 82, 0.1); 
+    border-color: var(--accent, #718252); 
+  }
+  50% { 
+    box-shadow: 0 0 0 8px rgba(113, 130, 82, 0.05), inset 0 0 30px rgba(113, 130, 82, 0.2); 
+    border-color: #4f603a; 
+  }
+  100% { 
+    box-shadow: 0 0 0 4px rgba(113, 130, 82, 0.1), inset 0 0 20px rgba(113, 130, 82, 0.1); 
+    border-color: var(--accent, #718252); 
+  }
+}
+
+/* --- The Card (Slower) --- */
+.guided-tour-card {
+  position: fixed;
+  z-index: 9010;
+  width: min(360px, calc(100vw - 32px));
+  overflow: hidden;
+  color: var(--text, #1d2a20);
+  background: var(--surface, #fffdf6);
+  border: 1px solid var(--border, rgba(32, 51, 37, 0.14));
+  border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(9, 17, 11, 0.15), 0 1px 3px rgba(9, 17, 11, 0.05);
+  outline: none;
+  
+  will-change: top, left;
+  /* Slowed down to 1000ms */
+  transition:
+    top 1000ms ease-in-out,
+    left 1000ms ease-in-out;
+}
+
+.guided-tour-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 14px;
+  background: var(--surface-muted, #f4f1e7);
+  border-bottom: 1px solid var(--border, rgba(32, 51, 37, 0.12));
+}
+
+.guided-tour-card__guide {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+
+/* --- The Eye Animation --- */
+.guided-tour-card__signet {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--accent-strong, #4f603a);
+  background: var(--surface, #fffdf6);
+  border: 1px solid rgba(79, 96, 58, 0.18);
+  border-radius: 10px;
+}
+
+.guided-tour-card__signet svg {
+  transform-origin: center;
+  animation: eyeShoot 1s ease-out forwards;
+}
+
+/* Smoothly rolls the pupil to look at the target */
+.guided-tour-card__pupil {
+  transition: cx 600ms cubic-bezier(0.34, 1.56, 0.64, 1), cy 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes eyeShoot {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(113, 130, 82, 0)); }
+  20% { transform: scale(1.3); filter: drop-shadow(0 0 10px #718252) brightness(1.5); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(113, 130, 82, 0)); }
+}
+
+.guided-tour-card__eyebrow {
+  display: block;
+  color: var(--accent-strong, #4f603a);
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.guided-tour-card__step {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted, #687168);
+  font-size: 0.79rem;
+}
+
+.guided-tour-card__skip {
+  flex: 0 0 auto;
+  padding: 4px 0;
+  color: var(--text-muted, #687168);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.guided-tour-card__skip:hover {
+  color: var(--text, #1d2a20);
+  text-decoration: underline;
+}
+
+.guided-tour-card__progress {
+  height: 3px;
+  overflow: hidden;
+  background: rgba(79, 96, 58, 0.1);
+}
+
+.guided-tour-card__progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent, #718252);
+  transition: width 1000ms ease-in-out;
+}
+
+.guided-tour-card__body {
+  padding: 20px;
+}
+
+.guided-tour-card__body h2 {
+  margin: 0;
+  color: var(--text, #1d2a20);
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.guided-tour-card__body p {
+  margin: 10px 0 0;
+  color: var(--text-muted, #687168);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.guided-tour-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+
+@media (max-width: 680px) {
+  .guided-tour-card {
+    width: calc(100vw - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guided-tour__spotlight,
+  .guided-tour-card,
+  .guided-tour-card__signet svg,
+  .guided-tour__neural-trace {
+    animation: none !important;
+    transition: none;
+  }
+}

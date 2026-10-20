@@ -1,16 +1,37 @@
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import type { BusinessContext } from '../lib/businessApi';
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+
+import type {
+  ReactNode,
+} from 'react';
+
+import type {
+  BusinessContext,
+} from '../lib/businessApi';
+
+import { useGuidedTour } from
+  '../features/guided-tour/guidedTour.context';
+
+import { workspaceTour } from
+  '../features/guided-tour/tourDefinitions';
+
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+
 import './Shell.css';
 
 type ReadyContext = Extract<
   BusinessContext,
-  { onboarding_required: false }
+  {
+    onboarding_required: false;
+  }
 >;
 
-const STORAGE_KEY = 'vision.sidebar.collapsed';
+const STORAGE_KEY =
+  'vision.sidebar.collapsed';
 
 export function AppShell({
   context,
@@ -21,10 +42,23 @@ export function AppShell({
   onSignOut: () => void;
   children: ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem(STORAGE_KEY) === '1';
-  });
+  const [collapsed, setCollapsed] =
+    useState(() => {
+      if (
+        typeof window === 'undefined'
+      ) {
+        return false;
+      }
+
+      return (
+        window.localStorage.getItem(
+          STORAGE_KEY,
+        ) === '1'
+      );
+    });
+
+  const { startTour } =
+    useGuidedTour();
 
   useEffect(() => {
     window.localStorage.setItem(
@@ -33,25 +67,50 @@ export function AppShell({
     );
   }, [collapsed]);
 
-  const permissions = context.permissions;
+  const permissions =
+    context.permissions;
 
   const showNotifications =
-    permissions.includes('notifications.read');
+    permissions.includes(
+      'notifications.read',
+    );
 
   const userRole =
-    context.roles.length > 0 ? context.roles[0] : 'Member';
+    context.roles.length > 0
+      ? context.roles[0]
+      : 'Member';
 
   const userName =
     `${context.user.first_name} ${context.user.last_name}`.trim();
 
+  const handleStartGuide =
+    useCallback(() => {
+      const startDelay = collapsed
+        ? 280
+        : 0;
+
+      setCollapsed(false);
+
+      window.setTimeout(() => {
+        startTour(workspaceTour);
+      }, startDelay);
+    }, [
+      collapsed,
+      startTour,
+    ]);
+
   return (
     <div
       className={
-        collapsed ? 'shell shell--collapsed' : 'shell'
+        collapsed
+          ? 'shell shell--collapsed'
+          : 'shell'
       }
     >
       <Sidebar
-        businessName={context.business.business_name}
+        businessName={
+          context.business.business_name
+        }
         userName={userName}
         userRole={userRole}
         permissions={permissions}
@@ -61,8 +120,17 @@ export function AppShell({
 
       <div className="shell__main">
         <Topbar
-          onToggleSidebar={() => setCollapsed((v) => !v)}
-          showNotifications={showNotifications}
+          onToggleSidebar={() =>
+            setCollapsed(
+              (current) => !current,
+            )
+          }
+          onStartGuide={
+            handleStartGuide
+          }
+          showNotifications={
+            showNotifications
+          }
         />
 
         <main className="shell__content">
