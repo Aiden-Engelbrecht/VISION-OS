@@ -1,4 +1,6 @@
-import type { ComponentType } from 'react';
+import type {
+  ComponentType,
+} from 'react';
 
 import {
   BarChart,
@@ -17,8 +19,11 @@ import {
 export type RouteItem = {
   path: string;
   label: string;
-  icon?: ComponentType<{ size?: number }>;
+  icon?: ComponentType<{
+    size?: number;
+  }>;
   permission?: string | null;
+  tourId?: string;
 };
 
 export type RouteGroup = {
@@ -35,6 +40,7 @@ export const mainRoutes: RouteGroup[] = [
         label: 'Dashboard',
         icon: Home,
         permission: null,
+        tourId: 'sidebar-dashboard',
       },
     ],
   },
@@ -46,18 +52,22 @@ export const mainRoutes: RouteGroup[] = [
         label: 'THE NERVE',
         icon: Sparkles,
         permission: 'nerve.read',
+        tourId: 'sidebar-nerve',
       },
       {
         path: '/compliance',
         label: 'Compliance',
         icon: ShieldCheck,
-        permission: 'compliance.frameworks.read',
+        permission:
+          'compliance.frameworks.read',
+        tourId: 'sidebar-compliance',
       },
       {
         path: '/reports',
         label: 'Reports',
         icon: BarChart,
         permission: 'reports.read',
+        tourId: 'sidebar-reports',
       },
     ],
   },
@@ -68,13 +78,16 @@ export const mainRoutes: RouteGroup[] = [
         path: '/actions',
         label: 'Corrective actions',
         icon: ListChecks,
-        permission: 'corrective_actions.read',
+        permission:
+          'corrective_actions.read',
+        tourId: 'sidebar-actions',
       },
       {
         path: '/projects',
         label: 'Projects',
         icon: FolderKanban,
         permission: 'projects.read',
+        tourId: 'sidebar-projects',
       },
     ],
   },
@@ -86,13 +99,15 @@ export const mainRoutes: RouteGroup[] = [
         label: 'Finance',
         icon: Wallet,
         permission: 'finance.read',
+        tourId: 'sidebar-finance',
       },
       {
-  path: '/payslips',
-  label: 'Payslips',
-  icon: FileText,
-  permission: 'payslips.read',
-},
+        path: '/payslips',
+        label: 'Payslips',
+        icon: FileText,
+        permission: 'payslips.read',
+        tourId: 'sidebar-payslips',
+      },
     ],
   },
   {
@@ -103,18 +118,21 @@ export const mainRoutes: RouteGroup[] = [
         label: 'CRM',
         icon: Users,
         permission: 'crm.read',
+        tourId: 'sidebar-crm',
       },
       {
         path: '/team-work',
         label: 'Team Work',
         icon: ListChecks,
         permission: 'team_work.read',
+        tourId: 'sidebar-team-work',
       },
       {
         path: '/employees',
         label: 'Employees',
         icon: Users,
         permission: 'employees.read',
+        tourId: 'sidebar-employees',
       },
     ],
   },
@@ -125,13 +143,17 @@ export const mainRoutes: RouteGroup[] = [
         path: '/verification-hub',
         label: 'Verification Hub',
         icon: FileText,
-        permission: 'verification_hub.read',
+        permission:
+          'verification_hub.read',
+        tourId:
+          'sidebar-verification-hub',
       },
       {
         path: '/audit',
         label: 'Audit trail',
         icon: ScrollText,
         permission: 'audit.read',
+        tourId: 'sidebar-audit',
       },
     ],
   },
@@ -143,10 +165,13 @@ export const bottomRoutes: RouteItem[] = [
     label: 'Settings',
     icon: Settings,
     permission: null,
+    tourId: 'sidebar-settings',
   },
 ];
 
-export function findRoute(pathname: string) {
+export function findRoute(
+  pathname: string,
+) {
   const candidates: Array<{
     group: string | null;
     item: RouteItem;
@@ -171,12 +196,16 @@ export function findRoute(pathname: string) {
   const match = candidates
     .filter(
       (candidate) =>
-        pathname === candidate.item.path ||
-        pathname.startsWith(`${candidate.item.path}/`),
+        pathname ===
+          candidate.item.path ||
+        pathname.startsWith(
+          `${candidate.item.path}/`,
+        ),
     )
     .sort(
-      (a, b) =>
-        b.item.path.length - a.item.path.length,
+      (left, right) =>
+        right.item.path.length -
+        left.item.path.length,
     )[0];
 
   return match ?? null;
@@ -186,7 +215,10 @@ export function visibleGroups(
   permissions: string[],
 ): RouteGroup[] {
   const can = (
-    permission: string | null | undefined,
+    permission:
+      | string
+      | null
+      | undefined,
   ) =>
     permission === null ||
     permission === undefined ||
@@ -195,9 +227,13 @@ export function visibleGroups(
   return mainRoutes
     .map((group) => ({
       group: group.group,
-      items: group.items.filter((item) =>
-        can(item.permission),
+      items: group.items.filter(
+        (item) =>
+          can(item.permission),
       ),
     }))
-    .filter((group) => group.items.length > 0);
+    .filter(
+      (group) =>
+        group.items.length > 0,
+    );
 }

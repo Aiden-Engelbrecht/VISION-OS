@@ -1,18 +1,47 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useState,
+} from 'react';
+
 import {
   ApiError,
   getBusinessContext,
 } from '../../lib/businessApi';
-import type { BusinessContext } from '../../lib/businessApi';
-import BusinessSetup from './BusinessSetup';
-import { AppShell } from '../../app/AppShell';
-import { AppRouter } from '../../app/AppRouter';
-import { Button, PageHeader } from '../../components/ui';
+
+import type {
+  BusinessContext,
+} from '../../lib/businessApi';
+
+import { AppRouter } from
+  '../../app/AppRouter';
+
+import { AppShell } from
+  '../../app/AppShell';
+
+import {
+  Button,
+  PageHeader,
+} from '../../components/ui';
+
+import { GuidedTourProvider } from
+  '../guided-tour/GuidedTourProvider';
+
+import BusinessSetup from
+  './BusinessSetup';
 
 type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'ready'; context: BusinessContext }
-  | { kind: 'error'; message: string; status: number };
+  | {
+      kind: 'loading';
+    }
+  | {
+      kind: 'ready';
+      context: BusinessContext;
+    }
+  | {
+      kind: 'error';
+      message: string;
+      status: number;
+    };
 
 export function BusinessArea({
   accessToken,
@@ -21,12 +50,22 @@ export function BusinessArea({
   accessToken: string;
   onSignOut: () => void;
 }) {
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+  const [state, setState] =
+    useState<LoadState>({
+      kind: 'loading',
+    });
+
+  const [attempt, setAttempt] =
+    useState(0);
 
   function reload() {
-    setState({ kind: 'loading' });
-    setAttempt((v) => v + 1);
+    setState({
+      kind: 'loading',
+    });
+
+    setAttempt(
+      (current) => current + 1,
+    );
   }
 
   useEffect(() => {
@@ -34,10 +73,19 @@ export function BusinessArea({
 
     getBusinessContext()
       .then((context) => {
-        if (active) setState({ kind: 'ready', context });
+        if (!active) {
+          return;
+        }
+
+        setState({
+          kind: 'ready',
+          context,
+        });
       })
       .catch((error: unknown) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
 
         setState({
           kind: 'error',
@@ -45,46 +93,70 @@ export function BusinessArea({
             error instanceof Error
               ? error.message
               : 'Could not load your workspace.',
-          status: error instanceof ApiError ? error.status : 0,
+          status:
+            error instanceof ApiError
+              ? error.status
+              : 0,
         });
       });
 
     return () => {
       active = false;
     };
-  }, [accessToken, attempt]);
+  }, [
+    accessToken,
+    attempt,
+  ]);
 
   if (state.kind === 'loading') {
     return (
-      <section className="stack stack-4" style={{ padding: 40 }}>
+      <section
+        className="stack stack-4"
+        style={{
+          padding: 40,
+        }}
+      >
         <PageHeader title="Opening your workspace…" />
       </section>
     );
   }
 
   if (state.kind === 'error') {
+    const title =
+      state.status === 403
+        ? 'Workspace access disabled'
+        : state.status === 401
+          ? 'Please sign in again'
+          : 'We could not load your workspace';
+
     return (
-      <section className="stack stack-4" style={{ padding: 40 }}>
-        <PageHeader
-          title={
-            state.status === 403
-              ? 'Workspace access disabled'
-              : state.status === 401
-                ? 'Please sign in again'
-                : 'We could not load your workspace'
-          }
-        />
+      <section
+        className="stack stack-4"
+        style={{
+          padding: 40,
+        }}
+      >
+        <PageHeader title={title} />
 
-        <p className="auth__error" role="alert">{state.message}</p>
+        <p
+          className="auth__error"
+          role="alert"
+        >
+          {state.message}
+        </p>
 
-        {state.status === 401 && (
+        {state.status === 401 ? (
           <p className="text-secondary">
-            Use Sign out, then sign in again.
+            Use Sign out, then sign in
+            again.
           </p>
-        )}
+        ) : null}
 
         <div>
-          <Button variant="primary" onClick={reload}>
+          <Button
+            variant="primary"
+            onClick={reload}
+          >
             Try again
           </Button>
         </div>
@@ -92,17 +164,34 @@ export function BusinessArea({
     );
   }
 
-  if (state.context.onboarding_required) {
-    return <BusinessSetup onComplete={reload} />;
+  if (
+    state.context.onboarding_required
+  ) {
+    return (
+      <BusinessSetup
+        onComplete={reload}
+      />
+    );
   }
 
   return (
-    <AppShell
-      key={state.context.business.business_id}
-      context={state.context}
-      onSignOut={onSignOut}
+    <GuidedTourProvider
+      permissions={
+        state.context.permissions
+      }
     >
-      <AppRouter context={state.context} />
-    </AppShell>
+      <AppShell
+        key={
+          state.context.business
+            .business_id
+        }
+        context={state.context}
+        onSignOut={onSignOut}
+      >
+        <AppRouter
+          context={state.context}
+        />
+      </AppShell>
+    </GuidedTourProvider>
   );
 }
