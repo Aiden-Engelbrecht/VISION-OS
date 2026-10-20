@@ -49,3 +49,6 @@ Desktop.ini
 # Supabase temporary files
 supabase/.temp/
 supabase/.branches/
+
+# Backups
+local-backups/
