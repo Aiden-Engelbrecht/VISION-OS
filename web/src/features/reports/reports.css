@@ -27,54 +27,66 @@
 
 .reports__tabs {
   display: flex;
-  gap: 4px;
   align-items: center;
-  width: fit-content;
+  gap: var(--space-1, 4px);
+  width: 100%;
   max-width: 100%;
-  padding: 4px;
+  margin: 0;
   overflow-x: auto;
-  border: 1px solid var(--border, #d9c8b4);
-  border-radius: 12px;
-  background: var(--surface, #fffdf7);
+  border-bottom: 1px solid var(--border, #e1e4da);
+  scrollbar-width: none;
+}
+
+.reports__tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .reports__tab {
-  min-height: 36px;
-  padding: 7px 14px;
+  position: relative;
+  display: inline-flex;
+  min-height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 -1px;
+  padding: var(--space-3, 12px);
   border: 0;
-  border-radius: 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: var(--text-secondary, #667067);
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
-  white-space: nowrap;
+  color: var(--text-secondary, #60675b);
   cursor: pointer;
+  font: inherit;
+  font-size: var(--text-body, 0.9375rem);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.25;
+  white-space: nowrap;
   transition:
-    color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease;
+    color var(--duration-fast, 140ms) var(--ease, ease),
+    border-color var(--duration-fast, 140ms) var(--ease, ease);
 }
 
 .reports__tab:hover:not(:disabled) {
-  background: rgba(168, 176, 140, 0.14);
-  color: var(--text, #26352d);
+  background: transparent;
+  color: var(--text, #22291f);
 }
 
 .reports__tab.is-active {
-  background: var(--forest, #0f2e22);
-  color: #ffffff;
-  box-shadow: 0 2px 7px rgba(15, 46, 34, 0.18);
+  border-bottom-color: var(--accent, #58683a);
+  background: transparent;
+  color: var(--text, #22291f);
+  box-shadow: none;
 }
 
 .reports__tab:focus-visible {
-  outline: 3px solid rgba(168, 176, 140, 0.42);
+  border-radius: 4px 4px 0 0;
+  outline: 3px solid rgb(119 137 88 / 18%);
   outline-offset: 2px;
 }
 
 .reports__tab:disabled {
   cursor: not-allowed;
-  opacity: 0.58;
+  opacity: 0.55;
 }
 
 /* Compact performance overview */

@@ -26,6 +26,17 @@ import type {
   EmployeeInvitationRole,
 } from '../../lib/employeesApi';
 
+import {
+  firstValidationError,
+  normalizeEmail,
+  normalizePhone,
+  normalizeText,
+  validateEmail,
+  validateOptionalText,
+  validatePersonName,
+  validatePhone,
+} from '../../lib/inputValidation';
+
 import './employees.css';
 
 type Props = {
@@ -78,12 +89,20 @@ function employeePayload(
   form: EmployeeFormValues,
 ) {
   return {
-    first_name: form.first_name,
-    last_name: form.last_name,
-    email: form.email,
-    phone: form.phone,
-    job_title: form.job_title,
-    department: form.department,
+    first_name: normalizeText(
+      form.first_name,
+    ),
+    last_name: normalizeText(
+      form.last_name,
+    ),
+    email: normalizeEmail(form.email),
+    phone: normalizePhone(form.phone),
+    job_title: normalizeText(
+      form.job_title,
+    ),
+    department: normalizeText(
+      form.department,
+    ),
     employment_status:
       form.employment_status,
     start_date: form.start_date,
@@ -450,6 +469,11 @@ export default function EmployeesPage({
   ] = useState<string | null>(null);
 
   const [
+    formError,
+    setFormError,
+  ] = useState<string | null>(null);
+
+  const [
     success,
     setSuccess,
   ] = useState<string | null>(null);
@@ -503,6 +527,7 @@ export default function EmployeesPage({
 
   function resetMessages() {
     setError(null);
+    setFormError(null);
     setSuccess(null);
   }
 
@@ -813,15 +838,39 @@ const closeDrawer =
     const isCreating =
       drawerMode === 'create';
 
-    if (
-      isCreating &&
-      form.invite_account &&
-      !form.email.trim()
-    ) {
-      setError(
-        'A work email is required when sending an account invitation.',
-      );
+    const validationError =
+      firstValidationError([
+        validatePersonName(
+          form.first_name,
+          'First name',
+        ),
+        validatePersonName(
+          form.last_name,
+          'Last name',
+        ),
+        validateEmail(
+          form.email,
+          {
+            required:
+              isCreating &&
+              form.invite_account,
+          },
+        ),
+        validatePhone(form.phone),
+        validateOptionalText(
+          form.job_title,
+          'Job title',
+          { maxLength: 120 },
+        ),
+        validateOptionalText(
+          form.department,
+          'Department',
+          { maxLength: 120 },
+        ),
+      ]);
 
+    if (validationError) {
+      setFormError(validationError);
       return;
     }
 
@@ -1836,6 +1885,15 @@ setSelectedId(
               }
             >
               <div className="employees__drawer-body">
+                {formError ? (
+                  <p
+                    className="employees__error"
+                    role="alert"
+                  >
+                    {formError}
+                  </p>
+                ) : null}
+
                 <div className="employees__fields">
                   <label>
                     First name *
@@ -1853,6 +1911,15 @@ setSelectedId(
                             event.target
                               .value,
                         })
+                      }
+                      onBlur={() =>
+                        setForm((current) => ({
+                          ...current,
+                          first_name:
+                            normalizeText(
+                              current.first_name,
+                            ),
+                        }))
                       }
                     />
                   </label>
@@ -1873,6 +1940,15 @@ setSelectedId(
                             event.target
                               .value,
                         })
+                      }
+                      onBlur={() =>
+                        setForm((current) => ({
+                          ...current,
+                          last_name:
+                            normalizeText(
+                              current.last_name,
+                            ),
+                        }))
                       }
                     />
                   </label>
@@ -1897,6 +1973,15 @@ setSelectedId(
                               .value,
                         })
                       }
+                      onBlur={() =>
+                        setForm((current) => ({
+                          ...current,
+                          email:
+                            normalizeEmail(
+                              current.email,
+                            ),
+                        }))
+                      }
                     />
                   </label>
 
@@ -1914,6 +1999,15 @@ setSelectedId(
                             event.target
                               .value,
                         })
+                      }
+                      onBlur={() =>
+                        setForm((current) => ({
+                          ...current,
+                          phone:
+                            normalizePhone(
+                              current.phone,
+                            ),
+                        }))
                       }
                     />
                   </label>
@@ -2199,3 +2293,4 @@ setSelectedId(
     </main>
   );
 }
+
