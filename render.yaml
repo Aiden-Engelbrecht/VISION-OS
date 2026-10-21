@@ -2,6 +2,7 @@ services:
   - type: web
     name: vision-os-api
     runtime: node
+    plan: free
     rootDir: api
     buildCommand: npm ci && npm run build
     startCommand: npm start
@@ -11,9 +12,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-
-      - key: PORT
-        value: 10000
 
       - key: SUPABASE_URL
         sync: false
