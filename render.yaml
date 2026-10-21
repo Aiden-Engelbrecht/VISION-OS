@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: vision-os-api
+    runtime: node
+    plan: free
+    rootDir: api
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      - key: SUPABASE_URL
+        sync: false
+
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+      - key: WEB_APP_URL
+        sync: false
+
+      - key: REPORT_FONT_PATH
+        value: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+
+      - key: GROQ_API_KEY
+        sync: false
+
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+
+      - key: NERVE_INTERNAL_SECRET
+        generateValue: true
