@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -566,39 +567,56 @@ export default function EmployeesPage({
     return result;
   }
 
-  async function loadDocuments(
-    employeeId: number,
-  ) {
-    if (!canManage) {
-      setDocuments([]);
+ const loadDocuments =
+  useCallback(
+    async (
+      employeeId: number,
+    ) => {
+      if (!canManage) {
+        setDocuments([]);
+        return;
+      }
+
+      setDocuments(
+        await listEmployeeDocuments(
+          employeeId,
+        ),
+      );
+    },
+    [canManage],
+  );
+
+const loadInvitation =
+  useCallback(
+    async (
+      employeeId: number,
+    ) => {
+      setInvitationLoading(true);
+
+      try {
+        const result =
+          await getEmployeeInvitation(
+            employeeId,
+          );
+
+        setInvitation(
+          result.invitation,
+        );
+      } finally {
+        setInvitationLoading(false);
+      }
+    },
+    [],
+  );
+
+const closeDrawer =
+  useCallback(() => {
+    if (busy) {
       return;
     }
 
-    setDocuments(
-      await listEmployeeDocuments(
-        employeeId,
-      ),
-    );
-  }
-
-  async function loadInvitation(
-    employeeId: number,
-  ) {
-    setInvitationLoading(true);
-
-    try {
-      const result =
-        await getEmployeeInvitation(
-          employeeId,
-        );
-
-      setInvitation(
-        result.invitation,
-      );
-    } finally {
-      setInvitationLoading(false);
-    }
-  }
+    setDrawerMode(null);
+  }, [busy]);
 
   useEffect(() => {
     let active = true;
@@ -695,10 +713,11 @@ export default function EmployeesPage({
     return () => {
       active = false;
     };
-  }, [
-    selected?.employee_id,
-    canManage,
-  ]);
+ }, [
+  selected,
+  loadDocuments,
+  loadInvitation,
+]);
 
   useEffect(() => {
     if (!drawerMode) {
@@ -736,7 +755,10 @@ export default function EmployeesPage({
       document.body.style.overflow =
         previousOverflow;
     };
-  }, [drawerMode]);
+  }, [
+  drawerMode,
+  closeDrawer,
+]);
 
   function openCreateDrawer() {
     resetMessages();
@@ -780,14 +802,7 @@ export default function EmployeesPage({
     setDrawerMode('edit');
   }
 
-  function closeDrawer() {
-    if (busy) {
-      return;
-    }
-
-    setDrawerMode(null);
-  }
-
+  
   async function saveEmployee(
     event:
       React.FormEvent<HTMLFormElement>,

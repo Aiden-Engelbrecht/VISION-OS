@@ -47,7 +47,13 @@ export function FrameworksTab({
     'compliance.frameworks.manage',
   );
 
-  const templates = state.kind === 'ready' ? state.templates : [];
+  const templates = useMemo(
+  () =>
+    state.kind === 'ready'
+      ? state.templates
+      : [],
+  [state],
+);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
