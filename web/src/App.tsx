@@ -1,4 +1,7 @@
-import type { Session } from '@supabase/supabase-js';
+import type {
+  Session,
+} from '@supabase/supabase-js';
+
 import {
   useEffect,
   useState,
@@ -11,30 +14,70 @@ import {
   Routes,
 } from 'react-router-dom';
 
-import AcceptInvitationPage from './features/auth/AcceptInvitationPage';
-import AuthScreen from './features/auth/AuthScreen';
-import { BusinessArea } from './features/business/BusinessArea';
-import SplashScreen from './features/splash/SplashScreen';
-import { supabase } from './lib/supabase';
+import AcceptInvitationPage from
+  './features/auth/AcceptInvitationPage';
+
+import AuthScreen from
+  './features/auth/AuthScreen';
+
+import { BusinessArea } from
+  './features/business/BusinessArea';
+
+import SplashScreen from
+  './features/splash/SplashScreen';
+
+import { supabase } from
+  './lib/supabase';
 
 import './styles/app.css';
 
 const REVEAL_HOLD_MS = 1700;
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [initializing, setInitializing] = useState(true);
-  const [logoutError, setLogoutError] = useState('');
+  const [session, setSession] =
+    useState<Session | null>(null);
 
-  const [splashDone, setSplashDone] = useState(
-    () => sessionStorage.getItem('vision.splash.shown') === '1',
+  const [
+    initializing,
+    setInitializing,
+  ] = useState(true);
+
+  const [
+    logoutError,
+    setLogoutError,
+  ] = useState('');
+
+  const [
+    passwordRecoveryActive,
+    setPasswordRecoveryActive,
+  ] = useState(false);
+
+  const [
+    passwordRecoveryComplete,
+    setPasswordRecoveryComplete,
+  ] = useState(false);
+
+  const [
+    splashDone,
+    setSplashDone,
+  ] = useState(
+    () =>
+      sessionStorage.getItem(
+        'vision.splash.shown',
+      ) === '1',
   );
 
-  const [holdingForReveal, setHoldingForReveal] =
-    useState(false);
+  const [
+    holdingForReveal,
+    setHoldingForReveal,
+  ] = useState(false);
 
   function finishSplash() {
-    sessionStorage.setItem('vision.splash.shown', '1');
+    sessionStorage.setItem(
+      'vision.splash.shown',
+      '1',
+    );
+
     setSplashDone(true);
   }
 
@@ -42,13 +85,35 @@ export default function App() {
     setHoldingForReveal(true);
   }
 
+  function cancelReveal() {
+    setHoldingForReveal(false);
+  }
+
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
-        setSession(nextSession);
-        setInitializing(false);
-      },
-    );
+    const { data } =
+      supabase.auth.onAuthStateChange(
+        (event, nextSession) => {
+          setSession(nextSession);
+
+          if (
+            event === 'PASSWORD_RECOVERY'
+          ) {
+            setPasswordRecoveryActive(
+              true,
+            );
+
+            setPasswordRecoveryComplete(
+              false,
+            );
+          }
+
+          if (event === 'SIGNED_OUT') {
+            setHoldingForReveal(false);
+          }
+
+          setInitializing(false);
+        },
+      );
 
     return () => {
       data.subscription.unsubscribe();
@@ -60,9 +125,12 @@ export default function App() {
       return;
     }
 
-    const timer = window.setTimeout(() => {
-      setHoldingForReveal(false);
-    }, REVEAL_HOLD_MS);
+    const timer = window.setTimeout(
+      () => {
+        setHoldingForReveal(false);
+      },
+      REVEAL_HOLD_MS,
+    );
 
     return () => {
       window.clearTimeout(timer);
@@ -73,26 +141,37 @@ export default function App() {
     setLogoutError('');
 
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } =
+        await supabase.auth.signOut();
 
       if (error) {
         throw error;
       }
-    } catch (error) {
+    } catch (caughtError) {
       setLogoutError(
-        error instanceof Error
-          ? error.message
+        caughtError instanceof Error
+          ? caughtError.message
           : 'Could not sign out.',
       );
     }
   }
 
-  const showAuthScreen = !session || holdingForReveal;
+  function finishPasswordRecovery() {
+    setPasswordRecoveryActive(false);
+    setPasswordRecoveryComplete(true);
+  }
+
+  const showAuthScreen =
+    !session ||
+    holdingForReveal ||
+    passwordRecoveryActive;
 
   return (
     <BrowserRouter>
       {!splashDone ? (
-        <SplashScreen onDone={finishSplash} />
+        <SplashScreen
+          onDone={finishSplash}
+        />
       ) : null}
 
       {logoutError ? (
@@ -122,10 +201,17 @@ export default function App() {
             initializing ? (
               <LoadingScreen />
             ) : !session ? (
-              <AuthScreen onSignedIn={beginReveal} />
+              <AuthScreen
+                onSignedIn={beginReveal}
+                onSignInFailed={
+                  cancelReveal
+                }
+              />
             ) : (
               <AcceptInvitationPage
-                email={session.user.email ?? ''}
+                email={
+                  session.user.email ?? ''
+                }
                 onSignOut={signOut}
               />
             )
@@ -134,7 +220,31 @@ export default function App() {
 
         <Route
           path="/auth/callback"
-          element={<Navigate to="/" replace />}
+          element={
+            <Navigate
+              to="/"
+              replace
+            />
+          }
+        />
+
+        <Route
+          path="/auth/reset-password"
+          element={
+            passwordRecoveryComplete ? (
+              <Navigate
+                to="/"
+                replace
+              />
+            ) : (
+              <AuthScreen
+                recoveryMode
+                onRecoveryComplete={
+                  finishPasswordRecovery
+                }
+              />
+            )
+          }
         />
 
         <Route
@@ -143,11 +253,18 @@ export default function App() {
             initializing ? (
               <LoadingScreen />
             ) : showAuthScreen ? (
-              <AuthScreen onSignedIn={beginReveal} />
+              <AuthScreen
+                onSignedIn={beginReveal}
+                onSignInFailed={
+                  cancelReveal
+                }
+              />
             ) : (
               <BusinessArea
                 key={session!.user.id}
-                accessToken={session!.access_token}
+                accessToken={
+                  session!.access_token
+                }
                 onSignOut={signOut}
               />
             )
@@ -168,7 +285,8 @@ function LoadingScreen() {
         placeItems: 'center',
         background: '#0F2E22',
         color: '#A8CDBC',
-        fontFamily: 'Inter, system-ui, sans-serif',
+        fontFamily:
+          'Inter, system-ui, sans-serif',
         fontSize: 13,
         letterSpacing: '0.24em',
         textTransform: 'uppercase',
