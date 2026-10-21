@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
+
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -47,7 +49,9 @@ type SettingsTab =
   | 'security';
 
 type LoadState =
-  | { kind: 'loading' }
+  | {
+      kind: 'loading';
+    }
   | {
       kind: 'ready';
       workspace: SettingsWorkspace;
@@ -69,26 +73,52 @@ const tabs: Array<{
   id: SettingsTab;
   label: string;
 }> = [
-  { id: 'general', label: 'General' },
-  { id: 'organisation', label: 'Organisation' },
-  { id: 'preferences', label: 'Preferences' },
-  { id: 'users', label: 'Users' },
-  { id: 'security', label: 'Data & security' },
+  {
+    id: 'general',
+    label: 'General',
+  },
+  {
+    id: 'organisation',
+    label: 'Organisation',
+  },
+  {
+    id: 'preferences',
+    label: 'Preferences',
+  },
+  {
+    id: 'users',
+    label: 'Users',
+  },
+  {
+    id: 'security',
+    label: 'Data & security',
+  },
 ];
 
-function toNullable(value: string): string | null {
+function toNullable(
+  value: string,
+): string | null {
   const cleaned = value.trim();
 
-  return cleaned.length > 0 ? cleaned : null;
+  return cleaned.length > 0
+    ? cleaned
+    : null;
 }
 
-function branchFormFrom(branch?: Branch): BranchForm {
+function branchFormFrom(
+  branch?: Branch,
+): BranchForm {
   return {
-    branch_name: branch?.branch_name ?? '',
-    address: branch?.address ?? '',
-    contact_number: branch?.contact_number ?? '',
-    email: branch?.email ?? '',
-    is_active: branch?.is_active ?? true,
+    branch_name:
+      branch?.branch_name ?? '',
+    address:
+      branch?.address ?? '',
+    contact_number:
+      branch?.contact_number ?? '',
+    email:
+      branch?.email ?? '',
+    is_active:
+      branch?.is_active ?? true,
   };
 }
 
@@ -100,20 +130,49 @@ function LoadingSettings() {
     >
       <div className="settings-workspace__header">
         <div>
-          <Skeleton width="72px" height="12px" />
-          <Skeleton width="210px" height="34px" />
-          <Skeleton width="460px" height="18px" />
+          <Skeleton
+            width="72px"
+            height="12px"
+          />
+
+          <Skeleton
+            width="210px"
+            height="34px"
+          />
+
+          <Skeleton
+            width="460px"
+            height="18px"
+          />
         </div>
       </div>
 
-      <Skeleton width="100%" height="48px" />
+      <Skeleton
+        width="100%"
+        height="48px"
+      />
 
       <Panel>
         <div className="settings-workspace__loading">
-          <Skeleton width="100%" height="22px" />
-          <Skeleton width="100%" height="42px" />
-          <Skeleton width="100%" height="42px" />
-          <Skeleton width="100%" height="42px" />
+          <Skeleton
+            width="100%"
+            height="22px"
+          />
+
+          <Skeleton
+            width="100%"
+            height="42px"
+          />
+
+          <Skeleton
+            width="100%"
+            height="42px"
+          />
+
+          <Skeleton
+            width="100%"
+            height="42px"
+          />
         </div>
       </Panel>
     </section>
@@ -131,20 +190,33 @@ function BranchDrawer({
   branch: Branch | null;
   saving: boolean;
   onClose: () => void;
-  onSave: (input: BranchForm) => Promise<void>;
+  onSave: (
+    input: BranchForm,
+  ) => Promise<void>;
 }) {
-  const [form, setForm] = useState<BranchForm>(
-    branchFormFrom(branch ?? undefined),
+  const [
+    form,
+    setForm,
+  ] = useState<BranchForm>(
+    branchFormFrom(
+      branch ?? undefined,
+    ),
   );
 
   useEffect(() => {
-    setForm(branchFormFrom(branch ?? undefined));
+    setForm(
+      branchFormFrom(
+        branch ?? undefined,
+      ),
+    );
   }, [branch]);
 
-  const isEditing = branch !== null;
+  const isEditing =
+    branch !== null;
 
   async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
+    event:
+      FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
     await onSave(form);
@@ -153,7 +225,11 @@ function BranchDrawer({
   return (
     <Drawer
       open={open}
-      title={isEditing ? 'Edit branch' : 'Add branch'}
+      title={
+        isEditing
+          ? 'Edit branch'
+          : 'Add branch'
+      }
       subtitle={
         isEditing
           ? 'Update this branch’s contact details and status.'
@@ -177,7 +253,9 @@ function BranchDrawer({
             form="branch-settings-form"
             type="submit"
           >
-            {isEditing ? 'Save changes' : 'Add branch'}
+            {isEditing
+              ? 'Save changes'
+              : 'Add branch'}
           </Button>
         </>
       }
@@ -202,7 +280,8 @@ function BranchDrawer({
             onChange={(event) => {
               setForm((current) => ({
                 ...current,
-                branch_name: event.target.value,
+                branch_name:
+                  event.target.value,
               }));
             }}
           />
@@ -220,7 +299,8 @@ function BranchDrawer({
             onChange={(event) => {
               setForm((current) => ({
                 ...current,
-                email: event.target.value,
+                email:
+                  event.target.value,
               }));
             }}
           />
@@ -233,12 +313,15 @@ function BranchDrawer({
           <Input
             id="settings-branch-contact"
             type="tel"
-            value={form.contact_number}
+            value={
+              form.contact_number
+            }
             maxLength={50}
             onChange={(event) => {
               setForm((current) => ({
                 ...current,
-                contact_number: event.target.value,
+                contact_number:
+                  event.target.value,
               }));
             }}
           />
@@ -255,7 +338,8 @@ function BranchDrawer({
             onChange={(event) => {
               setForm((current) => ({
                 ...current,
-                address: event.target.value,
+                address:
+                  event.target.value,
               }));
             }}
           />
@@ -265,22 +349,33 @@ function BranchDrawer({
           <label className="settings-switch">
             <input
               type="checkbox"
-              checked={form.is_active}
+              checked={
+                form.is_active
+              }
               onChange={(event) => {
-                setForm((current) => ({
-                  ...current,
-                  is_active: event.target.checked,
-                }));
+                setForm(
+                  (current) => ({
+                    ...current,
+                    is_active:
+                      event.target
+                        .checked,
+                  }),
+                );
               }}
             />
 
             <span className="settings-switch__control" />
 
             <span className="settings-switch__content">
-              <strong>Active branch</strong>
+              <strong>
+                Active branch
+              </strong>
+
               <small>
-                Inactive branches remain in records but cannot
-                be used for new work.
+                Inactive branches
+                remain in records but
+                cannot be used for new
+                work.
               </small>
             </span>
           </label>
@@ -294,85 +389,159 @@ export default function SettingsPage({
   businessId,
   businessName,
 }: SettingsPageProps) {
-  const [activeTab, setActiveTab] =
-    useState<SettingsTab>('general');
+  const [
+    activeTab,
+    setActiveTab,
+  ] = useState<SettingsTab>(
+    'general',
+  );
 
-  const [state, setState] = useState<LoadState>({
+  const [
+    state,
+    setState,
+  ] = useState<LoadState>({
     kind: 'loading',
   });
 
-  const [preferences, setPreferences] =
-    useState<NotificationPreferences | null>(null);
+  const [
+    preferences,
+    setPreferences,
+  ] =
+    useState<NotificationPreferences | null>(
+      null,
+    );
 
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [
+    notice,
+    setNotice,
+  ] = useState<string | null>(
+    null,
+  );
 
-  const [savingPreferences, setSavingPreferences] =
-    useState(false);
+  const [
+    error,
+    setError,
+  ] = useState<string | null>(
+    null,
+  );
 
-  const [branchDrawerOpen, setBranchDrawerOpen] =
-    useState(false);
+  const [
+    savingPreferences,
+    setSavingPreferences,
+  ] = useState(false);
 
-  const [selectedBranch, setSelectedBranch] =
-    useState<Branch | null>(null);
+  const [
+    branchDrawerOpen,
+    setBranchDrawerOpen,
+  ] = useState(false);
 
-  const [savingBranch, setSavingBranch] = useState(false);
+  const [
+    selectedBranch,
+    setSelectedBranch,
+  ] = useState<Branch | null>(
+    null,
+  );
 
-  function loadWorkspace() {
-    setState({ kind: 'loading' });
-    setError(null);
+  const [
+    savingBranch,
+    setSavingBranch,
+  ] = useState(false);
 
-    getSettingsWorkspace()
-      .then((workspace) => {
-        if (workspace.business.business_id !== businessId) {
-          throw new Error(
-            'The Settings response does not match your current workspace.',
-          );
-        }
-
-        setPreferences(workspace.notification_preferences);
-
-        setState({
-          kind: 'ready',
-          workspace,
-        });
-      })
-      .catch((loadError: unknown) => {
-        setState({
-          kind: 'error',
-          message: settingsErrorMessage(loadError),
-        });
+  const loadWorkspace =
+    useCallback(() => {
+      setState({
+        kind: 'loading',
       });
-  }
+
+      setError(null);
+
+      getSettingsWorkspace()
+        .then((workspace) => {
+          if (
+            workspace.business
+              .business_id !==
+            businessId
+          ) {
+            throw new Error(
+              'The Settings response does not match your current workspace.',
+            );
+          }
+
+          setPreferences(
+            workspace
+              .notification_preferences,
+          );
+
+          setState({
+            kind: 'ready',
+            workspace,
+          });
+        })
+        .catch(
+          (
+            loadError: unknown,
+          ) => {
+            setState({
+              kind: 'error',
+              message:
+                settingsErrorMessage(
+                  loadError,
+                ),
+            });
+          },
+        );
+    }, [businessId]);
 
   useEffect(() => {
     loadWorkspace();
-  }, [businessId]);
+  }, [loadWorkspace]);
 
   const workspace =
-    state.kind === 'ready' ? state.workspace : null;
+    state.kind === 'ready'
+      ? state.workspace
+      : null;
 
   const canManageBusiness =
-    workspace?.access.can_manage_business ?? false;
+    workspace?.access
+      .can_manage_business ??
+    false;
 
   const canManageBranches =
-    workspace?.access.can_manage_branches ?? false;
+    workspace?.access
+      .can_manage_branches ??
+    false;
 
   const canViewUsers =
-    workspace?.access.can_view_users ?? false;
+    workspace?.access
+      .can_view_users ??
+    false;
 
-  const hasPreferenceChanges = useMemo(() => {
-    if (!workspace || !preferences) {
-      return false;
-    }
+  const hasPreferenceChanges =
+    useMemo(() => {
+      if (
+        !workspace ||
+        !preferences
+      ) {
+        return false;
+      }
 
-    return JSON.stringify(preferences) !== JSON.stringify(
-      workspace.notification_preferences,
-    );
-  }, [preferences, workspace]);
+      return (
+        JSON.stringify(
+          preferences,
+        ) !==
+        JSON.stringify(
+          workspace
+            .notification_preferences,
+        )
+      );
+    }, [
+      preferences,
+      workspace,
+    ]);
 
   function updateBusiness(
-    business: SettingsWorkspace['business'],
+    business:
+      SettingsWorkspace['business'],
   ) {
     if (!workspace) {
       return;
@@ -386,12 +555,18 @@ export default function SettingsPage({
       },
     });
 
-    setNotice('Business profile saved.');
+    setNotice(
+      'Business profile saved.',
+    );
+
     setError(null);
   }
 
   async function savePreferences() {
-    if (!preferences || !workspace) {
+    if (
+      !preferences ||
+      !workspace
+    ) {
       return;
     }
 
@@ -401,27 +576,42 @@ export default function SettingsPage({
 
     try {
       const saved =
-        await updateNotificationPreferences(preferences);
+        await updateNotificationPreferences(
+          preferences,
+        );
 
       setState({
         kind: 'ready',
         workspace: {
           ...workspace,
-          notification_preferences: saved,
+          notification_preferences:
+            saved,
         },
       });
 
       setPreferences(saved);
-      setNotice('Notification preferences saved.');
+
+      setNotice(
+        'Notification preferences saved.',
+      );
     } catch (saveError) {
-      setError(settingsErrorMessage(saveError));
+      setError(
+        settingsErrorMessage(
+          saveError,
+        ),
+      );
     } finally {
       setSavingPreferences(false);
     }
   }
 
-  function openBranchDrawer(branch?: Branch) {
-    setSelectedBranch(branch ?? null);
+  function openBranchDrawer(
+    branch?: Branch,
+  ) {
+    setSelectedBranch(
+      branch ?? null,
+    );
+
     setBranchDrawerOpen(true);
   }
 
@@ -434,7 +624,9 @@ export default function SettingsPage({
     setSelectedBranch(null);
   }
 
-  async function saveBranch(form: BranchForm) {
+  async function saveBranch(
+    form: BranchForm,
+  ) {
     if (!workspace) {
       return;
     }
@@ -443,34 +635,60 @@ export default function SettingsPage({
     setError(null);
     setNotice(null);
 
-    const input: CreateBranchInput = {
-      branch_name: form.branch_name.trim(),
-      address: toNullable(form.address),
-      contact_number: toNullable(form.contact_number),
-      email: toNullable(form.email),
-    };
+    const input:
+      CreateBranchInput = {
+        branch_name:
+          form.branch_name.trim(),
+        address:
+          toNullable(
+            form.address,
+          ),
+        contact_number:
+          toNullable(
+            form.contact_number,
+          ),
+        email:
+          toNullable(
+            form.email,
+          ),
+      };
 
     try {
-      const saved = selectedBranch
-        ? await updateBranch(selectedBranch.branch_id, {
-            ...input,
-            is_active: form.is_active,
-          })
-        : await createBranch(input);
+      const saved =
+        selectedBranch
+          ? await updateBranch(
+              selectedBranch
+                .branch_id,
+              {
+                ...input,
+                is_active:
+                  form.is_active,
+              },
+            )
+          : await createBranch(
+              input,
+            );
 
-      const updatedBranches = selectedBranch
-        ? workspace.branches.map((branch) =>
-            branch.branch_id === saved.branch_id
-              ? saved
-              : branch,
-          )
-        : [...workspace.branches, saved];
+      const updatedBranches =
+        selectedBranch
+          ? workspace.branches.map(
+              (branch) =>
+                branch.branch_id ===
+                saved.branch_id
+                  ? saved
+                  : branch,
+            )
+          : [
+              ...workspace.branches,
+              saved,
+            ];
 
       setState({
         kind: 'ready',
         workspace: {
           ...workspace,
-          branches: updatedBranches,
+          branches:
+            updatedBranches,
         },
       });
 
@@ -483,7 +701,11 @@ export default function SettingsPage({
           : 'Branch added.',
       );
     } catch (saveError) {
-      setError(settingsErrorMessage(saveError));
+      setError(
+        settingsErrorMessage(
+          saveError,
+        ),
+      );
     } finally {
       setSavingBranch(false);
     }
@@ -498,12 +720,16 @@ export default function SettingsPage({
       <section className="settings-workspace">
         <EmptyState
           title="Could not load Settings"
-          description={state.message}
+          description={
+            state.message
+          }
           action={
             <Button
               variant="secondary"
               size="sm"
-              onClick={loadWorkspace}
+              onClick={
+                loadWorkspace
+              }
             >
               Try again
             </Button>
@@ -513,7 +739,10 @@ export default function SettingsPage({
     );
   }
 
-  if (!workspace || !preferences) {
+  if (
+    !workspace ||
+    !preferences
+  ) {
     return null;
   }
 
@@ -528,13 +757,20 @@ export default function SettingsPage({
             Settings
           </span>
 
-          <h1>Workspace settings</h1>
+          <h1>
+            Workspace settings
+          </h1>
 
           <p>
-            Manage organisation details, personal preferences,
-            access visibility and security information for{' '}
+            Manage organisation
+            details, personal
+            preferences, access
+            visibility and security
+            information for{' '}
             <strong>
-              {workspace.business.business_name || businessName}
+              {workspace.business
+                .business_name ||
+                businessName}
             </strong>
             .
           </p>
@@ -555,7 +791,9 @@ export default function SettingsPage({
       >
         {tabs
           .filter((tab) =>
-            tab.id === 'users' ? canViewUsers : true,
+            tab.id === 'users'
+              ? canViewUsers
+              : true,
           )
           .map((tab) => (
             <button
@@ -563,14 +801,22 @@ export default function SettingsPage({
               type="button"
               className={[
                 'settings-tabs__button',
-                activeTab === tab.id ? 'is-active' : '',
+                activeTab === tab.id
+                  ? 'is-active'
+                  : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
               aria-current={
-                activeTab === tab.id ? 'page' : undefined
+                activeTab === tab.id
+                  ? 'page'
+                  : undefined
               }
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() =>
+                setActiveTab(
+                  tab.id,
+                )
+              }
             >
               {tab.label}
             </button>
@@ -597,13 +843,20 @@ export default function SettingsPage({
 
       {activeTab === 'general' ? (
         <BusinessProfilePanel
-          business={workspace.business}
-          canManageBusiness={canManageBusiness}
-          onSaved={updateBusiness}
+          business={
+            workspace.business
+          }
+          canManageBusiness={
+            canManageBusiness
+          }
+          onSaved={
+            updateBusiness
+          }
         />
       ) : null}
 
-      {activeTab === 'organisation' ? (
+      {activeTab ===
+      'organisation' ? (
         <Panel
           title="Branches"
           subtitle="Operational locations available to this business."
@@ -612,7 +865,9 @@ export default function SettingsPage({
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => openBranchDrawer()}
+                onClick={() =>
+                  openBranchDrawer()
+                }
               >
                 Add branch
               </Button>
@@ -623,7 +878,8 @@ export default function SettingsPage({
             )
           }
         >
-          {workspace.branches.length === 0 ? (
+          {workspace.branches
+            .length === 0 ? (
             <EmptyState
               title="No branches yet"
               description="Add your first operating location to organise business activity."
@@ -632,7 +888,9 @@ export default function SettingsPage({
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => openBranchDrawer()}
+                    onClick={() =>
+                      openBranchDrawer()
+                    }
                   >
                     Add branch
                   </Button>
@@ -641,68 +899,88 @@ export default function SettingsPage({
             />
           ) : (
             <div className="settings-branches">
-              {workspace.branches.map((branch) => (
-                <article
-                  key={branch.branch_id}
-                  className="settings-branch"
-                >
-                  <div className="settings-branch__main">
-                    <div>
-                      <h3>{branch.branch_name}</h3>
+              {workspace.branches.map(
+                (branch) => (
+                  <article
+                    key={
+                      branch.branch_id
+                    }
+                    className="settings-branch"
+                  >
+                    <div className="settings-branch__main">
+                      <div>
+                        <h3>
+                          {
+                            branch.branch_name
+                          }
+                        </h3>
 
-                      <p>
-                        {branch.address ??
-                          'No address recorded'}
-                      </p>
+                        <p>
+                          {branch.address ??
+                            'No address recorded'}
+                        </p>
+                      </div>
+
+                      <StatusDot
+                        tone={
+                          branch.is_active
+                            ? 'success'
+                            : 'neutral'
+                        }
+                      >
+                        {branch.is_active
+                          ? 'Active'
+                          : 'Inactive'}
+                      </StatusDot>
                     </div>
 
-                    <StatusDot
-                      tone={
-                        branch.is_active
-                          ? 'success'
-                          : 'neutral'
-                      }
-                    >
-                      {branch.is_active
-                        ? 'Active'
-                        : 'Inactive'}
-                    </StatusDot>
-                  </div>
+                    <dl className="settings-branch__details">
+                      <div>
+                        <dt>
+                          Email
+                        </dt>
 
-                  <dl className="settings-branch__details">
-                    <div>
-                      <dt>Email</dt>
-                      <dd>
-                        {branch.email ?? 'Not provided'}
-                      </dd>
-                    </div>
+                        <dd>
+                          {branch.email ??
+                            'Not provided'}
+                        </dd>
+                      </div>
 
-                    <div>
-                      <dt>Contact</dt>
-                      <dd>
-                        {branch.contact_number ??
-                          'Not provided'}
-                      </dd>
-                    </div>
-                  </dl>
+                      <div>
+                        <dt>
+                          Contact
+                        </dt>
 
-                  {canManageBranches ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openBranchDrawer(branch)}
-                    >
-                      Edit branch
-                    </Button>
-                  ) : null}
-                </article>
-              ))}
+                        <dd>
+                          {branch.contact_number ??
+                            'Not provided'}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {canManageBranches ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          openBranchDrawer(
+                            branch,
+                          )
+                        }
+                      >
+                        Edit branch
+                      </Button>
+                    ) : null}
+                  </article>
+                ),
+              )}
             </div>
           )}
         </Panel>
       ) : null}
 
-      {activeTab === 'preferences' ? (
+      {activeTab ===
+      'preferences' ? (
         <Panel
           title="Notification preferences"
           subtitle="Choose the in-app updates you want to receive."
@@ -710,8 +988,12 @@ export default function SettingsPage({
             <Button
               variant="primary"
               size="sm"
-              disabled={!hasPreferenceChanges}
-              loading={savingPreferences}
+              disabled={
+                !hasPreferenceChanges
+              }
+              loading={
+                savingPreferences
+              }
               onClick={() => {
                 void savePreferences();
               }}
@@ -724,16 +1006,24 @@ export default function SettingsPage({
             <label className="settings-switch">
               <input
                 type="checkbox"
-                checked={preferences.in_app_enabled}
-                onChange={(event) => {
-                  setPreferences((current) =>
-                    current
-                      ? {
-                          ...current,
-                          in_app_enabled:
-                            event.target.checked,
-                        }
-                      : current,
+                checked={
+                  preferences
+                    .in_app_enabled
+                }
+                onChange={(
+                  event,
+                ) => {
+                  setPreferences(
+                    (current) =>
+                      current
+                        ? {
+                            ...current,
+                            in_app_enabled:
+                              event
+                                .target
+                                .checked,
+                          }
+                        : current,
                   );
                 }}
               />
@@ -741,35 +1031,47 @@ export default function SettingsPage({
               <span className="settings-switch__control" />
 
               <span className="settings-switch__content">
-                <strong>In-app notifications</strong>
+                <strong>
+                  In-app notifications
+                </strong>
+
                 <small>
-                  Receive non-critical alerts in VISION-OS.
+                  Receive non-critical
+                  alerts in VISION-OS.
                 </small>
               </span>
             </label>
 
             {[
               {
-                key: 'compliance_enabled' as const,
-                title: 'Compliance',
+                key:
+                  'compliance_enabled' as const,
+                title:
+                  'Compliance',
                 description:
                   'Requirements, checks and deadlines.',
               },
               {
-                key: 'actions_enabled' as const,
-                title: 'Corrective actions',
+                key:
+                  'actions_enabled' as const,
+                title:
+                  'Corrective actions',
                 description:
                   'Assigned, due and overdue actions.',
               },
               {
-                key: 'projects_enabled' as const,
-                title: 'Projects',
+                key:
+                  'projects_enabled' as const,
+                title:
+                  'Projects',
                 description:
                   'Project and task updates.',
               },
               {
-                key: 'finance_enabled' as const,
-                title: 'Finance',
+                key:
+                  'finance_enabled' as const,
+                title:
+                  'Finance',
                 description:
                   'Invoice and payment reminders.',
               },
@@ -780,17 +1082,29 @@ export default function SettingsPage({
               >
                 <input
                   type="checkbox"
-                  checked={preferences[item.key]}
-                  disabled={!preferences.in_app_enabled}
-                  onChange={(event) => {
-                    setPreferences((current) =>
-                      current
-                        ? {
-                            ...current,
-                            [item.key]:
-                              event.target.checked,
-                          }
-                        : current,
+                  checked={
+                    preferences[
+                      item.key
+                    ]
+                  }
+                  disabled={
+                    !preferences
+                      .in_app_enabled
+                  }
+                  onChange={(
+                    event,
+                  ) => {
+                    setPreferences(
+                      (current) =>
+                        current
+                          ? {
+                              ...current,
+                              [item.key]:
+                                event
+                                  .target
+                                  .checked,
+                            }
+                          : current,
                     );
                   }}
                 />
@@ -798,30 +1112,46 @@ export default function SettingsPage({
                 <span className="settings-switch__control" />
 
                 <span className="settings-switch__content">
-                  <strong>{item.title}</strong>
-                  <small>{item.description}</small>
+                  <strong>
+                    {item.title}
+                  </strong>
+
+                  <small>
+                    {
+                      item.description
+                    }
+                  </small>
                 </span>
               </label>
             ))}
 
             <p className="settings-preferences__note">
-              Critical overdue alerts remain visible to the
-              appropriate people, even when category preferences
+              Critical overdue alerts
+              remain visible to the
+              appropriate people, even
+              when category preferences
               are disabled.
             </p>
           </div>
         </Panel>
       ) : null}
 
-      {activeTab === 'users' && canViewUsers ? (
+      {activeTab === 'users' &&
+      canViewUsers ? (
         <UsersPage
           businessId={businessId}
-          businessName={workspace.business.business_name}
-          branches={workspace.branches}
+          businessName={
+            workspace.business
+              .business_name
+          }
+          branches={
+            workspace.branches
+          }
         />
       ) : null}
 
-      {activeTab === 'security' ? (
+      {activeTab ===
+      'security' ? (
         <div className="settings-security-grid">
           <Panel
             title="Access model"
@@ -829,17 +1159,29 @@ export default function SettingsPage({
           >
             <div className="settings-security-list">
               <p>
-                Your account is signed in as{' '}
+                Your account is
+                signed in as{' '}
                 <strong>
-                  {workspace.current_user.first_name}{' '}
-                  {workspace.current_user.last_name}
+                  {
+                    workspace
+                      .current_user
+                      .first_name
+                  }{' '}
+                  {
+                    workspace
+                      .current_user
+                      .last_name
+                  }
                 </strong>
                 .
               </p>
 
               <p>
-                Role and permission changes are intentionally
-                controlled to protect business and finance data.
+                Role and permission
+                changes are
+                intentionally controlled
+                to protect business and
+                finance data.
               </p>
             </div>
           </Panel>
@@ -848,14 +1190,20 @@ export default function SettingsPage({
             title="Audit trail"
             subtitle="Review recorded platform activity when you have access."
           >
-            {workspace.access.can_view_audit ? (
-              <Link className="settings-security-link" to="/audit">
+            {workspace.access
+              .can_view_audit ? (
+              <Link
+                className="settings-security-link"
+                to="/audit"
+              >
                 Open audit trail →
               </Link>
             ) : (
               <p className="settings-security-list">
-                Your account does not currently have permission
-                to view audit records.
+                Your account does not
+                currently have
+                permission to view
+                audit records.
               </p>
             )}
           </Panel>
@@ -865,9 +1213,15 @@ export default function SettingsPage({
       {branchDrawerOpen ? (
         <BranchDrawer
           open={branchDrawerOpen}
-          branch={selectedBranch}
-          saving={savingBranch}
-          onClose={closeBranchDrawer}
+          branch={
+            selectedBranch
+          }
+          saving={
+            savingBranch
+          }
+          onClose={
+            closeBranchDrawer
+          }
           onSave={saveBranch}
         />
       ) : null}

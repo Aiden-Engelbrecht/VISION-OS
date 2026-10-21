@@ -239,13 +239,18 @@ export function calculateTourCardPosition(
   const dx = targetCenterX - cardCenter.x;
   const dy = targetCenterY - cardCenter.y;
   
-  let eyeDirection: 'up' | 'down' | 'left' | 'right' | 'center' = 'center';
-  
-  if (Math.abs(dx) > Math.abs(dy)) {
-    eyeDirection = dx > 0 ? 'right' : 'left';
-  } else {
-    eyeDirection = dy > 0 ? 'down' : 'up';
-  }
+const eyeDirection:
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right' =
+  Math.abs(dx) > Math.abs(dy)
+    ? dx > 0
+      ? 'right'
+      : 'left'
+    : dy > 0
+      ? 'down'
+      : 'up';
 
   return {
     placement,

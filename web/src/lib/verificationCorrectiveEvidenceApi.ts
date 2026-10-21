@@ -158,7 +158,7 @@ async function authenticatedFetch(
             'no-store',
         },
       );
-  } catch (cause) {
+  } catch {
     throw new CorrectiveEvidenceApiError(
       0,
       'Cannot reach the backend. Check that Express is running.',
