@@ -1,12 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
-import { Input } from '../../components/ui/Input';
-import { Panel } from '../../components/ui/Panel';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Skeleton } from '../../components/ui/Skeleton';
+import {
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
+
 import { Button } from '../../components/ui/Button';
 import { Drawer } from '../../components/ui/Drawer';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Input } from '../../components/ui/Input';
+import { Panel } from '../../components/ui/Panel';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { StatusDot } from '../../components/ui/StatusDot';
 
 import {
@@ -16,10 +24,16 @@ import {
   verifyFrameworkVersion,
 } from '../../lib/complianceIntelligenceApi';
 
-import { useFrameworkCatalogue } from './useFrameworkCatalogue';
-import type { CatalogueEntry } from './useFrameworkCatalogue';
 import { FrameworkCard } from './FrameworkCard';
 import { FrameworkDetailPanel } from './FrameworkDetailPanel';
+
+import {
+  useFrameworkCatalogue,
+} from './useFrameworkCatalogue';
+
+import type {
+  CatalogueEntry,
+} from './useFrameworkCatalogue';
 
 export function FrameworksTab({
   onRecordAssessment,
@@ -31,11 +45,25 @@ export function FrameworksTab({
   ) => void;
   permissions: string[];
 }) {
-  const { state, reload } = useFrameworkCatalogue(true);
+  const canVerify = permissions.includes(
+    'compliance.frameworks.manage',
+  );
+
+  /*
+   * Only users with framework management permission may request
+   * draft catalogue entries. Other users receive the verified
+   * catalogue and never call the restricted drafts endpoint.
+   */
+  const { state, reload } =
+    useFrameworkCatalogue(canVerify);
+
   const [search, setSearch] = useState('');
 
   const navigate = useNavigate();
-  const { versionId: versionIdParam } = useParams<{
+
+  const {
+    versionId: versionIdParam,
+  } = useParams<{
     versionId: string;
   }>();
 
@@ -43,49 +71,72 @@ export function FrameworksTab({
     ? Number(versionIdParam)
     : null;
 
-  const canVerify = permissions.includes(
-    'compliance.frameworks.manage',
+  const templates = useMemo(
+    () =>
+      state.kind === 'ready'
+        ? state.templates
+        : [],
+    [state],
   );
 
-  const templates = useMemo(
-  () =>
-    state.kind === 'ready'
-      ? state.templates
-      : [],
-  [state],
-);
-
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return templates;
+    const query = search
+      .trim()
+      .toLowerCase();
+
+    if (!query) {
+      return templates;
+    }
+
     return templates.filter(
-      (t) =>
-        t.framework_name.toLowerCase().includes(q) ||
-        t.authority.toLowerCase().includes(q),
+      (template) =>
+        template.framework_name
+          .toLowerCase()
+          .includes(query) ||
+        template.authority
+          .toLowerCase()
+          .includes(query),
     );
   }, [templates, search]);
 
   const selected = useMemo(
     () =>
-      templates.find((t) => t.version_id === selectedVersionId) ??
-      null,
+      templates.find(
+        (template) =>
+          template.version_id === selectedVersionId,
+      ) ?? null,
     [templates, selectedVersionId],
   );
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
 
-    const handle = (event: KeyboardEvent) => {
+    function handleKeyDown(
+      event: KeyboardEvent,
+    ) {
       if (event.key === 'Escape') {
         navigate('/nerve');
       }
-    };
+    }
 
-    document.addEventListener('keydown', handle);
-    return () => document.removeEventListener('keydown', handle);
+    document.addEventListener(
+      'keydown',
+      handleKeyDown,
+    );
+
+    return () => {
+      document.removeEventListener(
+        'keydown',
+        handleKeyDown,
+      );
+    };
   }, [selected, navigate]);
 
-  function openFramework(versionId: number) {
+  function openFramework(
+    versionId: number,
+  ) {
     navigate(`/nerve/frameworks/${versionId}`);
   }
 
@@ -97,14 +148,35 @@ export function FrameworksTab({
     return (
       <div className="nerve-catalogue">
         <div className="nerve-catalogue__grid">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div className="nerve-card" key={i}>
-              <Skeleton width="40%" height={11} />
-              <Skeleton width="80%" height={20} />
-              <Skeleton width="100%" height={12} />
-              <Skeleton width="60%" height={12} />
-            </div>
-          ))}
+          {Array.from(
+            { length: 6 },
+            (_, index) => (
+              <div
+                className="nerve-card"
+                key={index}
+              >
+                <Skeleton
+                  width="40%"
+                  height={11}
+                />
+
+                <Skeleton
+                  width="80%"
+                  height={20}
+                />
+
+                <Skeleton
+                  width="100%"
+                  height={12}
+                />
+
+                <Skeleton
+                  width="60%"
+                  height={12}
+                />
+              </div>
+            ),
+          )}
         </div>
       </div>
     );
@@ -117,7 +189,10 @@ export function FrameworksTab({
           title="Could not load the framework catalogue"
           description={state.message}
           action={
-            <Button variant="secondary" onClick={reload}>
+            <Button
+              variant="secondary"
+              onClick={reload}
+            >
               Try again
             </Button>
           }
@@ -131,10 +206,14 @@ export function FrameworksTab({
       <div className="nerve-catalogue">
         <header className="nerve-catalogue__header">
           <div>
-            <h2 className="nerve-catalogue__title">Frameworks</h2>
+            <h2 className="nerve-catalogue__title">
+              Frameworks
+            </h2>
+
             <p className="nerve-catalogue__subtitle">
-              Adopt a framework to track your compliance. Your
-              progress is measured against the source standard.
+              Adopt a framework to track your compliance.
+              Your progress is measured against the source
+              standard.
             </p>
           </div>
 
@@ -143,7 +222,9 @@ export function FrameworksTab({
               type="search"
               placeholder="Search frameworks"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
             />
           </div>
         </header>
@@ -170,13 +251,22 @@ export function FrameworksTab({
                 key={entry.version_id}
                 entry={entry}
                 selected={
-                  selectedVersionId === entry.version_id
+                  selectedVersionId ===
+                  entry.version_id
                 }
-                onSelect={() =>
-                  selectedVersionId === entry.version_id
-                    ? closeDrawer()
-                    : openFramework(entry.version_id)
-                }
+                onSelect={() => {
+                  if (
+                    selectedVersionId ===
+                    entry.version_id
+                  ) {
+                    closeDrawer();
+                    return;
+                  }
+
+                  openFramework(
+                    entry.version_id,
+                  );
+                }}
               />
             ))}
           </div>
@@ -186,23 +276,29 @@ export function FrameworksTab({
       <Drawer
         open={selected !== null}
         title={
-          selected ? selected.framework_name : 'Framework'
+          selected
+            ? selected.framework_name
+            : 'Framework'
         }
         subtitle={
-          selected ? selected.authority : undefined
+          selected
+            ? selected.authority
+            : undefined
         }
         onClose={closeDrawer}
       >
-        {selected && (
+        {selected ? (
           <FrameworkDrawerContent
             entry={selected}
             canVerify={canVerify}
             onVerifyComplete={reload}
             onAdopted={reload}
             onUnadopted={reload}
-            onRecordAssessment={onRecordAssessment}
+            onRecordAssessment={
+              onRecordAssessment
+            }
           />
-        )}
+        ) : null}
       </Drawer>
     </>
   );
@@ -228,31 +324,54 @@ function FrameworkDrawerContent({
 }) {
   const navigate = useNavigate();
 
-  const [verifying, setVerifying] = useState(false);
-  const [verifyError, setVerifyError] = useState('');
-  const [confirmVerify, setConfirmVerify] = useState(false);
+  const [verifying, setVerifying] =
+    useState(false);
 
-  const [adopting, setAdopting] = useState(false);
-  const [adoptError, setAdoptError] = useState('');
-  const [confirmAdopt, setConfirmAdopt] = useState(false);
+  const [verifyError, setVerifyError] =
+    useState('');
 
-  const [unadopting, setUnadopting] = useState(false);
-  const [unadoptError, setUnadoptError] = useState('');
-  const [confirmUnadopt, setConfirmUnadopt] = useState(false);
+  const [confirmVerify, setConfirmVerify] =
+    useState(false);
+
+  const [adopting, setAdopting] =
+    useState(false);
+
+  const [adoptError, setAdoptError] =
+    useState('');
+
+  const [confirmAdopt, setConfirmAdopt] =
+    useState(false);
+
+  const [unadopting, setUnadopting] =
+    useState(false);
+
+  const [unadoptError, setUnadoptError] =
+    useState('');
+
+  const [
+    confirmUnadopt,
+    setConfirmUnadopt,
+  ] = useState(false);
 
   async function verify() {
-    if (verifying) return;
+    if (verifying) {
+      return;
+    }
 
     setVerifying(true);
     setVerifyError('');
 
     try {
-      await verifyFrameworkVersion(entry.version_id);
+      await verifyFrameworkVersion(
+        entry.version_id,
+      );
+
       setConfirmVerify(false);
       onVerifyComplete();
     } catch (error) {
       setVerifyError(
-        error instanceof ComplianceIntelligenceApiError
+        error instanceof
+          ComplianceIntelligenceApiError
           ? error.message
           : 'Could not verify this version.',
       );
@@ -262,18 +381,24 @@ function FrameworkDrawerContent({
   }
 
   async function adopt() {
-    if (adopting) return;
+    if (adopting) {
+      return;
+    }
 
     setAdopting(true);
     setAdoptError('');
 
     try {
-      await adoptFrameworkTemplate(entry.version_id);
+      await adoptFrameworkTemplate(
+        entry.version_id,
+      );
+
       setConfirmAdopt(false);
       onAdopted();
     } catch (error) {
       setAdoptError(
-        error instanceof ComplianceIntelligenceApiError
+        error instanceof
+          ComplianceIntelligenceApiError
           ? error.message
           : 'Could not adopt this framework.',
       );
@@ -283,18 +408,24 @@ function FrameworkDrawerContent({
   }
 
   async function unadopt() {
-    if (unadopting) return;
+    if (unadopting) {
+      return;
+    }
 
     setUnadopting(true);
     setUnadoptError('');
 
     try {
-      await unadoptFrameworkTemplate(entry.version_id);
+      await unadoptFrameworkTemplate(
+        entry.version_id,
+      );
+
       setConfirmUnadopt(false);
       onUnadopted();
     } catch (error) {
       setUnadoptError(
-        error instanceof ComplianceIntelligenceApiError
+        error instanceof
+          ComplianceIntelligenceApiError
           ? error.message
           : 'Could not unadopt this framework.',
       );
@@ -303,13 +434,19 @@ function FrameworkDrawerContent({
     }
   }
 
-  // ── Confirm unadopt view ─────────────────────────────────
-  if (confirmUnadopt && entry.adopted_framework_id) {
+  if (
+    confirmUnadopt &&
+    entry.adopted_framework_id
+  ) {
     return (
       <div className="framework-drawer">
         <div className="framework-drawer__confirm framework-drawer__confirm--danger">
           <p>
-            Unadopt <strong>{entry.framework_name}</strong>?
+            Unadopt{' '}
+            <strong>
+              {entry.framework_name}
+            </strong>
+            ?
           </p>
 
           <p className="framework-drawer__confirm-note">
@@ -318,35 +455,45 @@ function FrameworkDrawerContent({
 
           <ul>
             <li>
-              Archive the framework in your business. It will
-              disappear from Compliance.
+              Archive the framework in your
+              business. It will disappear from
+              Compliance.
             </li>
+
             <li>
-              Preserve all assessment history, evidence documents,
-              and corrective actions.
+              Preserve all assessment history,
+              evidence documents, and corrective
+              actions.
             </li>
+
             <li>
-              Allow you to re-adopt this framework later — the
-              archived copy stays as a historical record.
+              Allow you to re-adopt this framework
+              later—the archived copy stays as a
+              historical record.
             </li>
           </ul>
 
           <p className="framework-drawer__confirm-note">
-            Nothing is deleted. All records remain available in the
-            audit trail.
+            Nothing is deleted. All records remain
+            available in the audit trail.
           </p>
 
-          {unadoptError && (
-            <p className="framework-drawer__error" role="alert">
+          {unadoptError ? (
+            <p
+              className="framework-drawer__error"
+              role="alert"
+            >
               {unadoptError}
             </p>
-          )}
+          ) : null}
 
           <div className="framework-drawer__actions">
             <Button
               variant="danger"
               loading={unadopting}
-              onClick={() => void unadopt()}
+              onClick={() => {
+                void unadopt();
+              }}
             >
               Unadopt framework
             </Button>
@@ -367,13 +514,16 @@ function FrameworkDrawerContent({
     );
   }
 
-  // ── Confirm adoption view ────────────────────────────────
   if (confirmAdopt) {
     return (
       <div className="framework-drawer">
         <div className="framework-drawer__confirm">
           <p>
-            Adopt <strong>{entry.framework_name}</strong>?
+            Adopt{' '}
+            <strong>
+              {entry.framework_name}
+            </strong>
+            ?
           </p>
 
           <p className="framework-drawer__confirm-note">
@@ -382,38 +532,48 @@ function FrameworkDrawerContent({
 
           <ul>
             <li>
-              Create {entry.requirements_count} requirements in
-              your business.
+              Create {entry.requirements_count}{' '}
+              requirements in your business.
             </li>
+
             <li>
-              Copy the source citation on each requirement.
-            </li>
-            <li>
-              Enable you to record assessments against each
+              Copy the source citation on each
               requirement.
             </li>
+
             <li>
-              Leave the source template unchanged so you can
-              compare against it.
+              Enable you to record assessments
+              against each requirement.
+            </li>
+
+            <li>
+              Leave the source template unchanged
+              so you can compare against it.
             </li>
           </ul>
 
           <p className="framework-drawer__confirm-note">
-            You can unadopt later if you no longer need it.
-            Assessment history is preserved.
+            You can unadopt later if you no longer
+            need it. Assessment history is
+            preserved.
           </p>
 
-          {adoptError && (
-            <p className="framework-drawer__error" role="alert">
+          {adoptError ? (
+            <p
+              className="framework-drawer__error"
+              role="alert"
+            >
               {adoptError}
             </p>
-          )}
+          ) : null}
 
           <div className="framework-drawer__actions">
             <Button
               variant="primary"
               loading={adopting}
-              onClick={() => void adopt()}
+              onClick={() => {
+                void adopt();
+              }}
             >
               Adopt framework
             </Button>
@@ -434,36 +594,45 @@ function FrameworkDrawerContent({
     );
   }
 
-  // ── Adopted view: roadmap + actions ──────────────────────
-  if (entry.already_adopted && entry.adopted_framework_id) {
+  if (
+    entry.already_adopted &&
+    entry.adopted_framework_id
+  ) {
+    const adoptedFrameworkId =
+      entry.adopted_framework_id;
+
     return (
       <div className="framework-drawer">
         <FrameworkDetailPanel
-          key={entry.adopted_framework_id}
-          frameworkId={entry.adopted_framework_id}
-          onRecordAssessment={(requirementId) =>
+          key={adoptedFrameworkId}
+          frameworkId={adoptedFrameworkId}
+          onRecordAssessment={(
+            requirementId,
+          ) => {
             onRecordAssessment(
-              entry.adopted_framework_id!,
+              adoptedFrameworkId,
               requirementId,
-            )
-          }
+            );
+          }}
         />
 
         <div className="framework-drawer__actions framework-drawer__actions--split">
           <Button
             variant="secondary"
-            onClick={() =>
+            onClick={() => {
               navigate(
-                `/compliance/frameworks/${entry.adopted_framework_id}`,
-              )
-            }
+                `/compliance/frameworks/${adoptedFrameworkId}`,
+              );
+            }}
           >
             Manage in Compliance
           </Button>
 
           <Button
             variant="ghost"
-            onClick={() => setConfirmUnadopt(true)}
+            onClick={() => {
+              setConfirmUnadopt(true);
+            }}
           >
             Unadopt
           </Button>
@@ -472,7 +641,6 @@ function FrameworkDrawerContent({
     );
   }
 
-  // ── Not adopted: preview + verify/adopt ──────────────────
   const statusTone =
     entry.review_status === 'verified'
       ? 'success'
@@ -490,40 +658,58 @@ function FrameworkDrawerContent({
   const typeLabel =
     entry.framework_type === 'statutory'
       ? 'Statutory'
-      : entry.framework_type === 'governance_code'
+      : entry.framework_type ===
+          'governance_code'
         ? 'Governance code'
         : entry.framework_type === 'standard'
           ? 'Standard'
           : 'Voluntary';
 
-  const canAdopt = entry.review_status === 'verified';
+  const canAdopt =
+    entry.review_status === 'verified';
+
   const canBeVerified =
-    entry.review_status === 'draft' && canVerify;
+    entry.review_status === 'draft' &&
+    canVerify;
 
   return (
     <div className="framework-drawer">
       <div className="framework-drawer__meta">
         <div className="framework-drawer__meta-item">
-          <span className="kicker">Type</span>
+          <span className="kicker">
+            Type
+          </span>
+
           <span className="framework-drawer__meta-value">
             {typeLabel}
           </span>
         </div>
 
         <div className="framework-drawer__meta-item">
-          <span className="kicker">Status</span>
-          <StatusDot tone={statusTone}>{statusLabel}</StatusDot>
+          <span className="kicker">
+            Status
+          </span>
+
+          <StatusDot tone={statusTone}>
+            {statusLabel}
+          </StatusDot>
         </div>
 
         <div className="framework-drawer__meta-item">
-          <span className="kicker">Version</span>
+          <span className="kicker">
+            Version
+          </span>
+
           <span className="framework-drawer__meta-value">
             {entry.version_label}
           </span>
         </div>
 
         <div className="framework-drawer__meta-item">
-          <span className="kicker">Requirements</span>
+          <span className="kicker">
+            Requirements
+          </span>
+
           <span className="framework-drawer__meta-value">
             {entry.requirements_count}
           </span>
@@ -531,19 +717,28 @@ function FrameworkDrawerContent({
       </div>
 
       <section className="framework-drawer__section">
-        <span className="kicker">Description</span>
+        <span className="kicker">
+          Description
+        </span>
+
         <p>{entry.description}</p>
       </section>
 
       <section className="framework-drawer__section">
-        <span className="kicker">Applicability</span>
+        <span className="kicker">
+          Applicability
+        </span>
+
         <p className="framework-drawer__applicability">
           {entry.applicability_notes}
         </p>
       </section>
 
       <section className="framework-drawer__section">
-        <span className="kicker">Source</span>
+        <span className="kicker">
+          Source
+        </span>
+
         <p>
           <a
             href={entry.source_document_url}
@@ -556,26 +751,38 @@ function FrameworkDrawerContent({
         </p>
       </section>
 
-      {entry.review_status === 'draft' && (
+      {entry.review_status === 'draft' ? (
         <p className="framework-drawer__notice">
-          This framework is still in draft. Until it is verified,
-          it cannot be adopted. Verifying confirms that the
-          requirement summaries have been reviewed against the
-          source document and that reuse rights have been checked.
+          This framework is still in draft. Until
+          it is verified, it cannot be adopted.
+          Verifying confirms that the requirement
+          summaries have been reviewed against the
+          source document and that reuse rights
+          have been checked.
         </p>
-      )}
+      ) : null}
 
-      {verifyError && (
-        <p className="framework-drawer__error" role="alert">
+      {verifyError ? (
+        <p
+          className="framework-drawer__error"
+          role="alert"
+        >
           {verifyError}
         </p>
-      )}
+      ) : null}
 
-      {confirmVerify && canBeVerified && (
+      {confirmVerify && canBeVerified ? (
         <div className="framework-drawer__confirm">
           <p>
-            Verify <strong>{entry.framework_name}</strong>{' '}
-            version <strong>{entry.version_label}</strong>?
+            Verify{' '}
+            <strong>
+              {entry.framework_name}
+            </strong>{' '}
+            version{' '}
+            <strong>
+              {entry.version_label}
+            </strong>
+            ?
           </p>
 
           <p className="framework-drawer__confirm-note">
@@ -584,30 +791,34 @@ function FrameworkDrawerContent({
 
           <ul>
             <li>
-              Mark the version as reviewed and available for
-              adoption.
+              Mark the version as reviewed and
+              available for adoption.
             </li>
+
             <li>
-              Retire any previous current version of this
-              framework.
+              Retire any previous current version
+              of this framework.
             </li>
+
             <li>
-              Record you as the reviewer with the current
-              timestamp.
+              Record you as the reviewer with the
+              current timestamp.
             </li>
           </ul>
 
           <p className="framework-drawer__confirm-note">
-            You are asserting that you have checked the requirement
-            summaries against the source and that reuse rights are
-            cleared.
+            You are asserting that you have checked
+            the requirement summaries against the
+            source and that reuse rights are cleared.
           </p>
 
           <div className="framework-drawer__actions">
             <Button
               variant="primary"
               loading={verifying}
-              onClick={() => void verify()}
+              onClick={() => {
+                void verify();
+              }}
             >
               Confirm verification
             </Button>
@@ -615,35 +826,41 @@ function FrameworkDrawerContent({
             <Button
               variant="secondary"
               disabled={verifying}
-              onClick={() => setConfirmVerify(false)}
+              onClick={() => {
+                setConfirmVerify(false);
+              }}
             >
               Cancel
             </Button>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {!confirmVerify && (
+      {!confirmVerify ? (
         <div className="framework-drawer__actions">
-          {canBeVerified && (
+          {canBeVerified ? (
             <Button
               variant="secondary"
-              onClick={() => setConfirmVerify(true)}
+              onClick={() => {
+                setConfirmVerify(true);
+              }}
             >
               Verify this version
             </Button>
-          )}
+          ) : null}
 
-          {canAdopt && (
+          {canAdopt ? (
             <Button
               variant="primary"
-              onClick={() => setConfirmAdopt(true)}
+              onClick={() => {
+                setConfirmAdopt(true);
+              }}
             >
               Adopt framework
             </Button>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
