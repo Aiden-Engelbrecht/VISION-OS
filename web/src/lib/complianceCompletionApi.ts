@@ -1,11 +1,11 @@
 import * as z from 'zod';
+
 import { supabase } from './supabase';
 
 export const BASE = '/api/compliance-workspace';
 
 const id = z.number().int().positive();
 const count = z.number().int().nonnegative();
-
 const nullableText = z.string().nullable();
 
 const timestamp = z.string().refine(
@@ -19,7 +19,9 @@ export const PaginationSchema = z.object({
   total: count,
 });
 
-export type Pagination = z.infer<typeof PaginationSchema>;
+export type Pagination = z.infer<
+  typeof PaginationSchema
+>;
 
 export const FrameworkSchema = z.object({
   framework_id: id,
@@ -29,9 +31,12 @@ export const FrameworkSchema = z.object({
   description: nullableText,
   is_active: z.boolean(),
   revision: id,
+  template_version_id: id.nullable(),
 });
 
-export type Framework = z.infer<typeof FrameworkSchema>;
+export type Framework = z.infer<
+  typeof FrameworkSchema
+>;
 
 export const RequirementSchema = z.object({
   requirement_id: id,
@@ -40,16 +45,31 @@ export const RequirementSchema = z.object({
   description: nullableText,
   frequency: nullableText,
   next_due_date: nullableText,
-  priority: z.enum(['low', 'medium', 'high', 'critical']),
+  priority: z.enum([
+    'low',
+    'medium',
+    'high',
+    'critical',
+  ]),
   revision: id,
   latest_status: z
-    .enum(['compliant', 'partially_compliant', 'non_compliant'])
+    .enum([
+      'compliant',
+      'partially_compliant',
+      'non_compliant',
+    ])
     .nullable(),
-  latest_score: z.number().min(0).max(100).nullable(),
+  latest_score: z
+    .number()
+    .min(0)
+    .max(100)
+    .nullable(),
   last_assessed_at: timestamp.nullable(),
 });
 
-export type Requirement = z.infer<typeof RequirementSchema>;
+export type Requirement = z.infer<
+  typeof RequirementSchema
+>;
 
 export const FrameworkListSchema = z.object({
   frameworks: z.array(FrameworkSchema),
@@ -74,7 +94,11 @@ export const OverviewSchema = z.object({
     compliant: count,
     partially_compliant: count,
     non_compliant: count,
-    internal_average_score: z.number().min(0).max(100).nullable(),
+    internal_average_score: z
+      .number()
+      .min(0)
+      .max(100)
+      .nullable(),
     overdue_requirements: count,
     upcoming_requirements: count,
   }),
@@ -82,7 +106,9 @@ export const OverviewSchema = z.object({
   score_notice: z.string(),
 });
 
-export type Overview = z.infer<typeof OverviewSchema>;
+export type Overview = z.infer<
+  typeof OverviewSchema
+>;
 
 export const ActionStatusSchema = z.enum([
   'open',
@@ -90,7 +116,9 @@ export const ActionStatusSchema = z.enum([
   'completed',
 ]);
 
-export type ActionStatus = z.infer<typeof ActionStatusSchema>;
+export type ActionStatus = z.infer<
+  typeof ActionStatusSchema
+>;
 
 const ActionBaseSchema = z.object({
   action_id: id,
@@ -104,16 +132,19 @@ const ActionBaseSchema = z.object({
   revision: id,
 });
 
-export const ActionSchema = ActionBaseSchema.extend({
-  requirement_id: id,
-  requirement_title: z.string(),
-  framework_id: id,
-  framework_name: z.string(),
-  framework_active: z.boolean(),
-  assignee_name: z.string(),
-});
+export const ActionSchema =
+  ActionBaseSchema.extend({
+    requirement_id: id,
+    requirement_title: z.string(),
+    framework_id: id,
+    framework_name: z.string(),
+    framework_active: z.boolean(),
+    assignee_name: z.string(),
+  });
 
-export type CorrectiveAction = z.infer<typeof ActionSchema>;
+export type CorrectiveAction = z.infer<
+  typeof ActionSchema
+>;
 
 export const ActionListSchema = z.object({
   actions: z.array(ActionSchema),
@@ -144,13 +175,22 @@ export const DocumentSchema = z.object({
   uploaded_at: timestamp.nullable(),
   root_document_id: id,
   request_id: z.string(),
-  expected_bytes: z.number().int().positive(),
-  upload_state: z.enum(['pending', 'ready', 'cancelled']),
+  expected_bytes: z
+    .number()
+    .int()
+    .positive(),
+  upload_state: z.enum([
+    'pending',
+    'ready',
+    'cancelled',
+  ]),
   created_at: timestamp,
   expires_at: timestamp,
 });
 
-export type EvidenceDocument = z.infer<typeof DocumentSchema>;
+export type EvidenceDocument = z.infer<
+  typeof DocumentSchema
+>;
 
 export const DocumentResultSchema = z.object({
   document: DocumentSchema,
@@ -174,11 +214,17 @@ export const RuleSchema = z.object({
   automation_rule_id: id,
   business_id: id,
   is_active: z.boolean(),
-  reminder_days: z.number().int().min(0).max(30),
+  reminder_days: z
+    .number()
+    .int()
+    .min(0)
+    .max(30),
   revision: id,
 });
 
-export type Rule = z.infer<typeof RuleSchema>;
+export type Rule = z.infer<
+  typeof RuleSchema
+>;
 
 export const RuleResultSchema = z.object({
   rule: RuleSchema.nullable(),
@@ -198,7 +244,11 @@ export const NotificationSchema = z.object({
   ]),
   entity_id: id,
   due_date: z.string(),
-  reminder_stage: z.enum(['upcoming', 'due', 'overdue']),
+  reminder_stage: z.enum([
+    'upcoming',
+    'due',
+    'overdue',
+  ]),
 });
 
 export type ComplianceNotification = z.infer<
@@ -206,7 +256,9 @@ export type ComplianceNotification = z.infer<
 >;
 
 export const NotificationListSchema = z.object({
-  notifications: z.array(NotificationSchema),
+  notifications: z.array(
+    NotificationSchema,
+  ),
   pagination: PaginationSchema,
 });
 
@@ -222,7 +274,9 @@ export const MemberSchema = z.object({
   is_active: z.boolean(),
 });
 
-export type Member = z.infer<typeof MemberSchema>;
+export type Member = z.infer<
+  typeof MemberSchema
+>;
 
 export const MemberListSchema = z.object({
   business_id: id,
@@ -266,27 +320,33 @@ async function authenticatedFetch(
   path: string,
   options: RequestOptions = {},
 ): Promise<Response> {
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } =
+    await supabase.auth.getSession();
 
   if (error || !data.session) {
     throw new CompletionApiError(
       401,
       'Please sign out and sign in again.',
-      error ? { cause: error } : undefined,
+      error
+        ? { cause: error }
+        : undefined,
     );
   }
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${data.session.access_token}`,
+    Authorization:
+      `Bearer ${data.session.access_token}`,
   };
 
   let body: BodyInit | undefined;
 
   if (options.file) {
-    headers['Content-Type'] = 'application/octet-stream';
+    headers['Content-Type'] =
+      'application/octet-stream';
     body = options.file;
   } else if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    headers['Content-Type'] =
+      'application/json';
     body = JSON.stringify(options.body);
   }
 
@@ -301,7 +361,9 @@ async function authenticatedFetch(
       cache: 'no-store',
     });
   } catch (cause) {
-    if (options.signal?.aborted) throw cause;
+    if (options.signal?.aborted) {
+      throw cause;
+    }
 
     throw new CompletionApiError(
       0,
@@ -315,7 +377,11 @@ async function authenticatedFetch(
       .json()
       .catch(() => null);
 
-    const parsed = z.object({ error: z.string() }).safeParse(payload);
+    const parsed = z
+      .object({
+        error: z.string(),
+      })
+      .safeParse(payload);
 
     const message =
       response.status === 401
@@ -326,20 +392,30 @@ async function authenticatedFetch(
             ? parsed.data.error
             : `Request failed with status ${response.status}.`;
 
-    throw new CompletionApiError(response.status, message);
+    throw new CompletionApiError(
+      response.status,
+      message,
+    );
   }
 
   return response;
 }
 
-export async function send<S extends z.ZodType>(
+export async function send<
+  S extends z.ZodType,
+>(
   path: string,
   schema: S,
   options: RequestOptions = {},
 ): Promise<z.output<S>> {
-  const response = await authenticatedFetch(path, options);
+  const response = await authenticatedFetch(
+    path,
+    options,
+  );
 
-  const payload: unknown = await response.json().catch(() => null);
+  const payload: unknown = await response
+    .json()
+    .catch(() => null);
 
   const result = schema.safeParse(payload);
 
@@ -356,22 +432,35 @@ export async function send<S extends z.ZodType>(
 
 export function query(
   path: string,
-  values: Record<string, string | number | undefined>,
+  values: Record<
+    string,
+    string | number | undefined
+  >,
 ): string {
   const params = new URLSearchParams();
 
-  for (const [key, value] of Object.entries(values)) {
-    if (value !== undefined && value !== '') {
+  for (
+    const [key, value] of
+    Object.entries(values)
+  ) {
+    if (
+      value !== undefined &&
+      value !== ''
+    ) {
       params.set(key, String(value));
     }
   }
 
   const suffix = params.toString();
 
-  return suffix ? `${path}?${suffix}` : path;
+  return suffix
+    ? `${path}?${suffix}`
+    : path;
 }
 
-export function messageOf(error: unknown): string {
+export function messageOf(
+  error: unknown,
+): string {
   return error instanceof Error
     ? error.message
     : 'The request could not be completed.';
@@ -380,13 +469,17 @@ export function messageOf(error: unknown): string {
 export async function downloadEvidence(
   document: EvidenceDocument,
 ): Promise<void> {
-  const response = await authenticatedFetch(
-    `${BASE}/documents/${document.document_id}/download`,
-  );
+  const response =
+    await authenticatedFetch(
+      `${BASE}/documents/${document.document_id}/download`,
+    );
 
   const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
-  const link = window.document.createElement('a');
+  const objectUrl =
+    URL.createObjectURL(blob);
+
+  const link =
+    window.document.createElement('a');
 
   link.href = objectUrl;
   link.download = document.file_name;
