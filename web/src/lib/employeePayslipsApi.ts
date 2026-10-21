@@ -97,7 +97,7 @@ async function request<T>(
 }
 
 export async function listPayslips(): Promise<EmployeePayslip[]> {
-  const result = await request('/', payslipsResultSchema);
+  const result = await request('', payslipsResultSchema);
   return result.payslips;
 }
 
