@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {
+  useEffect,
+  useState,
+} from 'react';
+
+import {
+  useNavigate,
+} from 'react-router-dom';
 
 import {
   BASE,
@@ -14,11 +20,25 @@ import type {
   Requirement,
 } from '../../lib/complianceCompletionApi';
 
-import { Panel } from '../../components/ui/Panel';
-import { Button } from '../../components/ui/Button';
-import { StatusDot } from '../../components/ui/StatusDot';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { SkeletonTable } from '../../components/ui/Skeleton';
+import {
+  Panel,
+} from '../../components/ui/Panel';
+
+import {
+  Button,
+} from '../../components/ui/Button';
+
+import {
+  StatusDot,
+} from '../../components/ui/StatusDot';
+
+import {
+  EmptyState,
+} from '../../components/ui/EmptyState';
+
+import {
+  SkeletonTable,
+} from '../../components/ui/Skeleton';
 
 import {
   Table,
@@ -27,11 +47,19 @@ import {
 } from '../../components/ui/Table';
 
 import ComplianceForm from './ComplianceForm';
-import { FrameworkEditForm } from './FrameworkEditForm';
+
+import {
+  FrameworkEditForm,
+} from './FrameworkEditForm';
 
 type Load =
-  | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | {
+      kind: 'loading';
+    }
+  | {
+      kind: 'error';
+      message: string;
+    }
   | {
       kind: 'ready';
       framework: Framework;
@@ -47,20 +75,30 @@ export function FrameworkDetail({
   permissions: string[];
   onChange?: () => void;
 }) {
-  const [state, setState] = useState<Load>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+  const [state, setState] =
+    useState<Load>({
+      kind: 'loading',
+    });
+
+  const [attempt, setAttempt] =
+    useState(0);
+
   const [mode, setMode] = useState<
-    'view' | 'edit' | 'add-requirement'
+    'view' |
+    'edit' |
+    'add-requirement'
   >('view');
 
   const navigate = useNavigate();
 
-  const canManage = permissions.includes(
-    'compliance.frameworks.manage',
-  );
+  const canManage =
+    permissions.includes(
+      'compliance.frameworks.manage',
+    );
 
   useEffect(() => {
-    const controller = new AbortController();
+    const controller =
+      new AbortController();
 
     send(
       query(`${BASE}/requirements`, {
@@ -69,19 +107,26 @@ export function FrameworkDetail({
         offset: 0,
       }),
       RequirementListSchema,
-      { signal: controller.signal },
+      {
+        signal: controller.signal,
+      },
     )
       .then((data) => {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted
+        ) {
           setState({
             kind: 'ready',
             framework: data.framework,
-            requirements: data.requirements,
+            requirements:
+              data.requirements,
           });
         }
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted
+        ) {
           setState({
             kind: 'error',
             message: messageOf(error),
@@ -89,19 +134,27 @@ export function FrameworkDetail({
         }
       });
 
-    return () => controller.abort();
-  }, [frameworkId, attempt]);
+    return () => {
+      controller.abort();
+    };
+  }, [
+    frameworkId,
+    attempt,
+  ]);
 
   function refresh() {
     setMode('view');
-    setAttempt((v) => v + 1);
+    setAttempt((value) => value + 1);
     onChange?.();
   }
 
   if (state.kind === 'loading') {
     return (
       <Panel title="Loading…">
-        <SkeletonTable rows={6} columns={4} />
+        <SkeletonTable
+          rows={6}
+          columns={4}
+        />
       </Panel>
     );
   }
@@ -115,7 +168,12 @@ export function FrameworkDetail({
           action={
             <Button
               variant="secondary"
-              onClick={() => setAttempt((v) => v + 1)}
+              onClick={() =>
+                setAttempt(
+                  (value) =>
+                    value + 1,
+                )
+              }
             >
               Retry
             </Button>
@@ -125,28 +183,50 @@ export function FrameworkDetail({
     );
   }
 
-  const { framework, requirements } = state;
+  const {
+    framework,
+    requirements,
+  } = state;
 
-  function openRequirement(id: number) {
+  const isAdoptedFramework =
+    framework.template_version_id !==
+    null;
+
+  function openRequirement(
+    requirementId: number,
+  ) {
     navigate(
-      `/compliance/frameworks/${frameworkId}/requirements/${id}`,
+      `/compliance/frameworks/${frameworkId}/requirements/${requirementId}`,
     );
   }
 
-  const canEdit = canManage && mode !== 'add-requirement';
+  const canEdit =
+    canManage &&
+    !isAdoptedFramework &&
+    mode !== 'add-requirement';
+
   const canAdd =
     canManage &&
+    !isAdoptedFramework &&
     framework.is_active &&
     mode !== 'edit' &&
     mode !== 'add-requirement';
 
-  if (mode === 'edit' && canManage) {
+  if (
+    mode === 'edit' &&
+    canEdit
+  ) {
     return (
       <FrameworkEditForm
-        key={`${framework.framework_id}:${framework.revision}`}
+        key={
+          `${framework.framework_id}:` +
+          framework.revision
+        }
         framework={framework}
         onSaved={refresh}
-        onCancel={() => setMode('view')}
+        onCancel={() =>
+          setMode('view')
+        }
       />
     );
   }
@@ -154,62 +234,109 @@ export function FrameworkDetail({
   return (
     <>
       <Panel
-        title={framework.framework_name}
-        subtitle={framework.authority ?? 'No authority specified'}
+        title={
+          framework.framework_name
+        }
+        subtitle={
+          framework.authority ??
+          'No authority specified'
+        }
         actions={
           <>
             <StatusDot
-              tone={framework.is_active ? 'success' : 'neutral'}
+              tone={
+                framework.is_active
+                  ? 'success'
+                  : 'neutral'
+              }
             >
-              {framework.is_active ? 'Active' : 'Inactive'}
+              {framework.is_active
+                ? 'Active'
+                : 'Inactive'}
             </StatusDot>
 
-            {canEdit && (
+            {isAdoptedFramework ? (
+              <StatusDot tone="info">
+                Source framework
+              </StatusDot>
+            ) : null}
+
+            {canEdit ? (
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => setMode('edit')}
+                onClick={() =>
+                  setMode('edit')
+                }
               >
                 Edit
               </Button>
-            )}
+            ) : null}
           </>
         }
       >
         <p className="compliance__body-text">
-          {framework.description ?? 'No description provided.'}
+          {framework.description ??
+            'No description provided.'}
         </p>
 
-        {!framework.is_active && (
+        {isAdoptedFramework ? (
           <p className="compliance__notice">
-            This framework is inactive. Its requirements remain
-            readable but cannot be assessed or edited. Use Edit to
-            reactivate it.
+            This framework was
+            adopted from the reviewed
+            VISION-OS catalogue. Its
+            framework details and
+            official requirement list
+            are read-only. Create a
+            custom framework for
+            additional internal
+            requirements.
           </p>
-        )}
+        ) : null}
+
+        {!framework.is_active ? (
+          <p className="compliance__notice">
+            This framework is inactive.
+            Its requirements remain
+            readable but cannot be
+            assessed or edited.
+          </p>
+        ) : null}
       </Panel>
 
       {mode === 'add-requirement' &&
-        canManage &&
-        framework.is_active && (
-          <ComplianceForm
-            kind="requirement"
-            frameworkId={frameworkId}
-            onSaved={refresh}
-            onCancel={() => setMode('view')}
-          />
-        )}
+      canAdd ? (
+        <ComplianceForm
+          kind="requirement"
+          frameworkId={frameworkId}
+          onSaved={refresh}
+          onCancel={() =>
+            setMode('view')
+          }
+        />
+      ) : null}
 
       <Panel
-        title={`Requirements (${requirements.length})`}
-        subtitle="Click a row to view its assessments and evidence."
+        title={
+          `Requirements ` +
+          `(${requirements.length})`
+        }
+        subtitle={
+          isAdoptedFramework
+            ? 'Official requirements copied from the reviewed source framework.'
+            : 'Click a row to view its assessments and evidence.'
+        }
         tight
         actions={
           canAdd ? (
             <Button
               variant="primary"
               size="sm"
-              onClick={() => setMode('add-requirement')}
+              onClick={() =>
+                setMode(
+                  'add-requirement',
+                )
+              }
             >
               Add requirement
             </Button>
@@ -220,16 +347,22 @@ export function FrameworkDetail({
           <EmptyState
             title="No requirements yet"
             description={
-              framework.is_active && canManage
-                ? 'Add the first requirement to this framework.'
-                : 'This framework has no requirements.'
+              canAdd
+                ? 'Add the first requirement to this custom framework.'
+                : isAdoptedFramework
+                  ? 'No source requirements are available for this framework.'
+                  : 'This framework has no requirements.'
             }
             action={
               canAdd ? (
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => setMode('add-requirement')}
+                  onClick={() =>
+                    setMode(
+                      'add-requirement',
+                    )
+                  }
                 >
                   Add requirement
                 </Button>
@@ -238,78 +371,125 @@ export function FrameworkDetail({
           />
         ) : (
           <Table
-            caption={`Requirements for ${framework.framework_name}`}
+            caption={
+              `Requirements for ` +
+              framework.framework_name
+            }
             columns={[
-              { key: 'title', label: 'Requirement' },
-              { key: 'priority', label: 'Priority', width: '110px' },
+              {
+                key: 'title',
+                label: 'Requirement',
+              },
+              {
+                key: 'priority',
+                label: 'Priority',
+                width: '110px',
+              },
               {
                 key: 'frequency',
                 label: 'Frequency',
                 width: '160px',
               },
-              { key: 'status', label: 'Latest', width: '200px' },
+              {
+                key: 'status',
+                label: 'Latest',
+                width: '200px',
+              },
             ]}
           >
-            {requirements.map((r) => {
-              const tone =
-                r.latest_status === 'compliant'
-                  ? 'success'
-                  : r.latest_status === 'partially_compliant'
-                    ? 'warning'
-                    : r.latest_status === 'non_compliant'
-                      ? 'danger'
-                      : 'neutral';
+            {requirements.map(
+              (requirement) => {
+                const tone =
+                  requirement.latest_status ===
+                  'compliant'
+                    ? 'success'
+                    : requirement.latest_status ===
+                        'partially_compliant'
+                      ? 'warning'
+                      : requirement.latest_status ===
+                          'non_compliant'
+                        ? 'danger'
+                        : 'neutral';
 
-              const label =
-                r.latest_status === 'compliant'
-                  ? 'Compliant'
-                  : r.latest_status === 'partially_compliant'
-                    ? 'Partially compliant'
-                    : r.latest_status === 'non_compliant'
-                      ? 'Non-compliant'
-                      : 'Not assessed';
+                const label =
+                  requirement.latest_status ===
+                  'compliant'
+                    ? 'Compliant'
+                    : requirement.latest_status ===
+                        'partially_compliant'
+                      ? 'Partially compliant'
+                      : requirement.latest_status ===
+                          'non_compliant'
+                        ? 'Non-compliant'
+                        : 'Not assessed';
 
-              const overdue =
-                r.next_due_date !== null &&
-                new Date(r.next_due_date) < new Date() &&
-                framework.is_active;
+                const overdue =
+                  requirement.next_due_date !==
+                    null &&
+                  new Date(
+                    requirement.next_due_date,
+                  ) < new Date() &&
+                  framework.is_active;
 
-              return (
-                <TableRow
-                  key={r.requirement_id}
-                  onClick={() => openRequirement(r.requirement_id)}
-                  attention={overdue ? 'warning' : null}
-                >
-                  <TableCell>
-                    <div className="compliance__cell-title">
-                      {r.requirement_title}
-                    </div>
-                    {r.next_due_date && (
-                      <div className="compliance__cell-meta">
-                        Next due {formatDate(r.next_due_date)}
+                return (
+                  <TableRow
+                    key={
+                      requirement.requirement_id
+                    }
+                    onClick={() =>
+                      openRequirement(
+                        requirement.requirement_id,
+                      )
+                    }
+                    attention={
+                      overdue
+                        ? 'warning'
+                        : null
+                    }
+                  >
+                    <TableCell>
+                      <div className="compliance__cell-title">
+                        {
+                          requirement.requirement_title
+                        }
                       </div>
-                    )}
-                  </TableCell>
 
-                  <TableCell>
-                    <PriorityLabel priority={r.priority} />
-                  </TableCell>
+                      {requirement.next_due_date ? (
+                        <div className="compliance__cell-meta">
+                          Next due{' '}
+                          {formatDate(
+                            requirement.next_due_date,
+                          )}
+                        </div>
+                      ) : null}
+                    </TableCell>
 
-                  <TableCell muted>
-                    {r.frequency ?? '—'}
-                  </TableCell>
+                    <TableCell>
+                      <PriorityLabel
+                        priority={
+                          requirement.priority
+                        }
+                      />
+                    </TableCell>
 
-                  <TableCell>
-                    <StatusDot tone={tone}>
-                      {label}
-                      {r.latest_score !== null
-                        ? ` · ${r.latest_score}`
-                        : ''}
-                    </StatusDot>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                    <TableCell muted>
+                      {requirement.frequency ??
+                        '—'}
+                    </TableCell>
+
+                    <TableCell>
+                      <StatusDot tone={tone}>
+                        {label}
+                        {requirement.latest_score !==
+                        null
+                          ? ` · ${requirement.latest_score}`
+                          : ''}
+                      </StatusDot>
+                    </TableCell>
+                  </TableRow>
+                );
+              },
+            )}
           </Table>
         )}
       </Panel>
@@ -320,7 +500,8 @@ export function FrameworkDetail({
 function PriorityLabel({
   priority,
 }: {
-  priority: Requirement['priority'];
+  priority:
+    Requirement['priority'];
 }) {
   const tone =
     priority === 'critical'
@@ -340,10 +521,21 @@ function PriorityLabel({
           ? 'Medium'
           : 'Low';
 
-  return <StatusDot tone={tone}>{label}</StatusDot>;
+  return (
+    <StatusDot tone={tone}>
+      {label}
+    </StatusDot>
+  );
 }
 
-function formatDate(value: string) {
-  const [y, m, d] = value.split('-');
-  return `${d}/${m}/${y}`;
+function formatDate(
+  value: string,
+) {
+  const [
+    year,
+    month,
+    day,
+  ] = value.split('-');
+
+  return `${day}/${month}/${year}`;
 }

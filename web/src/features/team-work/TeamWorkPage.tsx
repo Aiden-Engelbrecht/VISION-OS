@@ -195,6 +195,8 @@ export default function TeamWorkPage({
   const isOwner = roles.includes('Business Owner');
 
   const [view, setView] = useState<'tasks' | 'reviews'>('tasks');
+  const [tasksExpanded, setTasksExpanded] =
+    useState(true);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -280,34 +282,49 @@ export default function TeamWorkPage({
       setReviews([]);
     }
 
-    if (canManage) {
-      const peopleResult = await teamWorkOperation<{
-        people?: Person[];
-      }>('people.list', { limit: 100, offset: 0 });
+        if (canManage) {
+          const peopleResult =
+            await teamWorkOperation<{
+              people?: Person[];
+            }>(
+              'people.list',
+              {
+                limit: 100,
+                offset: 0,
+              },
+            );
 
-      setPeople(
-        Array.isArray(peopleResult.people)
-          ? peopleResult.people
-          : [],
-      );
+          setPeople(
+            Array.isArray(
+              peopleResult.people,
+            )
+              ? peopleResult.people
+              : [],
+          );
 
-      const projectResult = await pmRequest(
-        pmQuery(`${PM_BASE}/projects`, {
-          limit: 100,
-          offset: 0,
-        }),
-        ProjectListSchema,
-      );
+          const projectResult =
+            await pmRequest(
+              pmQuery(
+                `${PM_BASE}/projects`,
+                {
+                  limit: 100,
+                  offset: 0,
+                },
+              ),
+              ProjectListSchema,
+            );
 
-      setProjects(
-        projectResult.projects.filter(
-          (project) =>
-            project.status === 'active' ||
-            project.status === 'planned',
-        ),
-      );
-    }
-  }, [canManage, canReview]);
+          setProjects(
+            projectResult.projects.filter(
+              (project) =>
+                project.status ===
+                  'active' ||
+                project.status ===
+                  'planned',
+            ),
+          );
+        }
+      }, [canManage, canReview]);
 
   useEffect(() => {
     let active = true;
@@ -873,72 +890,146 @@ export default function TeamWorkPage({
           )}
         </section>
       ) : (
-        <section className="team-work__list" aria-label="Tasks">
-          <h2>{canManage ? 'Assigned work' : 'Your tasks'}</h2>
+        <section
+          className="team-work__list"
+          aria-label={
+            canManage
+              ? 'Assigned work'
+              : 'Your tasks'
+          }
+        >
+          <header className="team-work__list-header">
+            <div className="team-work__list-heading">
+              <h2>
+                {canManage
+                  ? 'Assigned work'
+                  : 'Your tasks'}
+              </h2>
 
-          {tasks.length === 0 ? (
-            <p className="team-work__empty">
-              No tasks are available yet.
-            </p>
-          ) : (
-            tasks.map((task) => {
-              const latest = latestSubmissionByTask.get(task.task_id);
+              <p>
+                {tasks.length === 0
+                  ? 'No tasks'
+                  : `${tasks.length} ${
+                    tasks.length === 1
+                      ? 'task'
+                      : 'tasks'
+                  }`}
+              </p>
+            </div>
 
-              const canStart =
-                canSubmit &&
-                task.assigned_user_id === currentUserId &&
-                task.status !== 'done' &&
-                task.status !== 'cancelled' &&
-                (!latest ||
-                  latest.status === 'returned' ||
-                  latest.status === 'draft');
+            <button
+              type="button"
+              className="team-work__collapse-button"
+              aria-expanded={tasksExpanded}
+              aria-controls="team-work-task-list"
+              onClick={() =>
+                setTasksExpanded(
+                  (current) => !current,
+                )
+              }
+            >
+              {tasksExpanded
+                ? 'Hide tasks'
+                : 'Show tasks'}
+            </button>
+          </header>
 
-              return (
-                <article className="team-work__row" key={task.task_id}>
-                  <span>
-                    <strong>{task.task_title}</strong>
-                    <small>
-                      {task.project_name ?? 'Project'} ·{' '}
-                      {task.employee_name ?? 'Assigned to you'}
-                      {task.due_date
-                        ? ` · Due ${displayDate(task.due_date)}`
-                        : ''}
-                    </small>
+          {tasksExpanded ? (
+            <div
+              id="team-work-task-list"
+              className="team-work__task-list"
+            >
+              {tasks.length === 0 ? (
+                <p className="team-work__empty">
+                  No tasks are available yet.
+                </p>
+              ) : (
+                tasks.map((task) => {
+                  const latest =
+                    latestSubmissionByTask.get(
+                      task.task_id,
+                    );
 
-                    {task.assignment_note?.trim() ? (
-                      <small>
-                        <strong>Instructions:</strong>{' '}
-                        {task.assignment_note}
-                      </small>
-                    ) : null}
-                  </span>
+                  const canStart =
+                    canSubmit &&
+                    task.assigned_user_id ===
+                      currentUserId &&
+                    task.status !== 'done' &&
+                    task.status !== 'cancelled' &&
+                    (!latest ||
+                      latest.status ===
+                        'returned' ||
+                      latest.status === 'draft');
 
-                  <span className="team-work__row-meta">
-                    <b
-                      className={`team-work__status team-work__status--${task.status}`}
+                  return (
+                    <article
+                      className="team-work__row"
+                      key={task.task_id}
                     >
-                      {statusLabel(latest?.status ?? task.status)}
-                    </b>
+                      <span>
+                        <strong>
+                          {task.task_title}
+                        </strong>
 
-                    {canStart ? (
-                      <button
-                        type="button"
-                        className="team-work__small-button"
-                        disabled={busy}
-                        onClick={() => void openDraft(task)}
-                      >
-                        {latest?.status === 'returned'
-                          ? 'Resubmit work'
-                          : latest?.status === 'draft'
-                            ? 'Continue submission'
-                            : 'Submit completion'}
-                      </button>
-                    ) : null}
-                  </span>
-                </article>
-              );
-            })
-          )}
+                        <small>
+                          {task.project_name ??
+                            'Project'}
+                          {' · '}
+                          {task.employee_name ??
+                            'Assigned to you'}
+
+                          {task.due_date
+                            ? ` · Due ${displayDate(
+                                task.due_date,
+                              )}`
+                            : ''}
+                        </small>
+
+                        {task.assignment_note?.trim() ? (
+                          <small className="team-work__instructions">
+                            <strong>
+                              Instructions:
+                            </strong>{' '}
+                            {task.assignment_note}
+                          </small>
+                        ) : null}
+                      </span>
+
+                      <span className="team-work__row-meta">
+                        <b
+                          className={`team-work__status team-work__status--${task.status}`}
+                        >
+                          {statusLabel(
+                            latest?.status ??
+                              task.status,
+                          )}
+                        </b>
+
+                        {canStart ? (
+                          <button
+                            type="button"
+                            className="team-work__small-button"
+                            disabled={busy}
+                            onClick={() =>
+                              void openDraft(task)
+                            }
+                          >
+                            {latest?.status ===
+                            'returned'
+                              ? 'Resubmit work'
+                              : latest?.status ===
+                                  'draft'
+                                ? 'Continue submission'
+                                : 'Submit completion'}
+                          </button>
+                        ) : null}
+                      </span>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          ) : null}
         </section>
       )}
 

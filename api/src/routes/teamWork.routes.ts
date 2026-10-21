@@ -122,10 +122,18 @@ async function callWorkspace(
           'team_work_assign_manager' as never,
           { p_input: input } as never,
         )
-      : await client.rpc('team_work_workspace', {
-          p_operation: operation,
-          p_input: input,
-        });
+      : operation === 'review.decide'
+        ? await client.rpc(
+            'team_work_decide_review' as never,
+            { p_input: input } as never,
+         )
+      : await client.rpc(
+          'team_work_workspace',
+          {
+            p_operation: operation,
+            p_input: input,
+          },
+        );
 
   const { data, error } = rpcResult as unknown as {
     data: unknown;

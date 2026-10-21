@@ -1,57 +1,78 @@
 .ring-card {
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  background: var(--surface);
 }
 
 .ring-card__header {
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  padding:
+    var(--space-4)
+    var(--space-5);
+  border-bottom:
+    1px solid var(--border);
 }
 
 .ring-card__title {
   margin: 0;
+  color: var(--text);
   font-size: var(--text-subtitle);
   font-weight: var(--weight-semibold);
-  color: var(--text);
 }
 
 .ring-card__body {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns:
+    minmax(120px, auto)
+    minmax(0, 1fr);
   gap: var(--space-6);
+  align-items: center;
+  min-width: 0;
   padding: var(--space-5);
+}
+
+.ring-card__body
+  .chart-donut {
+  justify-self: center;
+  max-width: 100%;
+  overflow: visible;
 }
 
 .ring-card__stats {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  flex: 1;
 }
 
 .ring-card__stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
   gap: var(--space-3);
+  align-items: baseline;
+  min-width: 0;
   font-size: var(--text-small);
 }
 
 .ring-card__stat-label {
-  color: var(--text-secondary);
+  min-width: 0;
   overflow-wrap: anywhere;
+  color: var(--text-secondary);
 }
 
 .ring-card__stat-value {
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric:
+    tabular-nums;
+  white-space: nowrap;
 }
 
 .ring-card__stat-value--danger {
@@ -67,15 +88,18 @@
 }
 
 .ring-card__footer {
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
+  padding:
+    var(--space-3)
+    var(--space-5);
+  border-top:
+    1px solid var(--border);
   background: var(--surface-2);
 }
 
 .ring-card__footer-link {
+  color: var(--accent);
   font-size: var(--text-small);
   font-weight: 500;
-  color: var(--accent);
   text-decoration: none;
 }
 
@@ -85,7 +109,13 @@
 
 @media (max-width: 600px) {
   .ring-card__body {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns:
+      minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .ring-card__body
+    .chart-donut {
+    justify-self: center;
   }
 }
