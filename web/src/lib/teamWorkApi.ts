@@ -2,6 +2,9 @@ import { supabase } from './supabase';
 
 const BASE = '/api/team-work';
 
+const DOCX_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 export type TeamWorkOperation =
   | 'overview'
   | 'people.list'
@@ -22,7 +25,10 @@ export type TeamWorkOperation =
 export class TeamWorkApiError extends Error {
   readonly status: number;
 
-  constructor(status: number, message: string) {
+  constructor(
+    status: number,
+    message: string,
+  ) {
     super(message);
     this.name = 'TeamWorkApiError';
     this.status = status;
@@ -30,17 +36,41 @@ export class TeamWorkApiError extends Error {
 }
 
 async function accessToken(): Promise<string> {
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } =
+    await supabase.auth.getSession();
 
   if (error || !data.session) {
-    throw new TeamWorkApiError(401, 'Please sign in again.');
+    throw new TeamWorkApiError(
+      401,
+      'Please sign in again.',
+    );
   }
 
   return data.session.access_token;
 }
 
-async function responseBody(response: Response): Promise<unknown> {
-  return response.json().catch(() => null);
+async function responseBody(
+  response: Response,
+): Promise<unknown> {
+  return response
+    .json()
+    .catch(() => null);
+}
+
+function evidenceFileType(
+  file: File,
+): string {
+  const lowerName = file.name
+    .trim()
+    .toLowerCase();
+
+  if (lowerName.endsWith('.docx')) {
+    return DOCX_TYPE;
+  }
+
+  return file.type
+    .trim()
+    .toLowerCase();
 }
 
 export async function teamWorkOperation<T>(
@@ -52,19 +82,26 @@ export async function teamWorkOperation<T>(
   let response: Response;
 
   try {
-    response = await fetch(`${BASE}/operation`, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
+    response = await fetch(
+      `${BASE}/operation`,
+      {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          operation,
+          input,
+        }),
       },
-      body: JSON.stringify({ operation, input }),
-    });
+    );
   } catch {
     throw new TeamWorkApiError(
       0,
-      'Could not reach the backend. Check your connection and retry.',
+      'Could not reach the backend. ' +
+        'Check your connection and retry.',
     );
   }
 
@@ -79,7 +116,10 @@ export async function teamWorkOperation<T>(
         ? body.error
         : `The request failed (${response.status}).`;
 
-    throw new TeamWorkApiError(response.status, message);
+    throw new TeamWorkApiError(
+      response.status,
+      message,
+    );
   }
 
   return body as T;
@@ -102,10 +142,14 @@ export async function uploadTeamWorkEvidence(
         cache: 'no-store',
         headers: {
           Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/octet-stream',
-          'X-File-Name': encodeURIComponent(file.name),
-          'X-File-Type': file.type,
-          'X-Employee-Note': employeeNote,
+          'Content-Type':
+            'application/octet-stream',
+          'X-File-Name':
+            encodeURIComponent(file.name),
+          'X-File-Type':
+            evidenceFileType(file),
+          'X-Employee-Note':
+            employeeNote,
         },
         body: file,
       },
@@ -113,7 +157,8 @@ export async function uploadTeamWorkEvidence(
   } catch {
     throw new TeamWorkApiError(
       0,
-      'Could not reach the backend. Check your connection and retry.',
+      'Could not reach the backend. ' +
+        'Check your connection and retry.',
     );
   }
 
@@ -128,7 +173,10 @@ export async function uploadTeamWorkEvidence(
         ? body.error
         : `The upload failed (${response.status}).`;
 
-    throw new TeamWorkApiError(response.status, message);
+    throw new TeamWorkApiError(
+      response.status,
+      message,
+    );
   }
 
   return body;
@@ -156,12 +204,14 @@ export async function downloadTeamWorkEvidence(
   } catch {
     throw new TeamWorkApiError(
       0,
-      'Could not reach the backend. Check your connection and retry.',
+      'Could not reach the backend. ' +
+        'Check your connection and retry.',
     );
   }
 
   if (!response.ok) {
     const body = await responseBody(response);
+
     const message =
       typeof body === 'object' &&
       body !== null &&
@@ -170,17 +220,25 @@ export async function downloadTeamWorkEvidence(
         ? body.error
         : `The download failed (${response.status}).`;
 
-    throw new TeamWorkApiError(response.status, message);
+    throw new TeamWorkApiError(
+      response.status,
+      message,
+    );
   }
 
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+  const link =
+    document.createElement('a');
 
   link.href = url;
   link.download = fileName;
+
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 }
